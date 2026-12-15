@@ -1,0 +1,37 @@
+# Asentra
+
+Software interno para talleres mecánicos, en https://asentra.vercel.app
+
+## Qué funciona (probado en producción 2026-12-15)
+- Panel del taller con PIN (sesión de 12 h en Supabase). PIN inicial de prueba: cambiarlo en Ajustes nada más entrar.
+- Hoy: coches en taller, bloqueados, por cobrar, citas del día.
+- Recepción en 60 segundos: matrícula, cliente, teléfono, km, combustible, cita/elevador, fotos de daños desde el móvil, firma en pantalla, presupuesto con IVA 21%.
+- Link mágico único por coche (`?t=TOKEN`): el cliente ve solo su presupuesto, fotos y su parte, y aprueba sin login. La aprobación queda con fecha e historial.
+- Semáforo y bloqueos reales: sin aprobación/autorización o con pieza pendiente no se factura ni se cobra salvo motivo escrito registrado.
+- Piezas: proveedor, coste, fecha prometida, alerta de retraso, marcar recibida.
+- Factura simple numerada, cobro partido aseguradora/franquicia/cliente con control de que cuadre (800+168=968; 726+242), pagos parciales con límite al total.
+- Historial completo: quién, cuándo, qué y por qué.
+- Agenda por elevador, fichaje entrada/salida, módulos que se encienden/apagan, rentabilidad (base − coste piezas).
+- Seguridad: tablas cerradas a acceso directo anónimo; todo pasa por funciones RPC. El cliente solo accede por su token; el panel solo con sesión PIN.
+
+## Límites honestos
+- Un solo taller todavía (PIN único, sin usuarios por empleado ni multi-taller aislado).
+- Fotos guardadas comprimidas en la orden, no en almacenamiento de archivos.
+- Factura simple interna, sin Verifactu ni contabilidad.
+- Sin TPV ni WhatsApp automático: el link se envía con el botón de WhatsApp.
+
+## Despliegue
+Vercel proyecto `asentra`, `index.html` estático sin build. Base de datos Supabase: ver `supabase.sql`.
+GitHub: push bloqueado (403) hasta que el dueño seleccione el repo `asentraeu-bit/asentra` en la GitHub App de Muse.
+
+## Auditoría fase 2 (2026-12-15)
+- Servidor valida totales (base+IVA), reparto y pagos por parte, cobrado solo si está todo cobrado, factura única, aprobación idempotente y rechazo del cliente, PIN con bloqueo tras 5 intentos, fichaje sin doble entrada.
+- Pantalla: buscar coches, solapes de agenda, horas en rentabilidad, módulos que de verdad apagan, WhatsApp sin teléfono avisado, validaciones de recepción.
+
+## Fase 3 (2026-12-15, recomendaciones Gemini «4 Neon»)
+- Aritmética exacta en céntimos enteros en cliente; servidor ya validaba en numeric exacto.
+- Cronómetro de recepción 60 s visible y segundos guardados en la orden.
+- Excepción gerencial: saltar un bloqueo exige motivo escrito de mínimo 10 caracteres, sellado en historial.
+- Factura imprimible (ventana de impresión con líneas, IVA y reparto).
+- Rentabilidad con horas fichadas hoy en vivo junto a las horas manuales del coche.
+- Sin retroceso a localStorage: la fuente principal sigue siendo Supabase.

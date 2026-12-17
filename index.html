@@ -10,7 +10,7 @@ h1{font-size:27px;margin:0}h2{font-size:20px;margin:0 0 10px}h3{font-size:16px;m
 .card{background:var(--card);border-radius:var(--r);padding:18px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}input,textarea,select{width:100%;padding:14px;border:1px solid #d2d2d7;border-radius:13px;font-size:16px;background:#fbfbfd;color:var(--text)}
 .row{display:flex;gap:10px}.row>*{flex:1;min-width:0}@media(max-width:560px){.row{flex-direction:column}}
-button{border:0;border-radius:980px;padding:15px 20px;font-size:16px;font-weight:700;cursor:pointer;min-height:54px;background:#e8e8ed;color:var(--text)}
+button:disabled{opacity:.45;cursor:not-allowed}button{border:0;border-radius:980px;padding:15px 20px;font-size:16px;font-weight:700;cursor:pointer;min-height:54px;background:#e8e8ed;color:var(--text)}
 .primary{background:var(--blue);color:#fff;width:100%}.green{background:var(--green);color:#fff;width:100%}.danger{background:#fdecea;color:var(--red)}
 .small{padding:10px 15px;font-size:14px;min-height:44px}.acciones{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:flex;justify-content:center;gap:2px;padding:8px 6px calc(8px + env(safe-area-inset-bottom));z-index:5}
@@ -91,7 +91,7 @@ function pintar(){
  if(config.modulos?.fichaje)tabs.push(["fichaje","Fichaje"]);
  tabs.push(["ajustes","Ajustes"]);
  nav.innerHTML=tabs.map(([k,t])=>`<button class="${vista===k?"act":""}" data-v="${k}">${t}</button>`).join("");
- nav.querySelectorAll("button").forEach(b=>b.onclick=()=>{vista=b.dataset.v;detalleId=null;pintar();});
+ nav.querySelectorAll("button").forEach(b=>b.onclick=async()=>{vista=b.dataset.v;detalleId=null;try{await cargar();}catch(e){}pintar();});
  if(detalleId)return pintarDetalle();
  if(vista==="agenda"&&!config.modulos?.agenda)vista="hoy";if(vista==="fichaje"&&!config.modulos?.fichaje)vista="hoy";
  ({hoy:pintarHoy,ordenes:pintarOrdenes,nueva:pintarNueva,agenda:pintarAgenda,fichaje:pintarFichaje,ajustes:pintarAjustes}[vista]||pintarHoy)();
@@ -107,15 +107,18 @@ function tarjetaOrden(o){
 window.abrir=id=>{detalleId=id;pintar();};window.copiar=async t=>{try{await navigator.clipboard.writeText(t);aviso("Link mágico copiado.",true);}catch(e){prompt("Copia el link mágico:",t);}};
 function pintarHoy(){
  const activos=ordenes.filter(o=>!["cobrado","entregado"].includes(o.estado));
- const bloqueados=activos.filter(o=>bloqueo(o));const listos=activos.filter(o=>o.estado==="listo");
- const pendiente=r2(ordenes.filter(o=>o.estado!=="cobrado").reduce((s,o)=>s+Math.max(0,o.total-pagado(o)),0));
+ const bloqueados=activos.filter(o=>bloqueo(o));const pueden=activos.filter(o=>!bloqueo(o));const listos=activos.filter(o=>o.estado==="listo");
+ const pendiente=deCent(ordenes.filter(o=>o.estado!=="cobrado").reduce((s,o)=>s+Math.max(0,aCent(o.total)-aCent(pagado(o))),0));
  const hoy=new Date().toDateString();const citas=ordenes.filter(o=>o.datos?.cita&&new Date(o.datos.cita).toDateString()===hoy);
  document.getElementById("app").innerHTML=`<section class="card"><h2>Hoy en ${esc(config.nombre)}</h2>
  <div class="kpis"><div class="kpi"><b>${activos.length}</b><span>coches en taller</span></div>
  <div class="kpi"><b>${bloqueados.length}</b><span>bloqueados</span></div><div class="kpi"><b>${eur(pendiente)}</b><span>por cobrar</span></div></div>
- <p class="sub">${listos.length?listos.length+" listo(s) para entregar. ":""}${citas.length?citas.length+" cita(s) hoy.":"Sin citas hoy."}</p>
- <button class="primary" onclick="vista='nueva';pintar()">＋ Recepción en 60 segundos</button></section>
- <section class="card"><h2>Qué necesita atención</h2>${(bloqueados.length?bloqueados:activos).slice(0,10).map(tarjetaOrden).join("")||'<p class="sub">Nada pendiente. Buen trabajo.</p>'}</section>`;
+ <p class="sub">${pueden.length} puede(n) avanzar. ${listos.length?listos.length+" listo(s) para entregar. ":""}${citas.length?citas.length+" cita(s) hoy.":"Sin citas hoy."}</p>
+ <button class="primary" onclick="vista='nueva';pintar()">＋ Recepción en 60 segundos</button>
+ <div class="acciones"><button class="small" id="refrescarhoy">↻ Actualizar Hoy</button></div></section>
+ <section class="card"><h2>🔴 Bloqueados (${bloqueados.length})</h2>${bloqueados.map(tarjetaOrden).join("")||'<p class="sub">Ningún coche bloqueado.</p>'}</section>
+ <section class="card"><h2>🟢 Qué puede avanzar (${pueden.length})</h2>${pueden.map(tarjetaOrden).join("")||'<p class="sub">Nada puede avanzar ahora.</p>'}</section>`;
+ document.getElementById("refrescarhoy").onclick=async()=>{try{await cargar();pintarHoy();aviso("Hoy actualizado.",true);}catch(e){aviso(e.message);}};
 }
 function pintarOrdenes(){document.getElementById("app").innerHTML=`<section class="card"><h2>Coches</h2>
  <input id="buscar" placeholder="Buscar matrícula o cliente" style="margin-bottom:8px"><div id="lista">${ordenes.map(tarjetaOrden).join("")||'<p class="sub">Todavía no hay coches.</p>'}</div></section>`;
@@ -132,7 +135,7 @@ function pintarNueva(){
  <label>Avería / trabajo</label><textarea id="averia" rows="2" placeholder="Frenos delanteros"></textarea>
  <div class="row"><div><label>Combustible</label><select id="combustible"><option>Medio</option><option>Reserva</option><option>Cuarto</option><option>Tres cuartos</option><option>Lleno</option></select></div>
  <div><label>Elevador / cita</label><input id="cita" type="datetime-local"></div></div>
- <label>Elevador</label><select id="elevador"><option>Elevador 1</option><option>Elevador 2</option><option>Sin elevador</option></select>
+ <div class="row"><div><label>Elevador</label><select id="elevador"><option>Elevador 1</option><option>Elevador 2</option><option>Sin elevador</option></select></div><div><label>Mecánico</label><input id="mecanico" placeholder="Nombre (opcional)"></div></div>
  <label>Fotos de daños (4 lados si puedes)</label><input id="fotos" type="file" accept="image/*" multiple capture="environment"><div class="fotos" id="prevfotos"></div>
  <label>Firma del cliente</label><canvas id="firma" width="700" height="300"></canvas>
  <div class="acciones"><button class="small" id="borrarfirma">Borrar firma</button></div>
@@ -156,15 +159,20 @@ function pintarNueva(){
   if(tel&&tel.replace(/^34/,"").length!==9)throw new Error("El teléfono debe tener 9 dígitos para WhatsApp");
   const citaV=document.getElementById("cita").value;
   if(citaV&&new Date(citaV)<new Date(Date.now()-3600000))throw new Error("La cita está en el pasado");
-  const solape=citaV&&ordenes.some(o=>o.datos?.cita&&o.datos.elevador===document.getElementById("elevador").value&&Math.abs(new Date(o.datos.cita)-new Date(citaV))<3600000);
-  if(solape&&!confirm("Ese elevador ya tiene un coche a esa hora. ¿Crear igualmente?"))return;
+  const elevadorV=document.getElementById("elevador").value,mecanicoV=document.getElementById("mecanico").value.trim();
+  const choca=(cuando)=>ordenes.find(o=>o.datos?.cita&&Math.abs(new Date(o.datos.cita)-cuando)<3600000&&((elevadorV!=="Sin elevador"&&o.datos.elevador===elevadorV)||(mecanicoV&&String(o.datos.mecanico||"").trim().toLowerCase()===mecanicoV.toLowerCase())));
+  if(citaV){const conflicto=choca(new Date(citaV));
+   if(conflicto){let libre=new Date(citaV);do{libre=new Date(libre.getTime()+3600000);}while(choca(libre));
+    const pad=n=>String(n).padStart(2,"0");
+    document.getElementById("cita").value=libre.getFullYear()+"-"+pad(libre.getMonth()+1)+"-"+pad(libre.getDate())+"T"+pad(libre.getHours())+":"+pad(libre.getMinutes());
+    throw new Error("Solapa con "+conflicto.matricula+" ("+(conflicto.datos.elevador||"Sin elevador")+(conflicto.datos.mecanico?", "+conflicto.datos.mecanico:"")+") a las "+fecha(conflicto.datos.cita)+". No se crea. Te he puesto la siguiente hora libre: "+fecha(libre.toISOString())+". Revisa y pulsa crear otra vez.");}}
   const lineas=leer().filter(l=>l.concepto&&l.precio>0);
   if(!lineas.length)throw new Error("Pon al menos una línea con precio mayor que 0");
   const t=totales(lineas),tok=crypto.randomUUID().replaceAll("-","")+crypto.randomUUID().replaceAll("-","");
   const o={token:tok,taller:config.nombre,matricula,cliente:document.getElementById("cliente").value.trim(),telefono:document.getElementById("telefono").value.trim(),
    averia:document.getElementById("averia").value.trim(),lineas,...t,estado:"presupuesto_listo",autorizacion:document.getElementById("autorizacion").checked,
    piezas:[],pagos:[],datos:{km:document.getElementById("km").value,combustible:document.getElementById("combustible").value,cita:document.getElementById("cita").value||null,
-   elevador:document.getElementById("elevador").value,recepcion_segundos:Math.round((Date.now()-cronoInicio)/1000),fotos:fotosNuevas,firma:firmaNueva,cobro:{aseguradora:0,franquicia:0,cliente:t.total}},
+   elevador:document.getElementById("elevador").value,mecanico:document.getElementById("mecanico").value.trim(),recepcion_segundos:Math.round((Date.now()-cronoInicio)/1000),fotos:fotosNuevas,firma:firmaNueva,cobro:{aseguradora:0,franquicia:0,cliente:t.total}},
    historial:[{cuando:new Date().toISOString(),quien:"Taller",que:"Recepción creada",porque:"Entrada del coche"}]};
   const d=await guardar(o);clearInterval(cronoTimer);detalleId=d.id;vista="ordenes";pintar();aviso("Coche creado. Link mágico listo en su ficha.",true);
  }catch(e){aviso(e.message);}};
@@ -236,6 +244,8 @@ function pintarDetalle(){
   if(nuevo==="cobrado"&&pagado(o)!==r2(o.total))return aviso("No está cobrado del todo: faltan "+eur(r2(o.total-pagado(o))));
   if(["en_reparacion","listo"].includes(nuevo)&&!o.aprobado_cliente&&!document.getElementById("autorizacion").checked){
    const motivo=excepcionGerencial("Sin aprobación ni autorización no se repara.");if(!motivo)return;hist("Reparación con salto de bloqueo",motivo);}
+  else if(nuevo==="en_reparacion"&&piezaPendiente(o)){
+   const motivo=excepcionGerencial("Hay una pieza pendiente: no se puede reparar ni fichar esta tarea.");if(!motivo)return;hist("Reparación con pieza pendiente",motivo);}
   else if(nuevo==="listo"&&piezaPendiente(o)){
    const motivo=excepcionGerencial("Hay una pieza pendiente y quieres marcar listo.");if(!motivo)return;hist("Listo con pieza pendiente",motivo);}
   else if(nuevo==="entregado"&&pagado(o)!==r2(o.total)){
@@ -314,19 +324,30 @@ function pintarDetalle(){
 function pintarAgenda(){
  const citas=ordenes.filter(o=>o.datos?.cita).sort((a,b)=>new Date(a.datos.cita)-new Date(b.datos.cita));
  document.getElementById("app").innerHTML=`<section class="card"><h2>Agenda por elevador</h2>
- ${["Elevador 1","Elevador 2","Sin elevador"].map(e=>`<h3>${e}</h3>${citas.filter(o=>(o.datos.elevador||"Sin elevador")===e).map(o=>`<div class="orden"><b>${fecha(o.datos.cita)}</b> · ${esc(o.matricula)} · ${esc(o.cliente||"")}${citas.some(x=>x.id!==o.id&&(x.datos.elevador||"Sin elevador")===e&&Math.abs(new Date(x.datos.cita)-new Date(o.datos.cita))<3600000)?' <span class="badge bad">⚠️ Solapa con otro coche</span>':""}<div class="acciones"><button class="small" onclick="abrir('${o.id}')">Abrir</button></div></div>`).join("")||'<p class="sub">Libre.</p>'}`).join("")}
+ ${["Elevador 1","Elevador 2","Sin elevador"].map(e=>`<h3>${e}</h3>${citas.filter(o=>(o.datos.elevador||"Sin elevador")===e).map(o=>`<div class="orden"><b>${fecha(o.datos.cita)}</b> · ${esc(o.matricula)} · ${esc(o.cliente||"")}${o.datos.mecanico?" · 🔧 "+esc(o.datos.mecanico):""}${citas.some(x=>x.id!==o.id&&(x.datos.elevador||"Sin elevador")===e&&Math.abs(new Date(x.datos.cita)-new Date(o.datos.cita))<3600000)?' <span class="badge bad">⚠️ Solapa con otro coche</span>':""}<div class="acciones"><button class="small" onclick="abrir('${o.id}')">Abrir</button></div></div>`).join("")||'<p class="sub">Libre.</p>'}`).join("")}
  <p class="sub">Las citas se ponen al crear la recepción.</p></section>`;
 }
 async function pintarFichaje(){
  document.getElementById("app").innerHTML=`<section class="card"><h2>Fichaje</h2>
  <label>Tu nombre</label><input id="empleado" value="${esc(localStorage.getItem("asentra_empleado")||"")}" placeholder="Nombre">
  <div class="row" style="margin-top:14px"><button class="green" id="entrada">Entrar</button><button id="salida">Salir</button></div>
+ <h3>Fichar en un coche</h3><p class="sub">Si el coche está bloqueado no se puede fichar su tarea. Solo el encargado puede saltarlo con motivo escrito.</p>
+ ${ordenes.filter(o=>!["cobrado","entregado","listo"].includes(o.estado)).map(o=>{const b=bloqueo(o);return`<div class="orden"><b>${esc(o.matricula)}</b> · ${esc(o.cliente||"")} <span class="badge ${b?"bad":"ok"}">${b?esc(b):"Puede avanzar"}</span>
+  <div class="acciones"><button class="small" ${b?"disabled":""} onclick="ficharTarea('${o.id}')">▶ Fichar tarea / en reparación</button>
+  ${b?`<button class="small danger" onclick="excepcionTarea('${o.id}')">Excepción encargado</button>`:""}</div></div>`;}).join("")||'<p class="sub">Sin coches en curso.</p>'}
  <h3>Últimos fichajes</h3><div id="lista">Cargando…</div></section>`;
  const fichar=async tipo=>{try{const nombre=document.getElementById("empleado").value.trim();if(!nombre)throw new Error("Pon tu nombre");
   localStorage.setItem("asentra_empleado",nombre);await rpc("panel_fichar",{p_sesion:sesion,p_empleado:nombre,p_tipo:tipo});
   aviso(tipo==="entrada"?"Entrada fichada.":"Salida fichada.",true);pintarFichaje();}catch(e){aviso(e.message);}};
  document.getElementById("entrada").onclick=()=>fichar("entrada");
  document.getElementById("salida").onclick=()=>fichar("salida");
+ const tarea=async(o,porque)=>{const nombre=document.getElementById("empleado").value.trim();if(!nombre)return aviso("Pon tu nombre para fichar la tarea");
+  localStorage.setItem("asentra_empleado",nombre);o.estado="en_reparacion";
+  o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombre,que:"Fichaje en tarea / en reparación",porque}];
+  try{await guardar(o);aviso("Tarea fichada: "+o.matricula,true);pintarFichaje();}catch(e){aviso(e.message);}};
+ window.ficharTarea=id=>{const o=ordenes.find(x=>x.id===id);if(!o)return;const b=bloqueo(o);if(b)return aviso("Bloqueado: "+b+". No se puede fichar esta tarea.");tarea(o,"");};
+ window.excepcionTarea=id=>{const o=ordenes.find(x=>x.id===id);if(!o)return;const b=bloqueo(o);
+  const motivo=excepcionGerencial("Bloqueo: "+b+". Excepción del encargado para fichar/reparar.");if(!motivo)return;tarea(o,"Excepción encargado: "+motivo);};
  try{const d=await rpc("panel_fichajes",{p_sesion:sesion});
   const hoyD=new Date().toDateString();let mins=0,desde=null;
   [...d].reverse().filter(f=>new Date(f.created_at).toDateString()===hoyD).forEach(f=>{

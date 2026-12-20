@@ -143,3 +143,9 @@ GitHub: push bloqueado (403) hasta que el dueño seleccione el repo `asentraeu-b
 - Piezas comparador manual: precios reales guardados por proveedor con envío, plazo y enlace http/https; ordena por total pieza+envío, marca la más barata guardada y al elegirla pone proveedor/coste/fecha prometida. Abrir compra es manual; Asentra no inventa precios ni compra. Mecánico no recibe ofertas/proveedor/coste desde servidor.
 - Llamada coche listo Plan Plus preparada: guion, permiso del cliente por coche, activación y proveedor en Ajustes, estado `preparada_para_proveedor` e historial. No hay llamada real hasta conectar proveedor; sin Plus/proveedor/permiso/teléfono/coche listo no se prepara.
 - Sin tablas nuevas: datos en `ordenes.datos`, ofertas en `ordenes.piezas[].ofertas`, comercial en `taller_config.modulos.comercial`. Caché `asentra-v17`.
+
+## Ficha coche asistente por pasos 2026-12-20
+- Fuera la barra duplicada (pastillas + 5 botones) y el bajar sin fin: cabecera matrícula/cliente/total, progreso único 1-5 (Hecho, Avisado, Cobrar, Factura, Cerrar) y UNA acción principal grande según el paso actual, con ayuda corta.
+- El resto de pasos vive en «Otras acciones» plegado; cada botón existe una sola vez y mantiene su función (WhatsApp al avisar, efectivo/tarjeta/Bizum al cobrar, factura+correo, cerrar con CSV fiscal).
+- Detalles plegables con resumen: Cliente y avisos, Estado manual, Tareas y presupuesto, Piezas, Dinero y factura, Recordatorios e historial. Nada se pierde; editar una pieza abre su plegable.
+- En la ficha la cabecera de la app se compacta (sin subtítulo ni chip de usuario) y la navegación sigue en una fila deslizable sin tapar el contenido. Caché `asentra-v19`.

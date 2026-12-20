@@ -125,20 +125,54 @@ nav button{min-height:48px;padding:10px 14px;color:#48484a;font-weight:700;white
 .presencial,.correo-factura,.llamada-plus{border:1px solid var(--line);border-radius:19px;padding:16px;margin-top:14px;background:#fbfbfd}.presencial canvas{height:170px}.guion{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px;line-height:1.5}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
-/* Flujo coche sin bajar 2026-12-20: barra fija + pasos claros */
-.flujo{position:sticky;top:8px;z-index:4;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:20px;padding:12px;margin:14px 0;box-shadow:0 12px 32px rgba(0,0,0,.12)}
-.flujo-pasos{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.flujo-paso{font-size:12.5px;font-weight:800;padding:6px 10px;border-radius:980px;background:#f0f0f3;color:var(--muted)}
-.flujo-paso.ok{background:#e6f4ea;color:var(--green)}
-.flujo-botones{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
-.flujo-botones button{min-height:58px;padding:8px 4px;font-size:14px;line-height:1.15;border-radius:16px}
-.flujo-botones button.hecho{background:#e6f4ea;color:var(--green)}
-.flujo-botones button.principal{background:var(--blue);color:#fff}
+/* Ficha coche asistente por pasos 2026-12-20: una pantalla, sin duplicar */
+body.en-ficha .wrap{padding-top:10px}
+body.en-ficha header{margin-bottom:10px;align-items:center}
+body.en-ficha .logo{width:40px;height:40px;border-radius:12px;font-size:20px}
+body.en-ficha h1{font-size:22px}
+body.en-ficha #subtitulo,body.en-ficha #usuariochip{display:none}
+.ficha{padding:16px;margin-bottom:12px}
+.ficha-top{display:flex;align-items:center;gap:10px}
+.ficha-volver{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:#f0f0f3;font-size:19px}
+.ficha-titulo{min-width:0;flex:1}
+.ficha-matricula{font-size:27px;font-weight:900;letter-spacing:.02em;line-height:1.05;overflow-wrap:anywhere}
+.ficha-cliente{color:var(--muted);font-size:14.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ficha-total{flex:none;text-align:right}
+.ficha-total b{display:block;font-size:19px;letter-spacing:-.02em}
+.ficha-total span{font-size:12.5px;color:var(--muted);font-weight:700}
+.ficha-total .falta{color:var(--orange)}
+.ficha-pasos{list-style:none;display:grid;grid-template-columns:repeat(5,1fr);margin:18px 0 4px;padding:0;position:relative}
+.ficha-pasos:before{content:"";position:absolute;left:10%;right:10%;top:17px;height:3px;border-radius:99px;background:#e5e5ea}
+.ficha-pasos li{position:relative;text-align:center;min-width:0}
+.ficha-pasos .circulo{width:35px;height:35px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:#f0f0f3;color:var(--muted);font-weight:850;font-size:15px;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.10);position:relative;z-index:1}
+.ficha-pasos li.ok .circulo{background:var(--green);color:#fff}
+.ficha-pasos li.actual .circulo{background:var(--blue);color:#fff;box-shadow:0 0 0 5px rgba(0,113,227,.16)}
+.ficha-pasos .etiqueta{display:block;margin-top:6px;font-size:12px;font-weight:750;color:var(--muted);white-space:nowrap}
+.ficha-pasos li.ok .etiqueta{color:var(--green)}
+.ficha-pasos li.actual .etiqueta{color:var(--blue)}
+.ficha-ahora{margin:14px 0 0;text-align:center;color:var(--muted);font-size:13.5px;font-weight:700}
+.ficha-principal{width:100%;min-height:64px;margin-top:8px;border-radius:19px;background:var(--blue);color:#fff;font-size:19px;font-weight:850;box-shadow:0 10px 24px rgba(0,113,227,.25)}
+.ficha-principal.cerrada{background:#e6f4ea;color:var(--green);box-shadow:none}
+.ficha-ayuda{margin:10px 0 0;text-align:center;color:var(--muted);font-size:13.5px;line-height:1.4}
 .flujo-cobro{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
 .flujo-metodos{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:8px 0}
 .flujo-metodos button{min-height:52px;padding:8px 4px;font-size:15px;border-radius:15px}
 .flujo-metodos button.act{background:#1d1d1f;color:#fff}
-@media(max-width:640px){.flujo-botones{grid-template-columns:repeat(5,1fr)}.flujo-botones button{font-size:12.5px;min-height:56px}}
+.ficha-otras{margin-top:12px}
+.ficha-otras summary{cursor:pointer;text-align:center;color:var(--blue);font-weight:750;font-size:14.5px;padding:8px;list-style:none}
+.ficha-otras summary::-webkit-details-marker{display:none}
+.ficha-otras-botones{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.ficha-otras-botones button{min-height:50px;padding:9px 6px;font-size:14.5px;border-radius:15px;background:#f0f0f3}
+.ficha-otras-botones button.hecho{background:#e6f4ea;color:var(--green)}
+.ficha-det{background:var(--card);border:1px solid rgba(0,0,0,.035);border-radius:20px;box-shadow:var(--shadow);margin-bottom:8px;overflow:hidden}
+.ficha-det>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;min-height:52px;padding:10px 16px;font-size:16.5px;font-weight:800;letter-spacing:-.015em}
+.ficha-det>summary::-webkit-details-marker{display:none}
+.ficha-det>summary span{margin-left:auto;color:var(--muted);font-size:13px;font-weight:700;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46%}
+.ficha-det>summary:after{content:"›";flex:none;color:#aeaeb2;font-size:24px;font-weight:600;transition:transform .18s}
+.ficha-det[open]>summary:after{transform:rotate(90deg)}
+.ficha-det-cuerpo{padding:2px 16px 18px;border-top:1px solid var(--line)}
+.ficha-det-cuerpo>h3:first-child{margin-top:14px}
+@media(max-width:430px){.ficha-matricula{font-size:24px}.ficha-total b{font-size:17px}.ficha-pasos .etiqueta{font-size:11.5px}.ficha-principal{font-size:18px}}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -680,9 +714,9 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=17",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=19",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
-  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v17"))return;recargando=true;sessionStorage.setItem("asentra_sw_v17","1");location.reload();});
+  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v19"))return;recargando=true;sessionStorage.setItem("asentra_sw_v19","1");location.reload();});
  }catch(e){}}
  window.addEventListener("online",()=>{modoOffline=false;pintarConexion();sincronizarPendientes();});
  window.addEventListener("offline",()=>{modoOffline=true;pintarConexion();});
@@ -1064,6 +1098,7 @@ function pintar(){
  nav.style.display=vista==="mecanico"&&!detalleId?"none":"";
  nav.innerHTML=tabs.map(([k,t])=>`<button class="${vista===k?"act":""}" data-v="${k}">${t}</button>`).join("");
  nav.querySelectorAll("button").forEach(b=>b.onclick=async()=>{vista=b.dataset.v;detalleId=null;try{await cargar();}catch(e){}pintar();});
+ document.body.classList.toggle("en-ficha",!!detalleId);
  if(detalleId)return pintarDetalle();
  if(vista==="agenda"&&!config.modulos?.agenda)vista="hoy";if(vista==="fichaje"&&!config.modulos?.fichaje)vista="hoy";
  ({hoy:pintarHoy,nueva:pintarNueva,ordenes:pintarOrdenes,mecanico:pintarMecanico,piezas:pintarPiezas,avisos:pintarAvisos,agenda:pintarAgenda,fichaje:pintarFichaje,rentabilidad:pintarRentabilidad,equipo:pintarEquipo,ajustes:pintarAjustes}[vista]||pintarHoy)();
@@ -1678,20 +1713,29 @@ function pintarDetalle(){
  const flujo={hecho:!!o.datos?.hecho_at||["listo","facturado","cobrado","entregado"].includes(o.estado),
   avisado:!!o.datos?.avisado_at,cobrado:faltaCobro<=0&&aCent(o.total)>0,
   factura:!!o.factura_numero,cerrado:o.estado==="entregado"||!!o.datos?.cerrado_at};
- const paso=(ok,txt)=>`<span class="flujo-paso ${ok?"ok":""}">${ok?"✅":"⬜"} ${txt}</span>`;
- document.getElementById("app").innerHTML=`<section class="card">
- <button class="small" onclick="detalleId=null;pintar()">← Volver</button>
- <h2 style="margin-top:14px"><span class="semaforo">${s}</span> ${esc(o.matricula)} <span class="badge ${cls}">${esc(txt)}</span></h2>
- <div class="flujo" aria-label="Flujo del coche">
-  <div class="flujo-pasos">${paso(flujo.hecho,"Hecho")}${paso(flujo.avisado,"Avisado")}${paso(flujo.cobrado,"Cobrado")}${paso(flujo.factura,"Factura")}${paso(flujo.cerrado,"Cerrado")}</div>
-  <div class="flujo-botones">
-   <button type="button" id="flujo-hecho" class="${flujo.hecho?"hecho":"principal"}">✅<br>Hecho</button>
-   <button type="button" id="flujo-avisado" class="${flujo.avisado?"hecho":""}">📣<br>Avisado</button>
-   <button type="button" id="flujo-cobrar" class="${flujo.cobrado?"hecho":""}">💶<br>${flujo.cobrado?"Cobrado":"Cobrar"}</button>
-   <button type="button" id="flujo-factura" class="${flujo.factura?"hecho":""}">✉️<br>Factura</button>
-   <button type="button" id="flujo-cerrar" class="${flujo.cerrado?"hecho":""}">🔒<br>Cerrar</button>
-  </div>
-  <div class="flujo-cobro" id="flujo-cobro-panel" style="display:none">
+ const pasosFlujo=[["hecho","Hecho","flujo-hecho","✅ Marcar coche hecho"],["avisado","Avisado","flujo-avisado","📣 Avisar al cliente"],["cobrado","Cobrar","flujo-cobrar","💶 Cobrar "+eur(faltaCobro)],["factura","Factura","flujo-factura","✉️ Emitir factura"],["cerrado","Cerrar","flujo-cerrar","🔒 Cerrar y guardar"]];
+ const idxPaso=flujo.cerrado?4:pasosFlujo.findIndex(p=>!flujo[p[0]]);
+ const pasoActual=pasosFlujo[idxPaso<0?4:idxPaso];
+ const ayudaPaso=flujo.cerrado?"Guardado en el historial fiscal para Hacienda/gestor."
+  :pasoActual[0]==="hecho"?"Cuando el trabajo esté terminado, marca el coche hecho."
+  :pasoActual[0]==="avisado"?(tel?"Se abre WhatsApp con el mensaje listo. Tú pulsas enviar.":"Sin WhatsApp: avísale en persona o por llamada.")
+  :pasoActual[0]==="cobrado"?"Elige efectivo, tarjeta o Bizum y confirma."
+  :pasoActual[0]==="factura"?"Emite la factura y prepara el correo al cliente."
+  :"Cierra el coche y guarda todo para Hacienda/gestor.";
+ document.getElementById("app").innerHTML=`<section class="card ficha">
+ <div class="ficha-top">
+  <button class="ficha-volver" aria-label="Volver" onclick="detalleId=null;pintar()">←</button>
+  <div class="ficha-titulo"><div class="ficha-matricula">${esc(o.matricula)}</div>
+  <div class="ficha-cliente">${esc(o.cliente||"Sin nombre")}${o.averia?" · "+esc(o.averia):""}</div></div>
+  <div class="ficha-total"><b>${eur(o.total)}</b><span class="${faltaCobro>0?"falta":""}">${faltaCobro>0?"Falta "+eur(faltaCobro):"Cobrado"}</span></div>
+ </div>
+ <ol class="ficha-pasos" aria-label="Progreso del coche">
+ ${pasosFlujo.map((p,i)=>`<li class="${flujo[p[0]]?"ok":i===idxPaso?"actual":""}"><span class="circulo">${flujo[p[0]]?"✓":i+1}</span><span class="etiqueta">${p[1]}</span></li>`).join("")}
+ </ol>
+ <p class="ficha-ahora">${flujo.cerrado?"Coche cerrado":`Paso ${idxPaso+1} de 5 · ${pasoActual[1]}`}</p>
+ <button type="button" id="${pasoActual[2]}" class="ficha-principal ${flujo.cerrado?"cerrada":""}">${flujo.cerrado?"🔒 Cerrado · Descargar CSV":pasoActual[3]}</button>
+ <p class="ficha-ayuda">${esc(ayudaPaso)}${o.factura_numero?" Factura "+esc(o.factura_numero)+".":""}</p>
+ <div class="flujo-cobro" id="flujo-cobro-panel" style="display:none">
    <b>Cobrar ${eur(faltaCobro)}</b> <span class="sub">Total ${eur(o.total)} · pagado ${eur(pag)}</span>
    <div class="flujo-metodos">
     <button type="button" class="flujo-metodo act" data-metodo="efectivo">💵 Efectivo</button>
@@ -1700,9 +1744,14 @@ function pintarDetalle(){
    </div>
    <label>Importe €</label><input id="flujo-importe" inputmode="decimal" value="${faltaCobro||""}">
    <div class="acciones"><button type="button" class="small" id="flujo-confirmar-cobro">Confirmar cobro</button></div>
-  </div>
-  <p class="sub" style="margin:10px 0 0">${flujo.cerrado?"🔒 Cerrado y guardado en historial fiscal. Descarga el CSV para Hacienda/gestor cuando quieras.":faltaCobro>0?"Falta cobrar "+eur(faltaCobro)+".":"Cobrado del todo."}${o.factura_numero?" Factura "+esc(o.factura_numero)+".":" Sin factura todavía."}</p>
  </div>
+ <details class="ficha-otras"><summary>Otras acciones</summary>
+  <div class="ficha-otras-botones">
+  ${pasosFlujo.filter((p,i)=>i!==idxPaso).map(p=>`<button type="button" id="${p[2]}" class="${flujo[p[0]]?"hecho":""}">${flujo[p[0]]?"✓ ":""}${p[1]==="Cobrar"&&flujo.cobrado?"Cobrado":p[1]}</button>`).join("")}
+  </div>
+ </details>
+ </section>
+ <details class="ficha-det"><summary>👤 Cliente y avisos<span>${esc(o.cliente||"Sin nombre")}</span></summary><div class="ficha-det-cuerpo">
  <p class="sub">${esc(o.cliente||"")} · ${esc(o.telefono||"")} · ${esc(o.averia||"")}<br>${o.datos?.vehiculo?.modelo?esc([o.datos.vehiculo.modelo,o.datos.vehiculo.motor,o.datos.vehiculo.ano,o.datos.vehiculo.variante,o.datos.vehiculo.version,o.datos.vehiculo.carroceria,o.datos.vehiculo.caja,o.datos.vehiculo.traccion].filter(Boolean).join(" · "))+"<br>":""}${o.datos?.vin?"VIN "+esc(o.datos.vin)+" · ":""}${o.datos?.km?esc(o.datos.km)+" km · ":""}${esc(o.datos?.combustible||"")} ${o.datos?.elevador?"· "+esc(o.datos.elevador):""} ${o.datos?.cita?"· Cita "+fecha(o.datos.cita):""}</p>
  ${(o.datos?.fotos||[]).length?`<div class="fotos">${o.datos.fotos.map(f=>`<img src="${f}">`).join("")}</div>`:""}
  ${o.datos?.firma?`<h3>Firma de recepción</h3><img class="foto" style="aspect-ratio:auto;object-fit:contain;background:#fff" src="${o.datos.firma}">`:""}
@@ -1725,10 +1774,14 @@ function pintarDetalle(){
  <div class="acciones"><button class="small" id="guardar-consentimiento-llamada" type="button">Guardar permiso</button>
  <button class="small" id="preparar-llamada-plus" type="button">Preparar llamada Plus</button></div></section>
 
+ </div></details>
+ <details class="ficha-det"><summary>⚙️ Estado manual<span>${esc(ESTADOS[o.estado]||o.estado)}</span></summary><div class="ficha-det-cuerpo">
  <h3>Estado del coche</h3><div class="row"><select id="estado">${Object.entries(ESTADOS).map(([k,v])=>`<option value="${k}" ${o.estado===k?"selected":""}>${v}</option>`).join("")}</select>
  <button id="guardarestado">Guardar estado</button></div>
  <label class="check"><input type="checkbox" id="autorizacion" ${o.autorizacion?"checked":""}><span>Autorización registrada</span></label>
 
+ </div></details>
+ <details class="ficha-det"><summary>🔧 Tareas y presupuesto<span>${rt.hechas.length}/${rt.ts.length} hechas · ${eur(o.total)}</span></summary><div class="ficha-det-cuerpo">
  <h3>Presupuesto por tareas</h3>
  <p class="sub">Cada tarea se aprueba y avanza por separado: si falta el permiso de frenos, el aceite aprobado sigue.</p>
  ${rt.ts.map(t=>`<div class="tarea">${t.estado==="hecha"?"✅":t.puede?"🟢":"🔴"} <b>${esc(t.concepto)}</b> · ${eur(t.precio)} sin IVA
@@ -1751,6 +1804,8 @@ function pintarDetalle(){
  <p class="sub">Aprobado ${eur(deCent(rt.aprobadoCent))} sin IVA · Pendiente de aprobar ${eur(deCent(rt.pendienteCent))} sin IVA</p>
  <div class="totales"><div><span>Base</span><span>${eur(o.base)}</span></div><div><span>IVA 21%</span><span>${eur(o.iva)}</span></div><div class="total"><span>Total</span><span>${eur(o.total)}</span></div></div>
 
+ </div></details>
+ <details class="ficha-det"><summary>🔩 Piezas<span>${(o.piezas||[]).length?(o.piezas||[]).length+" pieza(s)":"Sin piezas"}</span></summary><div class="ficha-det-cuerpo">
  <h3>Piezas: qué pedir y dónde está</h3>
  <p class="sub">Para pedir: matrícula <b>${esc(o.matricula)}</b>${o.datos?.vin?" · VIN <b>"+esc(o.datos.vin)+"</b>":" · sin VIN guardado"}. Foto, zona, referencia y ubicación para no perder la pieza rota ni la nueva.</p>
  <div class="acciones"><button class="small" id="copiardatospieza" type="button">📋 Copiar matrícula y VIN</button>
@@ -1786,6 +1841,8 @@ function pintarDetalle(){
  <div class="acciones"><button class="small" id="addpieza">+ Añadir pieza</button>
  <button class="small" id="cancelareditarpieza" type="button" style="display:none">Cancelar edición</button></div>
 
+ </div></details>
+ <details class="ficha-det"><summary>💶 Dinero y factura<span>${o.factura_numero?esc(o.factura_numero):"Sin factura"} · ${faltaCobro>0?"falta "+eur(faltaCobro):"cobrado"}</span></summary><div class="ficha-det-cuerpo">
  <h3>Factura simple</h3><p class="sub">${o.factura_numero?"Factura "+esc(o.factura_numero):"Sin factura todavía."}</p>
  <button class="small" id="facturar">Emitir factura</button> <button class="small" id="imprimirfactura">Imprimir / PDF</button> ${esJefe()?`<button class="small" onclick="exportarFacturaCSV('${o.id}')">Descargar CSV gestor</button>`:""}
  <section class="correo-factura"><h3 style="margin-top:0">Factura por correo + recordatorios</h3>
@@ -1815,6 +1872,8 @@ function pintarDetalle(){
  <div class="acciones"><button class="small" id="guardarhoras">Guardar horas</button></div>
  <p class="sub" id="horasvivas">Horas fichadas hoy: cargando…</p>${(()=>{const r=rentabilidadCoche(o);return `<div class="totales"><div><span>Cobrado con IVA</span><span>${eur(deCent(r.cobradoCent))}</span></div><div><span>Cobrado sin IVA</span><span>${eur(deCent(r.cobradoBaseCent))}</span></div><div><span>Piezas</span><span>− ${eur(deCent(r.costePiezasCent))}${r.piezasSinCoste?" + "+r.piezasSinCoste+" sin coste":""}</span></div><div><span>Horas mecánico</span><span>${r.horas?"− "+eur(deCent(r.costeHorasCent)):"sin datos"}</span></div><div class="total"><span>Beneficio estimado</span><span>${r.calculable?eur(deCent(r.beneficioCent)):"No calculable"}</span></div></div><p class="sub">${r.calculable?`Si cobra todo: <b>${eur(deCent(r.beneficioTotalCent))}</b>. Antes de gastos generales del taller.`:`Falta ${esc(r.faltan.join(" y "))}; no se inventa ningún coste.`}</p>`;})()}`:""}
 
+ </div></details>
+ <details class="ficha-det"><summary>🔔 Recordatorios e historial<span>ITV · aceite</span></summary><div class="ficha-det-cuerpo">
  <h3>Recordatorios ITV y aceite</h3>
  <p class="sub">Para que el cliente vuelva: próxima ITV y próximo aceite por fecha o km. Salen en 🔔 Avisos con WhatsApp listo.</p>
  <div class="row"><div><label>Próxima ITV (fecha)</label><input id="rec-itv" type="date" value="${esc(o.datos?.recordatorios?.itv_fecha||"")}"></div>
@@ -1827,7 +1886,7 @@ function pintarDetalle(){
  ${recordatoriosDe(o).map(tarjetaRecordatorio).join("")}
 
  <h3>Historial</h3><div class="hist">${[...(o.historial||[])].reverse().map(h=>`<div><b>${esc(h.que)}</b><br><span class="sub">${esc(h.quien)} · ${fecha(h.cuando)}${h.porque?" · "+esc(h.porque):""}</span></div>`).join("")||'<p class="sub">Sin movimientos.</p>'}</div>
- </section>`;
+ </div></details>`;
  const hist=(que,porque="")=>o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que,porque}];
  const guardarY=async(msg)=>{try{o.autorizacion=document.getElementById("autorizacion").checked;await guardar(o);pintar();aviso(msg,true);}catch(e){aviso(e.message);}};
  // Barra fija de flujo: Hecho -> Avisado -> Cobrar -> Factura -> Cerrar
@@ -2002,6 +2061,7 @@ function pintarDetalle(){
   campoPieza("pieza-form-titulo").textContent="Editar pieza: "+p.nombre;
   campoPieza("addpieza").textContent="Guardar cambios de la pieza";
   campoPieza("cancelareditarpieza").style.display="inline-block";pintarFotoPieza();
+  const det=campoPieza("pieza-form-titulo").closest("details");if(det)det.open=true;
   campoPieza("pieza-form-titulo").scrollIntoView({behavior:"smooth",block:"start"});};
  campoPieza("cancelareditarpieza").onclick=limpiarFormPieza;
  campoPieza("quitarpiezafoto").onclick=()=>{fotoPiezaNueva="";campoPieza("piezafoto").value="";pintarFotoPieza();};

@@ -28,6 +28,7 @@ canvas{width:100%;height:150px;border:1px dashed #b9b9c0;border-radius:14px;back
 a.btn{display:inline-block;text-decoration:none;background:#25d366;color:#fff;border-radius:980px;padding:11px 15px;font-size:14px;font-weight:700}
 .hist{border-left:3px solid var(--line);padding:4px 0 4px 14px;margin:10px 0}.hist div{margin:9px 0}.check{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid var(--line)}.check input{width:26px;height:26px;flex:none}
 .semaforo{font-size:20px}.prog{height:10px;background:#eee;border-radius:99px;overflow:hidden}.prog i{display:block;height:100%;background:var(--green)}
+.tarea{border-top:1px solid var(--line);padding:10px 0}.tarea:first-of-type{border-top:0}.resp{font-weight:800;color:var(--blue)}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div></div></header>
 <div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav>
@@ -77,13 +78,98 @@ function totales(lineas){const bc=lineas.reduce((s,l)=>s+aCent(l.precio),0);cons
 function cobro(o){return o.datos?.cobro||{aseguradora:0,franquicia:0,cliente:deCent(aCent(o.total))};}
 function pagado(o){return deCent((o.pagos||[]).reduce((s,p)=>s+aCent(p.importe),0));}
 function piezaPendiente(o){return(o.piezas||[]).some(p=>p.estado!=="recibida");}
+// Dependencias por tarea: cada línea del presupuesto es una tarea con su aprobación y su pieza.
+// Órdenes antiguas sin marca por línea: si el cliente aprobó todo o hay autorización, todas cuentan aprobadas.
+// Una pieza antigua sin tarea ligada bloquea todo (como antes); una pieza ligada bloquea solo su tarea.
+function piezasDeTarea(o,i){return(o.piezas||[]).filter(p=>p.estado!=="recibida"&&(p.tarea===undefined||p.tarea===null||p.tarea===""||Number(p.tarea)===i));}
+function tareas(o){return(o.lineas||[]).map((l,i)=>{
+ const aprobada=!!(l.aprobada||o.aprobado_cliente||o.autorizacion);
+ const piezas=piezasDeTarea(o,i),estado=l.estado_tarea||"pendiente";
+ const motivo=estado==="hecha"?"":!aprobada?"Falta aprobación del cliente":piezas.length?"Esperando pieza: "+piezas.map(p=>p.nombre).join(", "):"";
+ return{...l,i,aprobada,piezas,estado,motivo,puede:!motivo&&estado!=="hecha"};
+});}
+function resumenTareas(o){const ts=tareas(o);return{ts,
+ pueden:ts.filter(t=>t.puede),bloqueadas:ts.filter(t=>t.motivo),hechas:ts.filter(t=>t.estado==="hecha"),
+ aprobadoCent:ts.filter(t=>t.aprobada).reduce((s,t)=>s+aCent(t.precio),0),
+ pendienteCent:ts.filter(t=>!t.aprobada).reduce((s,t)=>s+aCent(t.precio),0)};}
+// Bloqueo global (facturar/cobrar/cerrar): cualquier tarea bloqueada frena el cierre, no el resto de tareas.
 function bloqueo(o){
- if(piezaPendiente(o))return"Esperando pieza";
- if(!o.aprobado_cliente&&!o.autorizacion)return"Sin aprobación ni autorización";
- if(o.estado==="esperando_pieza")return"Esperando pieza";
+ const r=resumenTareas(o);
+ if(!r.ts.length&&!o.aprobado_cliente&&!o.autorizacion)return"Sin aprobación ni autorización";
+ if(r.bloqueadas.length)return r.bloqueadas.map(t=>t.concepto+": "+t.motivo).join(" · ");
+ if(o.estado==="esperando_pieza"&&piezaPendiente(o))return"Esperando pieza";
  return"";
 }
-function semaforo(o){const b=bloqueo(o);if(["cobrado","entregado"].includes(o.estado))return["🟢","ok","Terminado"];if(b)return["🔴","bad",b];if(o.estado==="listo"||o.estado==="facturado")return["🟢","ok",ESTADOS[o.estado]];return["🟡","",ESTADOS[o.estado]||o.estado];}
+function semaforo(o){
+ if(["cobrado","entregado"].includes(o.estado))return["🟢","ok","Terminado"];
+ const r=resumenTareas(o);
+ if(r.pueden.length&&r.bloqueadas.length)return["🟡","",r.pueden.length+" puede avanzar · "+r.bloqueadas.length+" bloqueada(s)"];
+ if(r.bloqueadas.length)return["🔴","bad",r.bloqueadas.length+" tarea(s) bloqueada(s)"];
+ if(o.estado==="listo"||o.estado==="facturado")return["🟢","ok",ESTADOS[o.estado]];
+ return["🟡","",ESTADOS[o.estado]||o.estado];
+}
+function esperaTexto(o){
+ const desde=o.created_at||o.updated_at;if(!desde)return"";
+ const mins=Math.max(0,Math.floor((Date.now()-new Date(desde))/60000));
+ if(mins<60)return"espera desde hace "+mins+" min";
+ if(mins<1440)return"espera desde hace "+Math.floor(mins/60)+" h";
+ const dias=Math.floor(mins/1440);return"espera desde hace "+dias+(dias===1?" día":" días");
+}
+function fechaPrometida(o){
+ if(o.datos?.cita)return"cita "+fecha(o.datos.cita);
+ const p=(o.piezas||[]).filter(x=>x.estado!=="recibida"&&x.fecha_prometida).sort((a,b)=>new Date(a.fecha_prometida)-new Date(b.fecha_prometida))[0];
+ if(p)return"pieza prometida el "+p.fecha_prometida;
+ return"sin fecha prometida";
+}
+function siguienteAccion(o){
+ const r=resumenTareas(o),falta=deCent(Math.max(0,aCent(o.total)-aCent(pagado(o))));
+ if(o.estado==="listo")return{responsable:"Cliente",que:"Recoger el coche",boton:"Abrir para entregar",accion:`abrir('${o.id}')`,prioridad:1};
+ if(o.estado==="facturado"&&falta>0)return{responsable:"Recepción",que:"Cobrar "+eur(falta),boton:"Abrir para cobrar",accion:`abrir('${o.id}')`,prioridad:2};
+ const sinAprobar=r.bloqueadas.filter(t=>!t.aprobada);
+ if(sinAprobar.length){
+  const tel=String(o.telefono||"").replace(/\D/g,""),link=location.origin+location.pathname+"?t="+o.token;
+  const wa=tel?`https://wa.me/${tel.startsWith("34")?tel:"34"+tel}?text=${encodeURIComponent("Hola "+(o.cliente||"")+", falta tu aprobación para "+sinAprobar.map(t=>t.concepto).join(", ")+" de tu coche "+o.matricula+": "+link)}`:"";
+  return{responsable:"Cliente",que:"Aprobar: "+sinAprobar.map(t=>t.concepto).join(", "),
+   boton:tel?"Enviar recordatorio":"Copiar link mágico",accion:tel?`window.open('${wa}','_blank')`:`copiar('${link}')`,prioridad:3};
+ }
+ const conPieza=r.bloqueadas.filter(t=>t.piezas.length);
+ if(conPieza.length){
+  const retraso=conPieza.some(t=>t.piezas.some(p=>p.fecha_prometida&&new Date(p.fecha_prometida)<new Date(new Date().toDateString())));
+  return{responsable:"Proveedor",que:"Traer pieza para: "+conPieza.map(t=>t.concepto).join(", "),
+   boton:"Abrir coche / pieza",accion:`abrir('${o.id}')`,prioridad:retraso?2:4};
+ }
+ if(r.pueden.length){const t=r.pueden[0];
+  return{responsable:"Mecánico",que:(t.estado==="en_curso"?"Terminar: ":"Empezar: ")+t.concepto,
+   boton:t.estado==="en_curso"?"✓ Terminar "+t.concepto:"▶ Empezar "+t.concepto,
+   accion:t.estado==="en_curso"?`terminarTarea('${o.id}',${t.i})`:`empezarTarea('${o.id}',${t.i})`,prioridad:5};}
+ if(falta>0&&r.ts.length&&r.hechas.length===r.ts.length)
+  return{responsable:"Recepción",que:"Facturar y cobrar "+eur(falta),boton:"Abrir para facturar",accion:`abrir('${o.id}')`,prioridad:6};
+ return{responsable:"Recepción",que:"Revisar el coche",boton:"Abrir coche",accion:`abrir('${o.id}')`,prioridad:7};
+}
+function sincronizarAutorizacion(o){const chk=document.getElementById("autorizacion");if(chk)o.autorizacion=chk.checked;}
+async function guardarTarea(o,msg){try{sincronizarAutorizacion(o);await guardar(o);pintar();aviso(msg,true);}catch(e){aviso(e.message);}}
+window.empezarTarea=async(id,i)=>{const o=ordenes.find(x=>x.id===id);if(!o)return;const t=tareas(o)[i];
+ if(!t||!t.puede)return aviso("Bloqueada: "+(t?t.motivo:"tarea no encontrada"));
+ o.lineas[i]={...o.lineas[i],estado_tarea:"en_curso",iniciada_at:new Date().toISOString()};
+ o.estado="en_reparacion";
+ o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:"Taller",que:"Tarea en curso: "+t.concepto,porque:""}];
+ await guardarTarea(o,"Tarea en curso: "+t.concepto);};
+window.terminarTarea=async(id,i)=>{const o=ordenes.find(x=>x.id===id);if(!o)return;const t=tareas(o)[i];if(!t)return;
+ o.lineas[i]={...o.lineas[i],estado_tarea:"hecha",terminada_at:new Date().toISOString()};
+ const r=resumenTareas(o);
+ if(r.ts.length&&r.hechas.length===r.ts.length&&!r.bloqueadas.length)o.estado="listo";
+ o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:"Taller",que:"Tarea terminada: "+t.concepto,porque:""}];
+ await guardarTarea(o,"Tarea terminada: "+t.concepto);};
+window.aprobarTareaTaller=async(id,i)=>{const o=ordenes.find(x=>x.id===id);if(!o)return;const t=tareas(o)[i];if(!t)return;
+ o.lineas[i]={...o.lineas[i],aprobada:true,aprobada_at:new Date().toISOString(),aprobada_por:"Taller"};
+ const r=resumenTareas(o);
+ if(r.ts.length&&!r.bloqueadas.some(x=>!x.aprobada)&&["recepcion","presupuesto_listo"].includes(o.estado))o.estado="aprobado";
+ o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:"Taller",que:"Aprobación registrada: "+t.concepto,porque:"En persona o aseguradora"}];
+ await guardarTarea(o,"Aprobada solo esta tarea: "+t.concepto);};
+window.desaprobarTareaTaller=async(id,i)=>{const o=ordenes.find(x=>x.id===id);if(!o)return;const t=tareas(o)[i];if(!t)return;
+ o.lineas[i]={...o.lineas[i],aprobada:false,estado_tarea:"pendiente"};
+ o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:"Taller",que:"Aprobación retirada: "+t.concepto,porque:""}];
+ await guardarTarea(o,"Aprobación retirada: "+t.concepto);};
 function pintar(){
  const nav=document.getElementById("nav");nav.style.display="flex";
  const tabs=[["hoy","Hoy"],["ordenes","Coches"],["nueva","＋ Recepción"]];
@@ -96,28 +182,51 @@ function pintar(){
  if(vista==="agenda"&&!config.modulos?.agenda)vista="hoy";if(vista==="fichaje"&&!config.modulos?.fichaje)vista="hoy";
  ({hoy:pintarHoy,ordenes:pintarOrdenes,nueva:pintarNueva,agenda:pintarAgenda,fichaje:pintarFichaje,ajustes:pintarAjustes}[vista]||pintarHoy)();
 }
+function lineaTarea(t){
+ return`<div class="sub">${t.estado==="hecha"?"✅":t.puede?"🟢":"🔴"} <b>${esc(t.concepto)}</b> · ${eur(t.precio)} sin IVA · ${t.estado==="hecha"?"Hecha":t.puede?(t.estado==="en_curso"?"En curso":"Puede avanzar"):esc(t.motivo)}</div>`;
+}
 function tarjetaOrden(o){
- const[s,cls,txt]=semaforo(o);const link=location.origin+location.pathname+"?t="+o.token;
+ const[s,cls,txt]=semaforo(o);const link=location.origin+location.pathname+"?t="+o.token;const r=resumenTareas(o);
  return`<div class="orden"><span class="semaforo">${s}</span> <b>${esc(o.matricula)}</b> · ${esc(o.cliente||"Sin nombre")} · ${eur(o.total)}
  <span class="badge ${cls}">${esc(txt)}</span>
  <div class="sub">${esc(o.averia||"")} · Pagado ${eur(pagado(o))} de ${eur(o.total)}${o.aprobado_at?" · Aprobado "+fecha(o.aprobado_at):""}</div>
+ ${r.ts.map(lineaTarea).join("")}
  <div class="acciones"><button class="small" onclick="abrir('${o.id}')">Abrir coche</button>
  <button class="small" onclick="copiar('${link}')">Copiar link mágico</button></div></div>`;
+}
+function tarjetaBandeja(o){
+ const[s,cls,txt]=semaforo(o),a=siguienteAccion(o),r=resumenTareas(o);
+ return`<div class="orden"><span class="semaforo">${s}</span> <b>${esc(o.matricula)}</b> · ${esc(o.cliente||"Sin nombre")} · ${eur(o.total)}
+ <span class="badge ${cls}">${esc(txt)}</span>
+ <div class="sub"><b>Siguiente acción:</b> ${esc(a.que)} · <span class="resp">Responsable: ${esc(a.responsable)}</span> · ${esc(esperaTexto(o))} · ${esc(fechaPrometida(o))}</div>
+ <div class="sub">Aprobado ${eur(deCent(r.aprobadoCent))} sin IVA · Pendiente de aprobar ${eur(deCent(r.pendienteCent))} sin IVA · Total con IVA ${eur(o.total)} · Pagado ${eur(pagado(o))}</div>
+ ${r.ts.map(lineaTarea).join("")}
+ <div class="acciones"><button class="small" onclick="${a.accion}">${esc(a.boton)}</button>
+ <button class="small" onclick="abrir('${o.id}')">Abrir coche</button></div></div>`;
 }
 window.abrir=id=>{detalleId=id;pintar();};window.copiar=async t=>{try{await navigator.clipboard.writeText(t);aviso("Link mágico copiado.",true);}catch(e){prompt("Copia el link mágico:",t);}};
 function pintarHoy(){
  const activos=ordenes.filter(o=>!["cobrado","entregado"].includes(o.estado));
- const bloqueados=activos.filter(o=>bloqueo(o));const pueden=activos.filter(o=>!bloqueo(o));const listos=activos.filter(o=>o.estado==="listo");
+ const bandeja=[...activos].sort((a,b)=>{
+  const pa=siguienteAccion(a).prioridad,pb=siguienteAccion(b).prioridad;
+  if(pa!==pb)return pa-pb;
+  return new Date(a.created_at||a.updated_at||0)-new Date(b.created_at||b.updated_at||0);
+ });
+ const conBloqueo=activos.filter(o=>resumenTareas(o).bloqueadas.length);
+ const tareasPueden=activos.reduce((s,o)=>s+resumenTareas(o).pueden.length,0);
+ const tareasBloqueadas=activos.reduce((s,o)=>s+resumenTareas(o).bloqueadas.length,0);
+ const listos=activos.filter(o=>o.estado==="listo");
  const pendiente=deCent(ordenes.filter(o=>o.estado!=="cobrado").reduce((s,o)=>s+Math.max(0,aCent(o.total)-aCent(pagado(o))),0));
  const hoy=new Date().toDateString();const citas=ordenes.filter(o=>o.datos?.cita&&new Date(o.datos.cita).toDateString()===hoy);
  document.getElementById("app").innerHTML=`<section class="card"><h2>Hoy en ${esc(config.nombre)}</h2>
  <div class="kpis"><div class="kpi"><b>${activos.length}</b><span>coches en taller</span></div>
- <div class="kpi"><b>${bloqueados.length}</b><span>bloqueados</span></div><div class="kpi"><b>${eur(pendiente)}</b><span>por cobrar</span></div></div>
- <p class="sub">${pueden.length} puede(n) avanzar. ${listos.length?listos.length+" listo(s) para entregar. ":""}${citas.length?citas.length+" cita(s) hoy.":"Sin citas hoy."}</p>
+ <div class="kpi"><b>${conBloqueo.length}</b><span>con alguna tarea bloqueada</span></div><div class="kpi"><b>${eur(pendiente)}</b><span>por cobrar</span></div></div>
+ <p class="sub">${tareasPueden} tarea(s) puede(n) avanzar · ${tareasBloqueadas} bloqueada(s). ${listos.length?listos.length+" listo(s) para entregar. ":""}${citas.length?citas.length+" cita(s) hoy.":"Sin citas hoy."}</p>
  <button class="primary" onclick="vista='nueva';pintar()">＋ Recepción en 60 segundos</button>
  <div class="acciones"><button class="small" id="refrescarhoy">↻ Actualizar Hoy</button></div></section>
- <section class="card"><h2>🔴 Bloqueados (${bloqueados.length})</h2>${bloqueados.map(tarjetaOrden).join("")||'<p class="sub">Ningún coche bloqueado.</p>'}</section>
- <section class="card"><h2>🟢 Qué puede avanzar (${pueden.length})</h2>${pueden.map(tarjetaOrden).join("")||'<p class="sub">Nada puede avanzar ahora.</p>'}</section>`;
+ <section class="card"><h2>Bandeja de siguiente acción (${bandeja.length})</h2>
+ <p class="sub">Ordenado por urgencia: primero lo que necesita decisión y lleva más tiempo esperando. Una tarea bloqueada no frena las demás del mismo coche.</p>
+ ${bandeja.map(tarjetaBandeja).join("")||'<p class="sub">Ningún coche necesita acción hoy.</p>'}</section>`;
  document.getElementById("refrescarhoy").onclick=async()=>{try{await cargar();pintarHoy();aviso("Hoy actualizado.",true);}catch(e){aviso(e.message);}};
 }
 function pintarOrdenes(){document.getElementById("app").innerHTML=`<section class="card"><h2>Coches</h2>
@@ -166,7 +275,7 @@ function pintarNueva(){
     const pad=n=>String(n).padStart(2,"0");
     document.getElementById("cita").value=libre.getFullYear()+"-"+pad(libre.getMonth()+1)+"-"+pad(libre.getDate())+"T"+pad(libre.getHours())+":"+pad(libre.getMinutes());
     throw new Error("Solapa con "+conflicto.matricula+" ("+(conflicto.datos.elevador||"Sin elevador")+(conflicto.datos.mecanico?", "+conflicto.datos.mecanico:"")+") a las "+fecha(conflicto.datos.cita)+". No se crea. Te he puesto la siguiente hora libre: "+fecha(libre.toISOString())+". Revisa y pulsa crear otra vez.");}}
-  const lineas=leer().filter(l=>l.concepto&&l.precio>0);
+  const lineas=leer().filter(l=>l.concepto&&l.precio>0).map(l=>({...l,aprobada:document.getElementById("autorizacion").checked,estado_tarea:"pendiente"}));
   if(!lineas.length)throw new Error("Pon al menos una línea con precio mayor que 0");
   const t=totales(lineas),tok=crypto.randomUUID().replaceAll("-","")+crypto.randomUUID().replaceAll("-","");
   const o={token:tok,taller:config.nombre,matricula,cliente:document.getElementById("cliente").value.trim(),telefono:document.getElementById("telefono").value.trim(),
@@ -189,7 +298,7 @@ function pintarDetalle(){
  const[s,cls,txt]=semaforo(o),link=location.origin+location.pathname+"?t="+o.token,c=cobro(o),pag=pagado(o);
  const tel=String(o.telefono||"").replace(/\D/g,"");const wa=tel?`https://wa.me/${tel.startsWith("34")?tel:"34"+tel}?text=${encodeURIComponent("Hola "+(o.cliente||"")+", aquí tienes el presupuesto de tu coche "+o.matricula+": "+link)}`:"#";
  const costePiezas=r2((o.piezas||[]).reduce((sum,p)=>sum+Number(p.coste||0),0));
- const margen=r2(o.base-costePiezas);
+ const margen=r2(o.base-costePiezas);const rt=resumenTareas(o);
  document.getElementById("app").innerHTML=`<section class="card">
  <button class="small" onclick="detalleId=null;pintar()">← Volver</button>
  <h2 style="margin-top:14px"><span class="semaforo">${s}</span> ${esc(o.matricula)} <span class="badge ${cls}">${esc(txt)}</span></h2>
@@ -203,15 +312,29 @@ function pintarDetalle(){
  <button id="guardarestado">Guardar estado</button></div>
  <label class="check"><input type="checkbox" id="autorizacion" ${o.autorizacion?"checked":""}><span>Autorización registrada</span></label>
 
- <h3>Presupuesto</h3><table>${(o.lineas||[]).map(l=>`<tr><td>${esc(l.concepto)}</td><td>${eur(l.precio)}</td></tr>`).join("")}</table>
+ <h3>Presupuesto por tareas</h3>
+ <p class="sub">Cada tarea se aprueba y avanza por separado: si falta el permiso de frenos, el aceite aprobado sigue.</p>
+ ${rt.ts.map(t=>`<div class="tarea">${t.estado==="hecha"?"✅":t.puede?"🟢":"🔴"} <b>${esc(t.concepto)}</b> · ${eur(t.precio)} sin IVA
+  <span class="badge ${t.estado==="hecha"||t.puede?"ok":"bad"}">${t.estado==="hecha"?"Hecha":t.puede?(t.estado==="en_curso"?"En curso":"Puede avanzar"):esc(t.motivo)}</span>
+  <div class="sub">${t.aprobada?"Aprobada":"Sin aprobar"}${t.piezas.length?" · Pieza pendiente: "+esc(t.piezas.map(p=>p.nombre).join(", ")):""}</div>
+  <div class="acciones">
+  ${!t.aprobada?`<button class="small" onclick="aprobarTareaTaller('${o.id}',${t.i})">Registrar aprobación de esta tarea</button>`:""}
+  ${t.puede&&t.estado!=="en_curso"?`<button class="small" onclick="empezarTarea('${o.id}',${t.i})">▶ Empezar tarea</button>`:""}
+  ${t.estado==="en_curso"?`<button class="small" onclick="terminarTarea('${o.id}',${t.i})">✓ Terminar tarea</button>`:""}
+  ${!t.puede&&t.estado!=="hecha"?`<button class="small" disabled>🔴 ${esc(t.motivo)}</button>`:""}
+  ${o.lineas[t.i].aprobada&&!o.aprobado_cliente&&!o.autorizacion?`<button class="small" onclick="desaprobarTareaTaller('${o.id}',${t.i})">Deshacer aprobación</button>`:""}
+  </div></div>`).join("")||'<p class="sub">Sin líneas de presupuesto.</p>'}
+ <p class="sub">Aprobado ${eur(deCent(rt.aprobadoCent))} sin IVA · Pendiente de aprobar ${eur(deCent(rt.pendienteCent))} sin IVA</p>
  <div class="totales"><div><span>Base</span><span>${eur(o.base)}</span></div><div><span>IVA 21%</span><span>${eur(o.iva)}</span></div><div class="total"><span>Total</span><span>${eur(o.total)}</span></div></div>
 
- <h3>Piezas</h3><div id="piezas">${(o.piezas||[]).map((p,i)=>`<div class="orden"><b>${esc(p.nombre)}</b> · coste ${eur(p.coste)} · ${esc(p.proveedor||"")}
+ <h3>Piezas</h3><div id="piezas">${(o.piezas||[]).map((p,i)=>`<div class="orden"><b>${esc(p.nombre)}</b> · coste ${eur(p.coste)} · ${esc(p.proveedor||"")}${p.tarea!==undefined&&p.tarea!==null&&p.tarea!==""&&o.lineas[Number(p.tarea)]?" · para "+esc(o.lineas[Number(p.tarea)].concepto):" · general"}
   <span class="badge ${p.estado==="recibida"?"ok":"bad"}">${p.estado==="recibida"?"Recibida":"Pendiente"}</span>
   ${p.fecha_prometida?`<div class="sub">Prometida: ${esc(p.fecha_prometida)}${p.estado!=="recibida"&&new Date(p.fecha_prometida)<new Date()?" · ⚠️ RETRASO":""}</div>`:""}
   ${p.estado!=="recibida"?`<div class="acciones"><button class="small" onclick="recibirPieza(${i})">Marcar recibida</button></div>`:""}</div>`).join("")||'<p class="sub">Sin piezas.</p>'}</div>
  <div class="row"><input id="pieza" placeholder="Pieza"><input id="piezacoste" inputmode="decimal" placeholder="Coste €"></div>
  <div class="row"><input id="proveedor" placeholder="Proveedor"><input id="fechapieza" type="date"></div>
+ <label>¿Qué tarea bloquea esta pieza?</label><select id="piezatarea"><option value="">General: bloquea todo el coche</option>
+ ${rt.ts.map(t=>`<option value="${t.i}">Solo: ${esc(t.concepto)}</option>`).join("")}</select>
  <div class="acciones"><button class="small" id="addpieza">+ Añadir pieza pendiente</button></div>
 
  <h3>Factura simple</h3><p class="sub">${o.factura_numero?"Factura "+esc(o.factura_numero):"Sin factura todavía."}</p>
@@ -241,13 +364,12 @@ function pintarDetalle(){
  const guardarY=async(msg)=>{try{o.autorizacion=document.getElementById("autorizacion").checked;await guardar(o);pintar();aviso(msg,true);}catch(e){aviso(e.message);}};
  document.getElementById("guardarestado").onclick=async()=>{
   const nuevo=document.getElementById("estado").value;const b=bloqueo({...o,autorizacion:document.getElementById("autorizacion").checked});
+  const rr=resumenTareas({...o,autorizacion:document.getElementById("autorizacion").checked});
   if(nuevo==="cobrado"&&pagado(o)!==r2(o.total))return aviso("No está cobrado del todo: faltan "+eur(r2(o.total-pagado(o))));
-  if(["en_reparacion","listo"].includes(nuevo)&&!o.aprobado_cliente&&!document.getElementById("autorizacion").checked){
-   const motivo=excepcionGerencial("Sin aprobación ni autorización no se repara.");if(!motivo)return;hist("Reparación con salto de bloqueo",motivo);}
-  else if(nuevo==="en_reparacion"&&piezaPendiente(o)){
-   const motivo=excepcionGerencial("Hay una pieza pendiente: no se puede reparar ni fichar esta tarea.");if(!motivo)return;hist("Reparación con pieza pendiente",motivo);}
-  else if(nuevo==="listo"&&piezaPendiente(o)){
-   const motivo=excepcionGerencial("Hay una pieza pendiente y quieres marcar listo.");if(!motivo)return;hist("Listo con pieza pendiente",motivo);}
+  if(nuevo==="en_reparacion"&&!rr.pueden.length&&!(rr.ts.length&&rr.hechas.length===rr.ts.length)){
+   const motivo=excepcionGerencial("Ninguna tarea puede avanzar: "+b);if(!motivo)return;hist("Reparación con salto de bloqueo",motivo);}
+  else if(nuevo==="listo"&&(rr.bloqueadas.length||rr.hechas.length<rr.ts.length)){
+   const motivo=excepcionGerencial("Quedan tareas sin terminar o bloqueadas: "+(b||"sin terminar"));if(!motivo)return;hist("Listo con tareas pendientes",motivo);}
   else if(nuevo==="entregado"&&pagado(o)!==r2(o.total)){
    const motivo=excepcionGerencial("Faltan "+eur(deCent(aCent(o.total)-aCent(pagado(o))))+" por cobrar y quieres entregar.");if(!motivo)return;hist("Entrega sin cobrar todo",motivo);}
   else if(["facturado","cobrado"].includes(nuevo)&&b){
@@ -256,12 +378,20 @@ function pintarDetalle(){
   }else hist("Estado: "+ESTADOS[nuevo]);
   o.estado=nuevo;await guardarY("Estado guardado.");
  };
- window.recibirPieza=async i=>{o.piezas[i].estado="recibida";hist("Pieza recibida: "+o.piezas[i].nombre);if(o.estado==="esperando_pieza"&&!piezaPendiente(o))o.estado="en_reparacion";await guardarY("Pieza recibida.");};
+ window.recibirPieza=async i=>{o.piezas[i].estado="recibida";hist("Pieza recibida: "+o.piezas[i].nombre);
+  if(o.estado==="esperando_pieza"&&resumenTareas(o).pueden.length)o.estado=resumenTareas(o).pueden.some(t=>t.estado==="en_curso")?"en_reparacion":"aprobado";
+  await guardarY("Pieza recibida.");};
  document.getElementById("addpieza").onclick=async()=>{
   const nombre=document.getElementById("pieza").value.trim();if(!nombre)return aviso("Pon el nombre de la pieza");
+  const tareaRaw=document.getElementById("piezatarea").value;
   o.piezas=[...(o.piezas||[]),{nombre,coste:importe(document.getElementById("piezacoste").value),
-   proveedor:document.getElementById("proveedor").value.trim(),fecha_prometida:document.getElementById("fechapieza").value||null,estado:"pendiente"}];
-  o.estado="esperando_pieza";hist("Pieza pedida: "+nombre);await guardarY("Pieza añadida. Coche en espera.");
+   proveedor:document.getElementById("proveedor").value.trim(),fecha_prometida:document.getElementById("fechapieza").value||null,
+   estado:"pendiente",tarea:tareaRaw===""?null:Number(tareaRaw),creada_at:new Date().toISOString()}];
+  const rr=resumenTareas(o);
+  if(!rr.pueden.length&&!["listo","facturado","cobrado","entregado"].includes(o.estado))o.estado="esperando_pieza";
+  else if(o.estado==="esperando_pieza")o.estado="aprobado";
+  hist("Pieza pedida: "+nombre+(tareaRaw===""?"":" para "+(o.lineas[Number(tareaRaw)]?.concepto||"")));
+  await guardarY(rr.pueden.length?"Pieza añadida. Las demás tareas pueden avanzar.":"Pieza añadida. Coche en espera.");
  };
  document.getElementById("facturar").onclick=async()=>{
   if(o.factura_numero)return aviso("Ya tiene factura "+o.factura_numero);
@@ -331,23 +461,28 @@ async function pintarFichaje(){
  document.getElementById("app").innerHTML=`<section class="card"><h2>Fichaje</h2>
  <label>Tu nombre</label><input id="empleado" value="${esc(localStorage.getItem("asentra_empleado")||"")}" placeholder="Nombre">
  <div class="row" style="margin-top:14px"><button class="green" id="entrada">Entrar</button><button id="salida">Salir</button></div>
- <h3>Fichar en un coche</h3><p class="sub">Si el coche está bloqueado no se puede fichar su tarea. Solo el encargado puede saltarlo con motivo escrito.</p>
- ${ordenes.filter(o=>!["cobrado","entregado","listo"].includes(o.estado)).map(o=>{const b=bloqueo(o);return`<div class="orden"><b>${esc(o.matricula)}</b> · ${esc(o.cliente||"")} <span class="badge ${b?"bad":"ok"}">${b?esc(b):"Puede avanzar"}</span>
-  <div class="acciones"><button class="small" ${b?"disabled":""} onclick="ficharTarea('${o.id}')">▶ Fichar tarea / en reparación</button>
-  ${b?`<button class="small danger" onclick="excepcionTarea('${o.id}')">Excepción encargado</button>`:""}</div></div>`;}).join("")||'<p class="sub">Sin coches en curso.</p>'}
+ <h3>Fichar en una tarea</h3><p class="sub">Cada tarea va por separado: la aprobada se ficha aunque otra del mismo coche esté bloqueada. Solo el encargado puede saltar un bloqueo con motivo escrito.</p>
+ ${ordenes.filter(o=>!["cobrado","entregado","listo"].includes(o.estado)).map(o=>{const[s,cls,txt]=semaforo(o),r=resumenTareas(o);return`<div class="orden"><span class="semaforo">${s}</span> <b>${esc(o.matricula)}</b> · ${esc(o.cliente||"")} <span class="badge ${cls}">${esc(txt)}</span>
+  ${r.ts.map(t=>`<div class="tarea">${t.estado==="hecha"?"✅":t.puede?"🟢":"🔴"} <b>${esc(t.concepto)}</b> <span class="sub">${t.estado==="hecha"?"Hecha":t.puede?(t.estado==="en_curso"?"En curso":"Puede avanzar"):esc(t.motivo)}</span>
+  <div class="acciones"><button class="small" ${!t.puede?"disabled":""} onclick="ficharTarea('${o.id}',${t.i})">▶ Fichar esta tarea</button>
+  ${t.estado==="en_curso"?`<button class="small" onclick="terminarTarea('${o.id}',${t.i})">✓ Terminar tarea</button>`:""}
+  ${t.motivo?`<button class="small danger" onclick="excepcionTarea('${o.id}',${t.i})">Excepción encargado</button>`:""}</div></div>`).join("")}</div>`;}).join("")||'<p class="sub">Sin coches en curso.</p>'}
  <h3>Últimos fichajes</h3><div id="lista">Cargando…</div></section>`;
  const fichar=async tipo=>{try{const nombre=document.getElementById("empleado").value.trim();if(!nombre)throw new Error("Pon tu nombre");
   localStorage.setItem("asentra_empleado",nombre);await rpc("panel_fichar",{p_sesion:sesion,p_empleado:nombre,p_tipo:tipo});
   aviso(tipo==="entrada"?"Entrada fichada.":"Salida fichada.",true);pintarFichaje();}catch(e){aviso(e.message);}};
  document.getElementById("entrada").onclick=()=>fichar("entrada");
  document.getElementById("salida").onclick=()=>fichar("salida");
- const tarea=async(o,porque)=>{const nombre=document.getElementById("empleado").value.trim();if(!nombre)return aviso("Pon tu nombre para fichar la tarea");
+ const tarea=async(o,i,porque)=>{const nombre=document.getElementById("empleado").value.trim();if(!nombre)return aviso("Pon tu nombre para fichar la tarea");
+  const t=tareas(o)[i];if(!t)return aviso("Tarea no encontrada");
   localStorage.setItem("asentra_empleado",nombre);o.estado="en_reparacion";
-  o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombre,que:"Fichaje en tarea / en reparación",porque}];
-  try{await guardar(o);aviso("Tarea fichada: "+o.matricula,true);pintarFichaje();}catch(e){aviso(e.message);}};
- window.ficharTarea=id=>{const o=ordenes.find(x=>x.id===id);if(!o)return;const b=bloqueo(o);if(b)return aviso("Bloqueado: "+b+". No se puede fichar esta tarea.");tarea(o,"");};
- window.excepcionTarea=id=>{const o=ordenes.find(x=>x.id===id);if(!o)return;const b=bloqueo(o);
-  const motivo=excepcionGerencial("Bloqueo: "+b+". Excepción del encargado para fichar/reparar.");if(!motivo)return;tarea(o,"Excepción encargado: "+motivo);};
+  o.lineas[i]={...o.lineas[i],estado_tarea:"en_curso",iniciada_at:new Date().toISOString()};
+  o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombre,que:"Fichaje en tarea: "+t.concepto,porque}];
+  try{await guardar(o);aviso("Tarea fichada: "+t.concepto+" ("+o.matricula+")",true);pintarFichaje();}catch(e){aviso(e.message);}};
+ window.ficharTarea=(id,i)=>{const o=ordenes.find(x=>x.id===id);if(!o)return;const t=tareas(o)[i];
+  if(!t||!t.puede)return aviso("Bloqueada: "+(t?t.motivo:"")+". No se puede fichar esta tarea.");tarea(o,i,"");};
+ window.excepcionTarea=(id,i)=>{const o=ordenes.find(x=>x.id===id);if(!o)return;const t=tareas(o)[i];
+  const motivo=excepcionGerencial("Bloqueo en "+(t?t.concepto:"")+" : "+(t?t.motivo:"")+". Excepción del encargado para fichar/reparar.");if(!motivo)return;tarea(o,i,"Excepción encargado: "+motivo);};
  try{const d=await rpc("panel_fichajes",{p_sesion:sesion});
   const hoyD=new Date().toDateString();let mins=0,desde=null;
   [...d].reverse().filter(f=>new Date(f.created_at).toDateString()===hoyD).forEach(f=>{
@@ -385,15 +520,17 @@ async function vistaCliente(tok){
   app.innerHTML=`<section class="card"><h2>Presupuesto de tu coche ${esc(o.matricula)}</h2>
   <p class="sub">${esc(o.taller||"Tu taller")} · ${esc(o.averia||"")} · Estado: ${esc(ESTADOS[o.estado]||o.estado)}</p>
   ${(o.fotos||[]).length?`<div class="fotos">${o.fotos.map(f=>`<img src="${f}">`).join("")}</div>`:o.foto_url?`<img class="foto" src="${esc(o.foto_url)}">`:""}
-  <table>${(o.lineas||[]).map(l=>`<tr><td>${esc(l.concepto)}</td><td>${eur(l.precio)}</td></tr>`).join("")}</table>
+  ${(o.lineas||[]).map((l,i)=>{const aprobada=!!(l.aprobada||o.aprobado_cliente);return`<div class="tarea"><b>${esc(l.concepto)}</b> · ${eur(l.precio)} sin IVA
+  <span class="badge ${aprobada?"ok":""}">${aprobada?"Aprobada":"Pendiente de tu aprobación"}</span>
+  ${!aprobada&&!["facturado","cobrado","entregado"].includes(o.estado)?`<div class="acciones"><button class="small aprobar-tarea" data-i="${i}">Aprobar solo esta tarea</button></div>`:""}</div>`;}).join("")}
   <div class="totales"><div><span>Base</span><span>${eur(o.base)}</span></div><div><span>IVA 21%</span><span>${eur(o.iva)}</span></div>
   <div class="total"><span>Total</span><span>${eur(o.total)}</span></div>
   ${c.aseguradora?`<div><span>Paga la aseguradora</span><span>${eur(c.aseguradora)}</span></div>`:""}
   ${(c.aseguradora||c.franquicia)?`<div class="total"><span>Tu parte${c.franquicia?" (con franquicia "+eur(c.franquicia)+")":""}</span><span>${eur(tuParte)}</span></div>`:""}</div>
   ${o.aprobado_cliente?`<p><span class="badge ok">Presupuesto aprobado</span></p><p class="sub">Gracias. El taller ya lo sabe${o.aprobado_at?" · "+fecha(o.aprobado_at):""}.</p>`
-  :`<p><button class="green" id="aprobar">Aprobar presupuesto</button></p>
+  :`<p><button class="green" id="aprobar">Aprobar todo el presupuesto</button></p>
   <p><button class="danger" style="width:100%" id="rechazar">No lo apruebo</button></p>
-  <p class="sub">Al aprobar o no aprobar, el taller lo sabe al momento.</p>`}
+  <p class="sub">Puedes aprobar una sola tarea arriba o todo el presupuesto. El taller lo sabe al momento.</p>`}
   </section>`;
   const rb=document.getElementById("rechazar");
   if(rb)rb.onclick=async()=>{if(!confirm("¿Seguro que no apruebas el presupuesto?"))return;rb.disabled=true;
@@ -402,7 +539,12 @@ async function vistaCliente(tok){
   const b=document.getElementById("aprobar");
   if(b)b.onclick=async()=>{b.disabled=true;b.textContent="Guardando…";
    try{await rpc("cliente_aprobar",{p_token:tok});vistaCliente(tok);}
-   catch(e){aviso(e.message);b.disabled=false;b.textContent="Aprobar presupuesto";}};
+   catch(e){aviso(e.message);b.disabled=false;b.textContent="Aprobar todo el presupuesto";}};
+  document.querySelectorAll(".aprobar-tarea").forEach(btn=>btn.onclick=async()=>{
+   btn.disabled=true;btn.textContent="Guardando…";
+   try{await rpc("cliente_aprobar_tarea",{p_token:tok,p_indice:Number(btn.dataset.i)});vistaCliente(tok);}
+   catch(e){aviso(e.message);btn.disabled=false;btn.textContent="Aprobar solo esta tarea";}
+  });
  }catch(e){app.innerHTML=`<section class="card"><h2>No se pudo cargar</h2><p class="sub">${esc(e.message)}</p></section>`;}
 }
 </script></body></html>

@@ -35,3 +35,10 @@ GitHub: push bloqueado (403) hasta que el dueño seleccione el repo `asentraeu-b
 - Factura imprimible (ventana de impresión con líneas, IVA y reparto).
 - Rentabilidad con horas fichadas hoy en vivo junto a las horas manuales del coche.
 - Sin retroceso a localStorage: la fuente principal sigue siendo Supabase.
+
+## Fase 4 (2026-12-20): bandeja de siguiente acción + dependencias por tarea
+- Hoy es una bandeja ordenada por urgencia: cada coche dice siguiente acción, responsable (cliente/proveedor/mecánico/recepción), desde cuándo espera, fecha prometida y un botón útil (recordatorio WhatsApp, empezar tarea, abrir para cobrar/entregar).
+- Cada línea del presupuesto es una tarea con aprobación propia: el aceite aprobado avanza aunque los frenos esperen aprobación; al aprobar los frenos se desbloquea solo esa tarea. El cliente puede aprobar una tarea o todo desde el link mágico (`cliente_aprobar_tarea`); el taller puede registrar la aprobación en persona.
+- Piezas ligadas a una tarea bloquean solo esa tarea; pieza general (y las antiguas sin ligar) bloquea todo, como antes.
+- Fichaje por tarea: solo se ficha la tarea desbloqueada; la bloqueada sigue pidiendo excepción escrita del encargado. Facturar/cobrar sigue frenado si queda alguna tarea bloqueada.
+- Sin tablas nuevas: `aprobada`/`estado_tarea` viven en `ordenes.lineas` (JSON) y `tarea` en `ordenes.piezas`.

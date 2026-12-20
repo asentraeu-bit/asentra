@@ -305,3 +305,70 @@ begin
  if p_tipo='salida' and coalesce(v_ultimo,'salida')='salida' then raise exception 'No consta tu entrada'; end if;
  insert into fichajes(empleado,tipo) values(trim(p_empleado),p_tipo) returning * into v; return v;
 end $$;
+
+-- ===== Fase 4 (2026-12-20): bandeja de siguiente acción + dependencias por tarea =====
+-- Cada línea del presupuesto es una tarea: lineas[i].aprobada / estado_tarea.
+-- Sin tablas nuevas: se guarda en el JSON existente de ordenes.lineas.
+create or replace function public.cliente_aprobar(p_token text) returns jsonb
+language plpgsql security definer set search_path=public,extensions as $$
+declare v jsonb; v_estado text; v_aprob boolean;
+begin
+ select estado,aprobado_cliente into v_estado,v_aprob from ordenes where token=p_token;
+ if not found then raise exception 'Enlace no encontrado'; end if;
+ if v_aprob then select cliente_ver(p_token) into v; return v; end if;
+ if v_estado in ('facturado','cobrado','entregado') then raise exception 'Este presupuesto ya está cerrado'; end if;
+ update ordenes set aprobado_cliente=true,aprobado_at=now(),
+  estado=case when estado in ('recepcion','presupuesto_listo') then 'aprobado' else estado end,
+  datos=datos-'rechazado_at',
+  lineas=coalesce((select jsonb_agg(l||jsonb_build_object('aprobada',true,'aprobada_por','Cliente')) from jsonb_array_elements(lineas) l),'[]'::jsonb),
+  historial=historial||jsonb_build_array(jsonb_build_object('cuando',now(),'quien','Cliente','que','Aprobó todo el presupuesto','porque','Link mágico')),
+  updated_at=now()
+ where token=p_token;
+ select cliente_ver(p_token) into v; return v;
+end $$;
+
+create or replace function public.cliente_aprobar_tarea(p_token text,p_indice int) returns jsonb
+language plpgsql security definer set search_path=public,extensions as $$
+declare v jsonb; v_estado text; v_lineas jsonb; v_concepto text; v_todas boolean;
+begin
+ select estado,lineas into v_estado,v_lineas from ordenes where token=p_token;
+ if not found then raise exception 'Enlace no encontrado'; end if;
+ if v_estado in ('facturado','cobrado','entregado') then raise exception 'Este presupuesto ya está cerrado'; end if;
+ if p_indice is null or p_indice<0 or p_indice>=jsonb_array_length(coalesce(v_lineas,'[]'::jsonb)) then
+   raise exception 'Tarea no encontrada'; end if;
+ v_concepto=coalesce(v_lineas->p_indice->>'concepto','tarea');
+ if coalesce((v_lineas->p_indice->>'aprobada')::boolean,false) then
+   select cliente_ver(p_token) into v; return v; end if;
+ v_lineas=jsonb_set(v_lineas,array[p_indice::text,'aprobada'],'true'::jsonb);
+ v_lineas=jsonb_set(v_lineas,array[p_indice::text,'aprobada_por'],'"Cliente"'::jsonb);
+ select not exists(select 1 from jsonb_array_elements(v_lineas) l
+   where not coalesce((l->>'aprobada')::boolean,false)) into v_todas;
+ update ordenes set lineas=v_lineas,
+  aprobado_cliente=v_todas,
+  aprobado_at=case when v_todas then now() else aprobado_at end,
+  estado=case when v_todas and estado in ('recepcion','presupuesto_listo') then 'aprobado' else estado end,
+  datos=datos-'rechazado_at',
+  historial=historial||jsonb_build_array(jsonb_build_object('cuando',now(),'quien','Cliente',
+    'que','Aprobó solo esta tarea: '||v_concepto,'porque','Link mágico')),
+  updated_at=now()
+ where token=p_token;
+ select cliente_ver(p_token) into v; return v;
+end $$;
+grant execute on function public.cliente_aprobar_tarea(text,int) to anon,authenticated;
+
+create or replace function public.cliente_rechazar(p_token text) returns jsonb
+language plpgsql security definer set search_path=public,extensions as $$
+declare v jsonb; v_estado text;
+begin
+ select estado into v_estado from ordenes where token=p_token;
+ if not found then raise exception 'Enlace no encontrado'; end if;
+ if v_estado in ('en_reparacion','esperando_pieza','listo','facturado','cobrado','entregado') then
+   raise exception 'El coche ya está en marcha: llama al taller'; end if;
+ update ordenes set aprobado_cliente=false,aprobado_at=null,estado='presupuesto_listo',
+  datos=datos||jsonb_build_object('rechazado_at',now()),
+  lineas=coalesce((select jsonb_agg(l||jsonb_build_object('aprobada',false,'estado_tarea','pendiente')) from jsonb_array_elements(lineas) l),'[]'::jsonb),
+  historial=historial||jsonb_build_array(jsonb_build_object('cuando',now(),'quien','Cliente','que','No aprobó el presupuesto','porque','Link mágico')),
+  updated_at=now()
+ where token=p_token;
+ select cliente_ver(p_token) into v; return v;
+end $$;

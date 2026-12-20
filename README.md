@@ -156,3 +156,8 @@ GitHub: push bloqueado (403) hasta que el dueño seleccione el repo `asentraeu-b
 - Reparto exacto en céntimos seguro + franquicia + cliente = total (968 = 726 + 242); servidor valida estado y que el reparto cuadre con `datos.cobro`.
 - Cobros separados: cobrar al seguro (solo autorizado) y cobrar al cliente (franquicia/parte), cada uno con su falta; botón factura reutiliza el flujo de factura/correo. Factura impresa y link cliente enseñan aseguradora/parte y quién paga qué, sin firma interna.
 - Sin tablas nuevas: `ordenes.datos.seguro`. Caché `asentra-v20`.
+
+## Pulido premium 2026-12-21: seguro discreto y firma profesional
+- Seguros Plus ya no ocupa la ficha si no se usa: fila discreta plegada «Solo si es un golpe con seguro · Activar». Solo se abre al tocarla o si el coche ya va por seguro (entonces abierto con su semáforo rojo/verde).
+- Firma a pantalla completa limpia en recepción, cliente en persona y seguro: el cliente solo ve resumen mínimo (matrícula, cliente, total y qué acepta), zona grande de firma, Borrar/Cancelar/Aceptar. No ve el programa ni la navegación; al aceptar vuelve a la pantalla del taller con la firma guardada y vista previa.
+- Aceptar sin firmar avisa y no guarda nada. Trazo nítido según pantalla. Caché `asentra-v21`.

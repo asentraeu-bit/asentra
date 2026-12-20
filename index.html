@@ -188,6 +188,46 @@ body.en-ficha #subtitulo,body.en-ficha #usuariochip{display:none}
 .seguro-fotos{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.seguro-fotos img{width:74px;height:74px;object-fit:cover;border-radius:12px}
 .seguro-plus canvas{height:110px}
 @media(max-width:430px){.ficha-matricula{font-size:24px}.ficha-total b{font-size:17px}.ficha-pasos .etiqueta{font-size:11.5px}.ficha-principal{font-size:18px}}
+
+/* Premium discreto 2026-12-21: seguro plegado + firma a pantalla completa */
+html{scroll-padding-bottom:132px}
+.wrap{padding-bottom:calc(126px + env(safe-area-inset-bottom))}
+input[type=file]{padding:10px 12px;color:var(--muted);font-size:14px;background:#f5f5f7}
+input[type=file]::file-selector-button{border:0;border-radius:980px;background:#fff;color:var(--blue);font:inherit;font-weight:750;padding:9px 14px;margin-right:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);cursor:pointer}
+.seguro-plus{padding:0;overflow:hidden}
+.seguro-resumen{cursor:pointer;list-style:none;display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 16px;-webkit-tap-highlight-color:transparent}
+.seguro-resumen::-webkit-details-marker{display:none}
+.seguro-icono{width:40px;height:40px;flex:none;border-radius:13px;display:grid;place-items:center;background:#e8f2fd;font-size:20px}
+.seguro-resumen-texto{flex:1;min-width:0}
+.seguro-resumen-texto b{display:block;font-size:16.5px;letter-spacing:-.015em}
+.seguro-resumen-texto span{display:block;color:var(--muted);font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seguro-activar{flex:none;color:var(--blue);font-weight:800;font-size:14.5px}
+.seguro-plus[open] .seguro-activar{color:var(--muted)}
+.seguro-cuerpo{padding:2px 16px 16px;border-top:1px solid var(--line)}
+.seguro-quitar-row{display:flex;justify-content:flex-end;margin-top:10px}
+.firma-cta{width:100%;display:flex;align-items:center;gap:13px;text-align:left;background:#fbfbfd;border:1.5px dashed #c7c7cc;border-radius:19px;padding:15px 16px;min-height:68px}
+.firma-cta .firma-icono{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:#1d1d1f;color:#fff;font-size:19px}
+.firma-cta b{display:block;font-size:16.5px}.firma-cta span{display:block;color:var(--muted);font-size:13px;font-weight:600;margin-top:2px}
+.firma-cta.hecha{border-style:solid;border-color:rgba(36,138,61,.45);background:#e6f4ea}
+.firma-cta.hecha .firma-icono{background:var(--green)}
+.firma-previa{display:block;width:100%;max-height:120px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:15px;margin-top:10px}
+body.firmando{overflow:hidden}
+.firma-fondo{position:fixed;inset:0;z-index:100;background:#fff;display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));animation:subir .22s ease-out}
+.firma-cabecera{text-align:center;max-width:640px;width:100%;margin:0 auto}
+.firma-cabecera .eyebrow{margin-bottom:6px}
+.firma-cabecera h2{font-size:27px;margin:0}
+.firma-resumen{color:var(--muted);font-size:15px;font-weight:650;line-height:1.45;margin:8px auto 0;max-width:560px;overflow-wrap:anywhere}
+.firma-zona{flex:1;min-height:220px;max-width:820px;width:100%;margin:18px auto 0;position:relative}
+.firma-zona canvas{position:absolute;inset:0;width:100%;height:100%;border:0;border-bottom:2px solid #d8d8de;border-radius:22px 22px 0 0;background:linear-gradient(180deg,#fbfbfd,#fff);box-shadow:inset 0 0 0 1px rgba(0,0,0,.035)}
+.firma-guia{position:absolute;left:18px;right:18px;bottom:34px;border-top:1.5px dashed #c7c7cc;pointer-events:none}
+.firma-guia span{position:absolute;left:0;top:7px;color:#aeaeb2;font-size:12px;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
+.firma-ayuda{text-align:center;color:var(--muted);font-size:13.5px;font-weight:650;margin:12px 0 0}
+.firma-error{display:none;text-align:center;background:#fdecea;color:var(--red);border-radius:13px;padding:11px 14px;margin:12px auto 0;max-width:640px;width:100%;font-weight:750}
+.firma-error.on{display:block}
+.firma-botones{display:grid;grid-template-columns:.8fr .8fr 1.4fr;gap:9px;max-width:820px;width:100%;margin:14px auto 0}
+.firma-botones button{min-height:58px;border-radius:17px;font-size:16px}
+.firma-aceptar{background:var(--blue);color:#fff;box-shadow:0 10px 24px rgba(0,113,227,.25)}
+@media(max-width:640px){.wrap{padding-bottom:calc(122px + env(safe-area-inset-bottom))!important}.firma-botones{grid-template-columns:1fr 1fr}.firma-aceptar{grid-column:1/-1;order:-1}.firma-cabecera h2{font-size:24px}}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -729,9 +769,9 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=19",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=21",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
-  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v19"))return;recargando=true;sessionStorage.setItem("asentra_sw_v19","1");location.reload();});
+  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v21"))return;recargando=true;sessionStorage.setItem("asentra_sw_v21","1");location.reload();});
  }catch(e){}}
  window.addEventListener("online",()=>{modoOffline=false;pintarConexion();sincronizarPendientes();});
  window.addEventListener("offline",()=>{modoOffline=true;pintarConexion();});
@@ -1396,8 +1436,9 @@ function pintarNueva(){
  ${empleadosMecanicos.length?"":'<p class="sub">Sin mecánicos creados: el jefe los crea en 👥 Equipo con su PIN.</p>'}</div></div>
  <label>Mecánico (nombre libre, solo si no está en la lista)</label><input id="mecanico" placeholder="Nombre (opcional)">
  <label>Fotos de daños (4 lados si puedes)</label><input id="fotos" type="file" accept="image/*" multiple capture="environment"><div class="fotos" id="prevfotos"></div>
- <label>Firma del cliente</label><canvas id="firma" width="700" height="300"></canvas>
- <div class="acciones"><button class="small" id="borrarfirma">Borrar firma</button></div>
+ <label>Firma del cliente</label>
+ <button class="firma-cta" id="abrirfirma" type="button"><span class="firma-icono">✍️</span><span><b id="firma-titulo">Que firme el cliente</b><span id="firma-estado">Se abre solo la firma, sin ver el programa</span></span></button>
+ <img class="firma-previa" id="firma-previa" alt="Firma del cliente" style="display:none">
  <label>Presupuesto sin IVA</label><div id="lineas"></div><button class="small" id="add">+ Añadir línea</button>
  <div class="totales" id="totales"></div>
  <label class="check"><input type="checkbox" id="autorizacion"><span>Autorización registrada (aseguradora o cliente en persona)</span></label>
@@ -1697,8 +1738,22 @@ function pintarNueva(){
  cronoTimer=setInterval(()=>{const el=document.getElementById("crono");if(!el){clearInterval(cronoTimer);return;}const seg=Math.floor((Date.now()-cronoInicio)/1000);el.textContent=Math.floor(seg/60)+":"+String(seg%60).padStart(2,"0");el.className="badge "+(seg<=60?"ok":"bad");},500);
  document.getElementById("fotos").onchange=async e=>{if(e.target.files.length>4)aviso("Se guardan las 4 primeras fotos.");fotosNuevas=[];for(const f of[...e.target.files].slice(0,4)){try{fotosNuevas.push(await comprimir(f));}catch(err){aviso("Una foto no se pudo leer.");}}
   document.getElementById("prevfotos").innerHTML=fotosNuevas.map(f=>`<img src="${f}">`).join("");};
- firmaCanvas(document.getElementById("firma"),v=>firmaNueva=v);
- document.getElementById("borrarfirma").onclick=()=>{const c=document.getElementById("firma");c.getContext("2d").clearRect(0,0,c.width,c.height);firmaNueva="";};
+ document.getElementById("abrirfirma").onclick=async()=>{
+  const mat=document.getElementById("matricula").value.trim().toUpperCase()||"Coche sin matrícula aún";
+  const cli=document.getElementById("cliente").value.trim();
+  const t=totales(leer());
+  const firma=await abrirFirmaPantalla({
+   titulo:"Firma del cliente",
+   resumen:[mat,cli,t.total?"Total "+eur(t.total)+" con IVA":""].filter(Boolean).join(" · "),
+   texto:"Al firmar aceptas la recepción del coche y el presupuesto indicado."});
+  if(!firma)return;
+  firmaNueva=firma;
+  const previa=document.getElementById("firma-previa");previa.src=firma;previa.style.display="block";
+  document.getElementById("abrirfirma").classList.add("hecha");
+  document.getElementById("firma-titulo").textContent="✓ Firma guardada";
+  document.getElementById("firma-estado").textContent="Toca para volver a firmar si hace falta";
+  aviso("✍️ Firma guardada. Seguimos en recepción.",true);
+ };
  let vehiculoDatos=null;
  document.getElementById("buscarvehiculo").onclick=async()=>{const b=document.getElementById("buscarvehiculo"),sal=document.getElementById("datosvehiculo");
   b.disabled=true;b.textContent="Buscando…";
@@ -1740,11 +1795,53 @@ function pintarNueva(){
  }catch(e){aviso(e.message);}};
 }
 function comprimir(file,max=900,calidad=.72){return new Promise((res,rej)=>{const img=new Image();img.onerror=rej;img.onload=()=>{const c=document.createElement("canvas");const esc2=Math.min(1,max/Math.max(img.width,img.height));c.width=Math.round(img.width*esc2);c.height=Math.round(img.height*esc2);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL("image/jpeg",calidad));};img.src=URL.createObjectURL(file);});}
-function firmaCanvas(c,cb){const x=c.getContext("2d");x.lineWidth=4;x.lineCap="round";let dib=false,trazo=false;
+function firmaCanvas(c,cb){const x=c.getContext("2d");x.lineWidth=Math.max(3.5,c.width/210);x.lineCap="round";x.lineJoin="round";x.strokeStyle="#1d1d1f";let dib=false,trazo=false;
  const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];};
- c.onpointerdown=e=>{dib=true;const[a,b]=pos(e);x.beginPath();x.moveTo(a,b);c.setPointerCapture(e.pointerId);};
- c.onpointermove=e=>{if(!dib)return;trazo=true;const[a,b]=pos(e);x.lineTo(a,b);x.stroke();};
- c.onpointerup=()=>{dib=false;if(trazo)cb(c.toDataURL("image/png"));};}
+ c.onpointerdown=e=>{dib=true;trazo=true;const[a,b]=pos(e);x.beginPath();x.moveTo(a,b);x.lineTo(a+.1,b+.1);x.stroke();try{c.setPointerCapture(e.pointerId);}catch(err){}};
+ c.onpointermove=e=>{if(!dib)return;const[a,b]=pos(e);x.lineTo(a,b);x.stroke();};
+ const fin=()=>{if(!dib)return;dib=false;if(trazo)cb(c.toDataURL("image/png"));};
+ c.onpointerup=fin;c.onpointercancel=fin;
+ return{limpiar(){x.clearRect(0,0,c.width,c.height);trazo=false;},tieneTrazo:()=>trazo};}
+// Firma profesional: pantalla completa limpia. El cliente solo ve qué firma
+// (resumen mínimo) y la zona de firma; nunca el programa del taller.
+function abrirFirmaPantalla({titulo="Firma del cliente",resumen="",texto=""}={}){
+ return new Promise(resolve=>{
+  const fondo=document.createElement("div");
+  fondo.className="firma-fondo";fondo.setAttribute("role","dialog");fondo.setAttribute("aria-modal","true");fondo.setAttribute("aria-label",titulo);
+  fondo.innerHTML=`<div class="firma-cabecera"><div class="eyebrow">${esc(config.nombre||"Asentra")}</div>
+   <h2>${esc(titulo)}</h2>
+   ${resumen?`<p class="firma-resumen">${esc(resumen)}</p>`:""}
+   ${texto?`<p class="firma-resumen">${esc(texto)}</p>`:""}</div>
+   <div class="firma-zona"><canvas aria-label="Zona para firmar con el dedo"></canvas>
+   <div class="firma-guia"><span>Firma aquí</span></div></div>
+   <p class="firma-ayuda">Firma con el dedo dentro del recuadro</p>
+   <div class="firma-error" role="alert">Falta la firma: firma dentro del recuadro y pulsa Aceptar.</div>
+   <div class="firma-botones">
+    <button type="button" data-firma="cancelar">Cancelar</button>
+    <button type="button" data-firma="borrar">Borrar</button>
+    <button type="button" class="firma-aceptar" data-firma="aceptar">✓ Aceptar firma</button>
+   </div>`;
+  document.body.appendChild(fondo);document.body.classList.add("firmando");
+  const canvas=fondo.querySelector("canvas"),error=fondo.querySelector(".firma-error");
+  // Resolución real de la pantalla para que el trazo se vea nítido.
+  const r=canvas.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=Math.max(700,Math.round(r.width*dpr));canvas.height=Math.max(320,Math.round(r.height*dpr));
+  let firma="";
+  const pad=firmaCanvas(canvas,v=>{firma=v;error.classList.remove("on");});
+  const cerrar=valor=>{
+   document.removeEventListener("keydown",teclas);
+   fondo.remove();document.body.classList.remove("firmando");resolve(valor);
+  };
+  const teclas=e=>{if(e.key==="Escape")cerrar(null);};
+  document.addEventListener("keydown",teclas);
+  fondo.querySelector('[data-firma="cancelar"]').onclick=()=>cerrar(null);
+  fondo.querySelector('[data-firma="borrar"]').onclick=()=>{pad.limpiar();firma="";error.classList.remove("on");};
+  fondo.querySelector('[data-firma="aceptar"]').onclick=()=>{
+   if(!pad.tieneTrazo()||!firma){error.classList.add("on");return;}
+   cerrar(firma);
+  };
+ });
+}
 
 function pintarDetalle(){
  const o=ordenes.find(x=>x.id===detalleId);if(!o){detalleId=null;return pintar();}
@@ -1800,13 +1897,17 @@ function pintarDetalle(){
   </div>
  </details>
  </section>
- ${config.modulos?.seguros?`<section class="card seguro-plus" id="seguros-plus">
- <div class="seguro-cab"><h3>🛡️ Seguros Plus</h3><span class="badge ${rs.autorizado?"ok":rs.activo?"bad":"blue"}">${rs.activo?esc(ESTADOS_SEGURO[rs.estado]||rs.estado):"Plan Plus"}</span>
- ${rs.activo?`<button type="button" class="small" id="seg-quitar" style="margin-left:auto">Quitar</button>`:""}</div>
+ ${config.modulos?.seguros?`<details class="card seguro-plus" id="seguros-plus" ${rs.activo?"open":""}>
+ <summary class="seguro-resumen"><span class="seguro-icono">🛡️</span>
+  <span class="seguro-resumen-texto"><b>Seguros Plus</b><span>${rs.activo?esc(ESTADOS_SEGURO[rs.estado]||rs.estado)+(seg.aseguradora?" · "+esc(seg.aseguradora):""):"Solo si es un golpe con seguro"}</span></span>
+  ${rs.activo?`<span class="badge ${rs.autorizado?"ok":"bad"}">${rs.autorizado?"🟢 Autorizado":"🔴 No reparar"}</span>`:`<span class="seguro-activar">Activar ›</span>`}
+ </summary>
+ <div class="seguro-cuerpo">
+ ${rs.activo?`<div class="seguro-quitar-row"><button type="button" class="small" id="seg-quitar">Quitar seguro</button></div>`:""}
  ${rs.activo?(rs.autorizado
    ?`<div class="seguro-semaforo verde">🟢 Autorizado: se puede reparar. Seguro ${eur(deCent(rs.seguroCent))} · cliente ${eur(deCent(rs.franquiciaCent+rs.clienteCent))}.</div>`
    :`<div class="seguro-semaforo rojo">🔴 NO REPARAR hasta que el seguro autorice${rs.estado==="rechazado"?" (rechazado: habla con el cliente)":""}.</div>`)
-  :`<div class="seguro-semaforo gris">Golpe con seguro: parte, fotos y autorización. Rojo hasta autorizar; luego cobro separado a cada uno.</div>`}
+  :`<p class="sub" style="margin:12px 0 2px">Parte, fotos y autorización. Rojo hasta autorizar; luego cobro separado a cada uno.</p>`}
  <div class="seguro-grid">
   <div><label>Aseguradora</label><input id="seg-aseguradora" value="${esc(seg.aseguradora||"")}" placeholder="Ej.: Mapfre"></div>
   <div><label>Nº de parte</label><input id="seg-parte" value="${esc(seg.parte||"")}" placeholder="Ej.: 2026-12345"></div>
@@ -1823,8 +1924,9 @@ function pintarDetalle(){
   <div class="seguro-cifra"><span>Cliente</span><b id="seg-cifra-cliente">${eur(deCent(rs.franquiciaCent+rs.clienteCent))}</b><small id="seg-cifra-cliente-sub">${rs.faltaClienteCent>0?"falta "+eur(deCent(rs.faltaClienteCent)):"cobrado"}</small></div>
  </div>
  <p class="sub" id="seg-check" style="margin:8px 0 0"></p>
- ${seg.firma?`<p class="sub" style="margin:10px 0 0">✍️ Firma del cliente guardada${seg.firma_at?" · "+fecha(seg.firma_at):""}</p><img class="foto" style="aspect-ratio:auto;max-height:110px;object-fit:contain;background:#fff" src="${seg.firma}" alt="Firma del cliente">`
-  :`<label>✍️ Firma del cliente (acepta su parte)</label><canvas id="seg-firma" width="700" height="240"></canvas>`}
+ <label>✍️ Firma del cliente (acepta su parte)</label>
+ <button class="firma-cta ${seg.firma?"hecha":""}" id="seg-abrir-firma" type="button"><span class="firma-icono">${seg.firma?"✓":"✍️"}</span><span><b id="seg-firma-titulo">${seg.firma?"Firma guardada":"Que firme el cliente"}</b><span id="seg-firma-estado">${seg.firma?"Toca para volver a firmar":"Pantalla completa, sin ver el programa"}</span></span></button>
+ <img class="firma-previa" id="seg-firma-previa" alt="Firma del cliente" src="${seg.firma||""}" style="display:${seg.firma?"block":"none"}">
  <div class="seguro-botones">
   <button type="button" class="ancho" id="seg-guardar">💾 Guardar seguro y reparto</button>
   <button type="button" class="verde" id="seg-autorizar">🟢 Seguro autoriza</button>
@@ -1832,7 +1934,8 @@ function pintarDetalle(){
   <button type="button" id="seg-cobrar-seguro">💶 Cobrar al seguro${rs.faltaSeguroCent>0?" "+eur(deCent(rs.faltaSeguroCent)):""}</button>
   <button type="button" id="seg-cobrar-cliente">💶 Cobrar al cliente${rs.faltaClienteCent>0?" "+eur(deCent(rs.faltaClienteCent)):""}</button>
  </div>
- </section>`:""}
+ </div>
+ </details>`:""}
  <details class="ficha-det"><summary>👤 Cliente y avisos<span>${esc(o.cliente||"Sin nombre")}</span></summary><div class="ficha-det-cuerpo">
  <p class="sub">${esc(o.cliente||"")} · ${esc(o.telefono||"")} · ${esc(o.averia||"")}<br>${o.datos?.vehiculo?.modelo?esc([o.datos.vehiculo.modelo,o.datos.vehiculo.motor,o.datos.vehiculo.ano,o.datos.vehiculo.variante,o.datos.vehiculo.version,o.datos.vehiculo.carroceria,o.datos.vehiculo.caja,o.datos.vehiculo.traccion].filter(Boolean).join(" · "))+"<br>":""}${o.datos?.vin?"VIN "+esc(o.datos.vin)+" · ":""}${o.datos?.km?esc(o.datos.km)+" km · ":""}${esc(o.datos?.combustible||"")} ${o.datos?.elevador?"· "+esc(o.datos.elevador):""} ${o.datos?.cita?"· Cita "+fecha(o.datos.cita):""}</p>
  ${(o.datos?.fotos||[]).length?`<div class="fotos">${o.datos.fotos.map(f=>`<img src="${f}">`).join("")}</div>`:""}
@@ -1845,9 +1948,10 @@ function pintarDetalle(){
  <section class="presencial"><div class="modulo-cabecera"><div><h3 style="margin-top:0">Cliente en persona</h3><p class="sub">Sin WhatsApp: marca tareas, el cliente firma aquí y quedan aprobadas.</p></div><span class="badge blue">En taller</span></div>
  ${pendientesPresencial(rt).length?pendientesPresencial(rt).map(t=>`<label class="check"><input type="checkbox" class="aprobar-presencial" value="${t.i}" checked><span><b>${esc(t.concepto)}</b> · ${eur(t.precio)} sin IVA</span></label>`).join(""):'<p class="sub">✅ Todas las tareas están aprobadas.</p>'}
  ${o.datos?.aprobacion_presencial?.firma?`<p class="sub">Última firma presencial: ${fecha(o.datos.aprobacion_presencial.cuando)} · ${esc((o.datos.aprobacion_presencial.conceptos||[]).join(", "))}</p><img class="foto" style="aspect-ratio:auto;object-fit:contain;background:#fff" src="${o.datos.aprobacion_presencial.firma}" alt="Firma presencial del cliente">`:""}
- ${pendientesPresencial(rt).length?`<label>Firma del cliente en esta pantalla</label><canvas id="firma-presencial" width="700" height="340"></canvas>
- <div class="acciones"><button class="small" id="borrar-firma-presencial" type="button">Borrar firma</button>
- <button class="small" id="aprobar-presencial" type="button">Aprobar marcadas y guardar firma</button></div>`:""}
+ ${pendientesPresencial(rt).length?`<label>Firma del cliente</label>
+ <button class="firma-cta" id="abrir-firma-presencial" type="button"><span class="firma-icono">✍️</span><span><b id="presencial-firma-titulo">Que firme el cliente</b><span id="presencial-firma-estado">Pantalla completa, sin ver el programa</span></span></button>
+ <img class="firma-previa" id="presencial-firma-previa" alt="Firma presencial del cliente" style="display:none">
+ <div class="acciones"><button class="small" id="aprobar-presencial" type="button">Aprobar marcadas y guardar firma</button></div>`:""}
  </section>
  <section class="llamada-plus"><div class="modulo-cabecera"><div><h3 style="margin-top:0">Llamada coche listo · Plan Plus</h3><p class="sub">Botón preparado para proveedor de llamadas. No llama sin Plan Plus, proveedor configurado y permiso del cliente.</p></div><span class="badge ${estadoLlamada.lista?"ok":""}">${estadoLlamada.lista?"Preparada":"Plus"}</span></div>
  <label class="check"><input type="checkbox" id="consentimiento-llamada" ${llamada.consentimiento?"checked":""}><span>El cliente acepta llamada automática cuando el coche esté listo</span></label>
@@ -2045,10 +2149,23 @@ function pintarDetalle(){
   pintar();exportarFacturaCSV(o.id);
   aviso("🔒 Cerrado y guardado para Hacienda. CSV descargado.",true);};
  let firmaPresencial="";
- const canvasPresencial=document.getElementById("firma-presencial");
- if(canvasPresencial)firmaCanvas(canvasPresencial,v=>firmaPresencial=v);
- const borrarFirmaPresencial=document.getElementById("borrar-firma-presencial");
- if(borrarFirmaPresencial)borrarFirmaPresencial.onclick=()=>{firmaPresencial="";const x=canvasPresencial.getContext("2d");x.clearRect(0,0,canvasPresencial.width,canvasPresencial.height);};
+ const abrirFirmaPresencial=document.getElementById("abrir-firma-presencial");
+ if(abrirFirmaPresencial)abrirFirmaPresencial.onclick=async()=>{
+  const indices=[...document.querySelectorAll(".aprobar-presencial:checked")].map(x=>Number(x.value));
+  if(!indices.length)return aviso("Marca al menos una tarea para aprobar.");
+  const conceptos=indices.map(i=>o.lineas[i]?.concepto).filter(Boolean);
+  const baseCent=indices.reduce((sum,i)=>sum+aCent(o.lineas[i]?.precio),0);
+  const firma=await abrirFirmaPantalla({
+   titulo:"Firma del cliente",
+   resumen:[o.matricula,o.cliente,conceptos.join(", "),"Total "+eur(o.total)+" con IVA"].filter(Boolean).join(" · "),
+   texto:"Al firmar apruebas: "+conceptos.join(", ")+" ("+eur(deCent(baseCent))+" sin IVA)."});
+  if(!firma)return;
+  firmaPresencial=firma;
+  const previa=document.getElementById("presencial-firma-previa");previa.src=firma;previa.style.display="block";
+  abrirFirmaPresencial.classList.add("hecha");
+  document.getElementById("presencial-firma-titulo").textContent="✓ Firma guardada";
+  document.getElementById("presencial-firma-estado").textContent="Ahora pulsa «Aprobar marcadas y guardar firma»";
+ };
  const botonPresencial=document.getElementById("aprobar-presencial");
  if(botonPresencial)botonPresencial.onclick=async()=>{
   const indices=[...document.querySelectorAll(".aprobar-presencial:checked")].map(x=>Number(x.value));
@@ -2065,8 +2182,22 @@ function pintarDetalle(){
  // Seguros Plus: semáforo, reparto exacto, firma, cobros separados, factura
  if(config.modulos?.seguros){
   let segFirma="",segFotosNuevas=[];
-  const segCanvas=document.getElementById("seg-firma");
-  if(segCanvas)firmaCanvas(segCanvas,v=>segFirma=v);
+  document.getElementById("seg-abrir-firma").onclick=async()=>{
+   const r=repartoSeguro(o.total,document.getElementById("seg-importe").value,document.getElementById("seg-franquicia").value);
+   const parteCliente=r.ok?deCent(r.franquiciaCent+r.clienteCent):null;
+   const firma=await abrirFirmaPantalla({
+    titulo:"Firma del cliente",
+    resumen:[o.matricula,o.cliente,"Total "+eur(o.total)+" con IVA"].filter(Boolean).join(" · "),
+    texto:parteCliente!==null
+     ?"Al firmar aceptas tu parte: "+eur(parteCliente)+". El resto lo paga el seguro si autoriza."
+     :"Al firmar aceptas tu parte del golpe con seguro."});
+   if(!firma)return;
+   segFirma=firma;
+   const previa=document.getElementById("seg-firma-previa");previa.src=firma;previa.style.display="block";
+   document.getElementById("seg-abrir-firma").classList.add("hecha");
+   document.getElementById("seg-firma-titulo").textContent="✓ Firma guardada";
+   document.getElementById("seg-firma-estado").textContent="Guarda el seguro para dejarla registrada";
+  };
   const segCheck=()=>{
    const r=repartoSeguro(o.total,document.getElementById("seg-importe").value,document.getElementById("seg-franquicia").value);
    const el=document.getElementById("seg-check");

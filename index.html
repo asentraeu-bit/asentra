@@ -48,6 +48,14 @@ a.btn{display:inline-block;text-decoration:none;background:#25d366;color:#fff;bo
 .lectura{font-size:30px;font-weight:800;letter-spacing:3px;text-align:center;padding:14px 6px;background:#f5f5f7;border-radius:14px;word-break:break-all}
 .lectura .duda{background:#fff4e0;color:var(--orange);border-radius:6px;padding:0 2px}
 input.confirmado{border-color:var(--green);background:#e6f4ea}input.sindudar{border-color:var(--orange)}
+nav{overflow-x:auto;justify-content:flex-start}nav button{flex:none}
+.mec-matricula{font-size:34px;font-weight:900;letter-spacing:2px}
+.mec-tarea{font-size:24px;font-weight:800;margin:8px 0}
+.mec-botones{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.mec-botones button{min-height:92px;font-size:22px;border-radius:20px}
+.mec-empezar{background:var(--green);color:#fff}.mec-pausa{background:#fff4e0;color:var(--orange)}
+.mec-terminado{background:var(--blue);color:#fff}.mec-pieza{background:#fdecea;color:var(--red)}
+.mec-bloqueada{opacity:.75}.mec-motivo{font-size:18px;font-weight:800;color:var(--red)}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav>
@@ -140,8 +148,10 @@ window.exportarFacturaCSV=id=>{const o=ordenes.find(x=>x.id===id);if(!o)return;
 // Nada de O->0, I->1, B->8, truncar un VIN largo a 17 ni rellenar parciales:
 // solo vale el candidato exacto (matrícula moderna 4 dígitos + 3 consonantes;
 // VIN 17 caracteres sin I/O/Q), leído en varias pasadas con consenso. En
-// vivo el marco va rojo/amarillo/verde y solo el verde (3 frames iguales sin
-// rival cercano) autorrellena; la foto manual se confirma mirándola. Si duda,
+// vivo el marco va rojo/amarillo/verde y solo el verde (2 lecturas exactas
+// iguales con preprocesados distintos, sin rival) autorrellena: con brillo
+// el mismo preprocesado repite el mismo error, así que repetir no basta.
+// La foto manual se confirma mirándola. Si duda,
 // se resalta y se escribe a mano. El VIN solo sale de su foto o de su código
 // de barras: nunca se deduce ni se inventa desde la matrícula.
 // OCR-INICIO (funciones puras, probables sin navegador)
@@ -191,21 +201,27 @@ function candidatosEscaneo(texto,modo){
  }
  return{validos:[...validos],antigua,casi:casi.slice(0,2),texto:limpio};
 }
-// Consenso de varias pasadas: gana el candidato exacto más repetido; si hay
-// empate o solo una pasada lo vio, queda marcado como duda para confirmar.
+// Consenso de varias pasadas: gana el candidato exacto más repetido, pero
+// «seguro» exige que lo lean igual al menos 2 preprocesados DISTINTOS
+// (contraste y blanco/negro): con brillo, el mismo preprocesado repite el
+// mismo carácter mal leído y repetirlo no lo vuelve verdad.
 function consensoEscaneo(lecturas,modo){
- const votos=new Map();let antigua=false;const textos=[];const casi=new Set();
+ const votos=new Map(),tipos=new Map();let antigua=false;const textos=[];const casi=new Set();
  for(const l of lecturas){
   if(l.texto)textos.push(l.texto);
   if(l.antigua)antigua=true;
   (l.casi||[]).forEach(c=>casi.add(c));
-  for(const v of l.validos)votos.set(v,(votos.get(v)||0)+1);
+  for(const v of l.validos){
+   votos.set(v,(votos.get(v)||0)+1);
+   if(!tipos.has(v))tipos.set(v,new Set());
+   tipos.get(v).add(l.tipo||"con");
+  }
  }
  const orden=[...votos.entries()].sort((a,b)=>b[1]-a[1]);
  const total=lecturas.length;
- const mejor=orden[0]?{valor:orden[0][0],votos:orden[0][1]}:null;
+ const mejor=orden[0]?{valor:orden[0][0],votos:orden[0][1],tipos:tipos.get(orden[0][0]).size}:null;
  const rival=orden[1]?{valor:orden[1][0],votos:orden[1][1]}:null;
- const seguro=!!mejor&&mejor.votos>=3&&(!rival||mejor.votos>rival.votos);
+ const seguro=!!mejor&&mejor.votos>=2&&mejor.tipos>=2&&(!rival||mejor.votos>rival.votos);
  return{mejor,rival,seguro,antigua,casi:[...casi],textos,total};
 }
 // Posiciones donde el rival discrepa: esas letras/números se resaltan.
@@ -215,16 +231,22 @@ function posicionesDuda(valor,rival){
 }
 // Escaneo en vivo: cada frame aporta como mucho un apoyo por valor exacto.
 // Rojo = todavía no hay lectura exacta. Amarillo = hay candidato (o algo
-// casi exacto) pero sin consenso. Verde SOLO si el mismo valor exacto sale
-// en 3 frames de la ventana reciente, gana al rival por 2 o más y el frame
-// actual también lo lee: así no se autorrellena una lectura vieja ni una
-// inventada que salió una sola vez.
+// casi exacto) pero sin consenso: el taller puede ponerlo con un toque si
+// lo ve bien. Verde SOLO si el mismo valor exacto sale con 2 preprocesados
+// distintos (contraste y blanco/negro, o código de barras), sin rival que
+// lo iguale y leyéndose en el frame actual: así no se autorrellena una
+// lectura vieja, ni una inventada que salió una sola vez, ni el mismo
+// error repetido por el brillo con el mismo preprocesado.
 function estadoEscaneoVivo(frames){
  const ventana=(frames||[]).slice(-6);
- const apoyos=new Map();let casi=false;
+ const apoyos=new Map(),tipos=new Map();let casi=false;
  for(const f of ventana){
   const validos=Array.isArray(f)?f:(f&&f.validos)||[];
-  for(const v of new Set(validos))apoyos.set(v,(apoyos.get(v)||0)+1);
+  for(const v of new Set(validos)){
+   apoyos.set(v,(apoyos.get(v)||0)+1);
+   if(!tipos.has(v))tipos.set(v,new Set());
+   tipos.get(v).add((f&&f.tipo)||"con");
+  }
  }
  const ultimo=ventana[ventana.length-1];
  if(ultimo&&!Array.isArray(ultimo)&&((ultimo.casi||[]).length||ultimo.antigua))casi=true;
@@ -238,12 +260,13 @@ function estadoEscaneoVivo(frames){
   const actual=[...new Set(ultimoValidos)].sort((a,b)=>(apoyos.get(b)||0)-(apoyos.get(a)||0))[0];
   rival=valor;nRival=n;valor=actual;n=apoyos.get(actual)||0;
  }
- const verde=!!valor&&n>=3&&n-nRival>=2&&ultimoValidos.includes(valor);
+ const nTipos=valor&&tipos.has(valor)?tipos.get(valor).size:0;
+ const verde=!!valor&&n>=2&&nTipos>=2&&n>nRival&&ultimoValidos.includes(valor);
  // Amarillo solo si el candidato sigue ahí en los 2 últimos frames: si el
  // taller se mueve y deja de verse, vuelve a rojo en vez de quedarse en casi.
  const reciente=!!valor&&ventana.slice(-2).some(f=>(Array.isArray(f)?f:(f&&f.validos)||[]).includes(valor));
- return{estado:verde?"verde":(reciente||casi?"amarillo":"rojo"),valor,apoyos:n,
-  rival,rivalApoyos:nRival,casi,faltan:Math.max(0,3-n)};
+ return{estado:verde?"verde":(reciente||casi?"amarillo":"rojo"),valor,apoyos:n,tipos:nTipos,
+  rival,rivalApoyos:nRival,casi,faltan:Math.max(0,2-n)};
 }
 // Nitidez de un recorte en grises (varianza del laplaciano normalizada por
 // el contraste): sirve solo para decir «borroso» cuando el OCR no lee, nunca
@@ -372,25 +395,27 @@ function rotarOCR(c,grados){
  ctx.drawImage(c,-c.width/2,-c.height/2);return out;
 }
 // Pasadas SOLO sobre el recorte del marco (nunca la foto completa): sin banda
-// azul, banda central, Otsu/contraste y giro ±3° por si la foto va torcida.
-// Si las 3 primeras coinciden sin rival, se para: rápido y sin ruido.
+// azul, banda central, contraste/Otsu alternados y giro ±3° por si la foto
+// va torcida. Contraste primero: en las pruebas con fotos tipo anuncio
+// (placa pequeña, ángulo, brillo, pantalla) leyó mejor que Otsu, y Otsu
+// segundo porque el consenso seguro pide 2 preprocesados distintos.
 function variantesOCR(modo,r){
  const esVin=modo==="vin";
  const eu=esVin?0:0.085; // banda azul «E» fuera en las pasadas principales
  return esVin?[
   {rect:subRect(r,0,0.22,1,0.56),tipo:"con"},
-  {rect:subRect(r,0,0.30,1,0.40),tipo:"otsu"},
-  {rect:subRect(r,0,0.30,1,0.40),tipo:"con"},
   {rect:subRect(r,0,0.22,1,0.56),tipo:"otsu"},
+  {rect:subRect(r,0,0.30,1,0.40),tipo:"con"},
+  {rect:subRect(r,0,0.30,1,0.40),tipo:"otsu"},
   {rect:r,tipo:"con"},
   {rect:subRect(r,0,0.22,1,0.56),tipo:"con",giro:3},
   {rect:subRect(r,0,0.22,1,0.56),tipo:"con",giro:-3}
  ]:[
-  {rect:subRect(r,eu,0,1-eu,1),tipo:"otsu"},
   {rect:subRect(r,eu,0,1-eu,1),tipo:"con"},
-  {rect:r,tipo:"otsu"},
+  {rect:subRect(r,eu,0,1-eu,1),tipo:"otsu"},
   {rect:subRect(r,eu,0.12,1-eu,0.76),tipo:"con"},
   {rect:subRect(r,eu,0.12,1-eu,0.76),tipo:"otsu"},
+  {rect:r,tipo:"con"},
   {rect:subRect(r,eu,0.12,1-eu,0.76),tipo:"con",giro:3},
   {rect:subRect(r,eu,0.12,1-eu,0.76),tipo:"con",giro:-3}
  ];
@@ -398,7 +423,10 @@ function variantesOCR(modo,r){
 async function leerFotoOCR(lienzo,modo,alProgreso,rect){
  const worker=await cargarOCR(alProgreso);
  const r=rect||{x:0.03,y:0.38,w:0.94,h:0.24};
- const esVin=modo==="vin",ancho=esVin?1800:1400;
+ // Ancho pequeño a propósito: medido con Tesseract real, matrícula a
+ // 480-560px lee igual o mejor que a 1100-1400 y unas 3 veces más rápido
+ // (caracteres gigantes confunden al lector y cuestan CPU del móvil).
+ const esVin=modo==="vin",ancho=esVin?1000:560;
  const recorteGuia=recortarFraccion(lienzo,r);
  const variantes=variantesOCR(modo,r);
  await parametrosOCR(worker,modo);
@@ -408,10 +436,12 @@ async function leerFotoOCR(lienzo,modo,alProgreso,rect){
   let img=prepararOCR(recortarFraccion(lienzo,v.rect),ancho,v.tipo);
   if(v.giro)img=rotarOCR(img,v.giro);
   const{data}=await worker.recognize(img);
-  lecturas.push(candidatosEscaneo(data&&data.text,modo));
+  const lectura=candidatosEscaneo(data&&data.text,modo);lectura.tipo=v.tipo;
+  lecturas.push(lectura);
   if(alProgreso)alProgreso(Math.round(((i+1)/variantes.length)*100));
   const parcial=consensoEscaneo(lecturas,modo);
-  if(lecturas.length>=3&&parcial.seguro&&!parcial.rival)break;
+  // 2 pasadas distintas coincidiendo sin rival: parar, no gastar más móvil.
+  if(lecturas.length>=2&&parcial.seguro&&!parcial.rival)break;
  }
  const res=consensoEscaneo(lecturas,modo);
  res.total=lecturas.length;
@@ -433,18 +463,72 @@ function calidadRecorte(c){
  const{g}=grises(s);
  return nitidezGrises(g,ancho,alto);
 }
-// Un frame en vivo = una pasada, rotando los 3 primeros preprocesados. El
-// consenso lo dan frames distintos, no la misma foto leída 7 veces: más
-// rápido en el móvil y el verde significa que se leyó igual apuntando.
+// Un frame en vivo = una pasada pequeña, alternando contraste y
+// blanco/negro (y recorte interior): el verde pide 2 lecturas iguales con
+// preprocesados distintos, así que en el caso bueno son 2 frames, no 3.
+// Ancho medido: matrícula 520px y VIN 950px leen mejor y ~3 veces más
+// rápido que los 1100/1500 de antes.
 async function leerFrameVivo(lienzoMarco,modo,indice,worker){
  const r={x:0,y:0,w:1,h:1};
- const variantes=variantesOCR(modo,r).slice(0,3);
+ const variantes=variantesOCR(modo,r).slice(0,4);
  const v=variantes[indice%variantes.length];
- const img=prepararOCR(recortarFraccion(lienzoMarco,v.rect),modo==="vin"?1500:1100,v.tipo);
+ const img=prepararOCR(recortarFraccion(lienzoMarco,v.rect),modo==="vin"?950:520,v.tipo);
  const{data}=await worker.recognize(img);
  const res=candidatosEscaneo(data&&data.text,modo);
- res.nitidez=calidadRecorte(lienzoMarco);
+ res.tipo=v.tipo;
  return res;
+}
+// Localiza la placa en una foto entera (anuncio/galería): rectángulo blanco
+// apaisado con caracteres oscuros dentro, buscado en una copia pequeña.
+// Devuelve el recorte en fracciones de la foto (ampliado para incluir la
+// banda azul) o null si no se ve clara: entonces se alinea a mano como
+// antes. Solo recorta; la lectura sigue siendo OCR exacto sin inventar.
+function detectarPlaca(lienzo){
+ const W=lienzo.width,H=lienzo.height;if(W<200||H<120)return null;
+ const esc=640/W,w=640,h=Math.max(1,Math.round(H*esc));
+ const s=document.createElement("canvas");s.width=w;s.height=h;
+ const ctx=s.getContext("2d");ctx.drawImage(lienzo,0,0,w,h);
+ let d;try{d=ctx.getImageData(0,0,w,h).data;}catch(e){return null;}
+ const paso=2,gw=Math.floor(w/paso),gh=Math.floor(h/paso);
+ const claro=new Uint8Array(gw*gh);
+ for(let gy=0;gy<gh;gy++)for(let gx=0;gx<gw;gx++){
+  const i=((gy*paso)*w+gx*paso)*4,r=d[i],g=d[i+1],b=d[i+2];
+  claro[gy*gw+gx]=(Math.min(r,g,b)>160&&Math.max(r,g,b)-Math.min(r,g,b)<50)?1:0;
+ }
+ const visto=new Uint8Array(gw*gh);let mejor=null;
+ for(let gy=0;gy<gh;gy++)for(let gx=0;gx<gw;gx++){
+  if(!claro[gy*gw+gx]||visto[gy*gw+gx])continue;
+  const pila=[gy*gw+gx];visto[gy*gw+gx]=1;
+  let n=0,x0=gx,x1=gx,y0=gy,y1=gy;
+  while(pila.length){
+   const p=pila.pop(),x=p%gw,y=(p/gw)|0;n++;
+   if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+   if(x+1<gw&&claro[p+1]&&!visto[p+1]){visto[p+1]=1;pila.push(p+1);}
+   if(x>0&&claro[p-1]&&!visto[p-1]){visto[p-1]=1;pila.push(p-1);}
+   if(y+1<gh&&claro[p+gw]&&!visto[p+gw]){visto[p+gw]=1;pila.push(p+gw);}
+   if(y>0&&claro[p-gw]&&!visto[p-gw]){visto[p-gw]=1;pila.push(p-gw);}
+  }
+  const bw=(x1-x0+1)*paso,bh=(y1-y0+1)*paso;
+  if(bw<80||bh<16)continue;
+  const asp=bw/bh,relleno=n/((x1-x0+1)*(y1-y0+1));
+  if(asp<2.8||asp>7||relleno<0.5)continue;
+  let osc=0,azul=0,tot=0;
+  for(let yy=y0*paso;yy<(y1+1)*paso&&yy<h;yy+=2)for(let xx=x0*paso;xx<(x1+1)*paso&&xx<w;xx+=2){
+   const i=(yy*w+xx)*4,r=d[i],g=d[i+1],b=d[i+2];tot++;
+   if((r+g+b)/3<95)osc++;
+   if(xx<x0*paso+bw*0.12&&b>r+35&&b>85)azul++;
+  }
+  const ratioOsc=osc/Math.max(1,tot),ratioAzul=azul/Math.max(1,tot*0.12);
+  if(ratioOsc<0.03||ratioOsc>0.40)continue;
+  const puntos=bw*bh*relleno*(ratioAzul>0.22?1.7:1);
+  if(!mejor||puntos>mejor.puntos)mejor={puntos,x:x0*paso,y:y0*paso,bw,bh};
+ }
+ if(!mejor)return null;
+ // El rectángulo blanco suele excluir la banda azul: ampliar a la
+ // izquierda y un poco alrededor para que el marco sea la placa entera.
+ const x=Math.max(0,mejor.x-mejor.bw*0.11),y=Math.max(0,mejor.y-mejor.bh*0.10);
+ const x2=Math.min(w,mejor.x+mejor.bw*1.02),y2=Math.min(h,mejor.y+mejor.bh*1.10);
+ return{x:x/w,y:y/h,w:(x2-x)/w,h:(y2-y)/h};
 }
 const ESTADOS={recepcion:"Recepción",presupuesto_listo:"Presupuesto listo",aprobado:"Aprobado",en_reparacion:"En reparación",esperando_pieza:"Esperando pieza",listo:"Listo para entregar",facturado:"Facturado",cobrado:"Cobrado",entregado:"Entregado"};
 const paramsCliente=new URLSearchParams(location.search);const tokenCliente=paramsCliente.get("t");const tareaCliente=paramsCliente.get("tarea");
@@ -568,11 +652,26 @@ window.empezarTarea=async(id,i)=>{const o=ordenes.find(x=>x.id===id);if(!o)retur
  o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:"Taller",que:"Tarea en curso: "+t.concepto,porque:""}];
  await guardarTarea(o,"Tarea en curso: "+t.concepto);};
 window.terminarTarea=async(id,i)=>{const o=ordenes.find(x=>x.id===id);if(!o)return;const t=tareas(o)[i];if(!t)return;
+ if(t.estado!=="hecha"&&!t.puede)return aviso("Bloqueada: "+t.motivo);
  o.lineas[i]={...o.lineas[i],estado_tarea:"hecha",terminada_at:new Date().toISOString()};
  const r=resumenTareas(o);
  if(r.ts.length&&r.hechas.length===r.ts.length&&!r.bloqueadas.length)o.estado="listo";
  o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:"Taller",que:"Tarea terminada: "+t.concepto,porque:""}];
  await guardarTarea(o,"Tarea terminada: "+t.concepto);};
+window.pausarTarea=async(id,i)=>{const o=ordenes.find(x=>x.id===id);if(!o)return;const t=tareas(o)[i];
+ if(!t||t.estado!=="en_curso")return aviso("Esa tarea no está en curso");
+ o.lineas[i]={...o.lineas[i],estado_tarea:"pausada",pausada_at:new Date().toISOString()};
+ o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:"Mecánico",que:"Tarea en pausa: "+t.concepto,porque:""}];
+ await guardarTarea(o,"En pausa: "+t.concepto);};
+window.faltaPiezaMecanico=async(id,i)=>{const o=ordenes.find(x=>x.id===id);if(!o)return;const t=tareas(o)[i];if(!t)return;
+ const nombre=prompt("¿Qué pieza falta para «"+t.concepto+"»?");if(nombre===null)return;
+ if(!nombre.trim())return aviso("Pon el nombre de la pieza");
+ o.piezas=[...(o.piezas||[]),{nombre:nombre.trim(),coste:0,proveedor:"",fecha_prometida:null,estado:"pendiente",tarea:i,creada_at:new Date().toISOString()}];
+ if(o.lineas[i].estado_tarea==="en_curso")o.lineas[i]={...o.lineas[i],estado_tarea:"pausada",pausada_at:new Date().toISOString()};
+ const r=resumenTareas(o);
+ if(!r.pueden.length&&!["listo","facturado","cobrado","entregado"].includes(o.estado))o.estado="esperando_pieza";
+ o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:"Mecánico",que:"Falta pieza: "+nombre.trim(),porque:"Para "+t.concepto}];
+ await guardarTarea(o,r.pueden.length?"Pieza anotada. Las demás tareas pueden avanzar.":"Pieza anotada. Coche en espera.");};
 window.aprobarTareaTaller=async(id,i)=>{const o=ordenes.find(x=>x.id===id);if(!o)return;const t=tareas(o)[i];if(!t)return;
  o.lineas[i]={...o.lineas[i],aprobada:true,aprobada_at:new Date().toISOString(),aprobada_por:"Taller"};
  const r=resumenTareas(o);
@@ -583,17 +682,48 @@ window.desaprobarTareaTaller=async(id,i)=>{const o=ordenes.find(x=>x.id===id);if
  o.lineas[i]={...o.lineas[i],aprobada:false,estado_tarea:"pendiente"};
  o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:"Taller",que:"Aprobación retirada: "+t.concepto,porque:""}];
  await guardarTarea(o,"Aprobación retirada: "+t.concepto);};
+// Recordatorios ITV / aceite: datos.recordatorios {itv_fecha,aceite_fecha,aceite_km,enviado_itv_at,enviado_aceite_at}
+function diasHasta(fechaStr){if(!fechaStr)return null;const hoy=new Date();hoy.setHours(0,0,0,0);
+ const f=new Date(fechaStr+"T00:00:00");if(isNaN(f))return null;return Math.round((f-hoy)/86400000);}
+function recordatoriosDe(o){
+ const r=o.datos?.recordatorios||{},kmActual=Number(String(o.datos?.km||"").replace(/\D/g,""))||null,out=[];
+ const mk=(tipo,fechaStr,kmObjetivo)=>{
+  const dias=diasHasta(fechaStr);
+  const kmRestan=(kmObjetivo&&kmActual!==null)?Number(kmObjetivo)-kmActual:null;
+  if(dias===null&&kmRestan===null)return;
+  const vencido=(dias!==null&&dias<0)||(kmRestan!==null&&kmRestan<0);
+  const pronto=!vencido&&((dias!==null&&dias<=30)||(kmRestan!==null&&kmRestan<=1000));
+  // Orden: vencido primero, luego menos días/km
+  const score=vencido?-100000+Math.min(dias??0,(kmRestan??0)/50):Math.min(dias??9999,(kmRestan??999999)/50);
+  out.push({o,tipo,fecha:fechaStr||null,kmObjetivo:kmObjetivo?Number(kmObjetivo):null,kmActual,dias,kmRestan,vencido,pronto,score,
+   enviado_at:tipo==="ITV"?r.enviado_itv_at:r.enviado_aceite_at});
+ };
+ mk("ITV",r.itv_fecha,null);mk("Aceite",r.aceite_fecha,r.aceite_km);
+ return out;
+}
+function todosRecordatorios(){return ordenes.flatMap(recordatoriosDe).sort((a,b)=>a.score-b.score);}
+function textoRecordatorio(rec){
+ const cuando=rec.tipo==="ITV"
+  ?(rec.dias<0?"la ITV venció el "+rec.fecha:"la ITV toca el "+rec.fecha)
+  :(rec.kmRestan!==null&&rec.kmRestan<=1000?"el cambio de aceite toca a los "+rec.kmObjetivo.toLocaleString("es-ES")+" km":"el cambio de aceite toca el "+rec.fecha);
+ return "Hola "+(rec.o.cliente||"")+", soy de "+config.nombre+". Te aviso de que "+cuando+" en tu coche "+rec.o.matricula+". ¿Te reservo hueco? Gracias.";
+}
+window.marcarRecordatorioEnviado=async(id,tipo)=>{const o=ordenes.find(x=>x.id===id);if(!o)return;
+ o.datos={...o.datos,recordatorios:{...(o.datos?.recordatorios||{}),[tipo==="ITV"?"enviado_itv_at":"enviado_aceite_at"]:new Date().toISOString()}};
+ o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:"Taller",que:"Recordatorio "+tipo+" enviado por WhatsApp",porque:""}];
+ try{await guardar(o);pintar();aviso("Recordatorio "+tipo+" marcado como enviado.",true);}catch(e){aviso(e.message);}};
 function pintar(){
  const nav=document.getElementById("nav");nav.style.display="flex";
- const tabs=[["hoy","Hoy"],["ordenes","Coches"],["nueva","＋ Recepción"]];
+ const tabs=[["hoy","Hoy"],["mecanico","🔧 Mecánico"],["ordenes","Coches"],["nueva","＋ Recepción"],["avisos","🔔 Avisos"]];
  if(config.modulos?.agenda)tabs.push(["agenda","Agenda"]);
  if(config.modulos?.fichaje)tabs.push(["fichaje","Fichaje"]);
  tabs.push(["ajustes","Ajustes"]);
+ nav.style.display=vista==="mecanico"&&!detalleId?"none":"flex";
  nav.innerHTML=tabs.map(([k,t])=>`<button class="${vista===k?"act":""}" data-v="${k}">${t}</button>`).join("");
  nav.querySelectorAll("button").forEach(b=>b.onclick=async()=>{vista=b.dataset.v;detalleId=null;try{await cargar();}catch(e){}pintar();});
  if(detalleId)return pintarDetalle();
  if(vista==="agenda"&&!config.modulos?.agenda)vista="hoy";if(vista==="fichaje"&&!config.modulos?.fichaje)vista="hoy";
- ({hoy:pintarHoy,ordenes:pintarOrdenes,nueva:pintarNueva,agenda:pintarAgenda,fichaje:pintarFichaje,ajustes:pintarAjustes}[vista]||pintarHoy)();
+ ({hoy:pintarHoy,mecanico:pintarMecanico,avisos:pintarAvisos,ordenes:pintarOrdenes,nueva:pintarNueva,agenda:pintarAgenda,fichaje:pintarFichaje,ajustes:pintarAjustes}[vista]||pintarHoy)();
 }
 function lineaTarea(t){
  return`<div class="sub">${t.estado==="hecha"?"✅":t.puede?"🟢":"🔴"} <b>${esc(t.concepto)}</b> · ${eur(t.precio)} sin IVA · ${t.estado==="hecha"?"Hecha":t.puede?(t.estado==="en_curso"?"En curso":"Puede avanzar"):esc(t.motivo)}</div>`;
@@ -618,6 +748,44 @@ function tarjetaBandeja(o){
  <button class="small" onclick="abrir('${o.id}')">Abrir coche</button></div></div>`;
 }
 window.abrir=id=>{detalleId=id;pintar();};window.copiar=async t=>{try{await navigator.clipboard.writeText(t);aviso("Link mágico copiado.",true);}catch(e){prompt("Copia el link mágico:",t);}};
+function pintarMecanico(){
+ const activos=ordenes.filter(o=>!["cobrado","entregado","listo","facturado"].includes(o.estado));
+ const tarjetas=activos.flatMap(o=>tareas(o).filter(t=>t.estado!=="hecha").map(t=>({o,t})))
+  .sort((a,b)=>(b.t.estado==="en_curso")-(a.t.estado==="en_curso")||b.t.puede-a.t.puede);
+ document.getElementById("app").innerHTML=`<section class="card"><h2>🔧 Mecánico</h2>
+ <p class="sub">Solo tu coche y tu tarea. Botones grandes, con guantes.</p>
+ <button class="small" onclick="vista='hoy';pintar()">← Salir a Hoy</button></section>
+ ${tarjetas.map(({o,t})=>`<section class="card ${t.puede?"":"mec-bloqueada"}">
+  <div class="mec-matricula">${esc(o.matricula)}</div>
+  <div class="sub">${esc(o.cliente||"")}${o.datos?.elevador?" · "+esc(o.datos.elevador):""}${o.datos?.mecanico?" · 🔧 "+esc(o.datos.mecanico):""}</div>
+  <div class="mec-tarea">${esc(t.concepto)}</div>
+  ${t.estado==="en_curso"?'<span class="badge ok">▶ En curso</span>':t.estado==="pausada"?'<span class="badge">⏸ En pausa</span>':t.puede?'<span class="badge ok">🟢 Puede avanzar</span>':`<div class="mec-motivo">🔴 ${esc(t.motivo)}</div>`}
+  <div class="mec-botones">
+   <button class="mec-empezar" ${t.puede&&t.estado!=="en_curso"?"":"disabled"} onclick="empezarTarea('${o.id}',${t.i})">▶ Empezar</button>
+   <button class="mec-pausa" ${t.estado==="en_curso"?"":"disabled"} onclick="pausarTarea('${o.id}',${t.i})">⏸ Pausa</button>
+   <button class="mec-terminado" ${t.puede?"":"disabled"} onclick="terminarTarea('${o.id}',${t.i})">✓ Terminado</button>
+   <button class="mec-pieza" onclick="faltaPiezaMecanico('${o.id}',${t.i})">🔩 Falta pieza</button>
+  </div></section>`).join("")||'<section class="card"><p class="sub">Ninguna tarea pendiente. 🎉</p></section>'}`;
+}
+function tarjetaRecordatorio(rec){
+ const o=rec.o,tel=telWA(o),wa=urlWA(o,textoRecordatorio(rec));
+ const detalle=[rec.fecha?"Fecha: "+rec.fecha+(rec.dias!==null?" ("+(rec.dias<0?"hace "+Math.abs(rec.dias)+" días":rec.dias===0?"hoy":"en "+rec.dias+" días")+")":""):"",
+  rec.kmObjetivo?"A los "+rec.kmObjetivo.toLocaleString("es-ES")+" km"+(rec.kmRestan!==null?" · quedan "+rec.kmRestan.toLocaleString("es-ES")+" km":""):""].filter(Boolean).join(" · ");
+ return`<div class="orden"><b>${rec.tipo==="ITV"?"🛂 ITV":"🛢️ Aceite"} · ${esc(o.matricula)}</b> · ${esc(o.cliente||"Sin nombre")}
+ <span class="badge ${rec.vencido?"bad":rec.pronto?"":"ok"}">${rec.vencido?"🔴 Vencido":rec.pronto?"🟡 Próximo":"🟢 Al día"}</span>
+ <div class="sub">${esc(detalle)}${rec.enviado_at?" · WhatsApp enviado "+fecha(rec.enviado_at):""}</div>
+ <div class="acciones">${tel?`<a class="btn" target="_blank" href="${wa}">WhatsApp: avisar ${rec.tipo}</a>`:'<span class="badge bad">Sin teléfono</span>'}
+ ${tel?`<button class="small" onclick="marcarRecordatorioEnviado('${o.id}','${rec.tipo}')">Marcar enviado</button>`:""}
+ <button class="small" onclick="abrir('${o.id}')">Abrir coche</button></div></div>`;
+}
+function pintarAvisos(){
+ const recs=todosRecordatorios(),urgentes=recs.filter(r=>r.vencido||r.pronto);
+ document.getElementById("app").innerHTML=`<section class="card"><h2>🔔 Recordatorios ITV y aceite</h2>
+ <p class="sub">Próximos primero: vencidos y los de menos de 30 días o 1.000 km. WhatsApp se abre con el mensaje escrito y tú pulsas enviar; no es automático.</p>
+ <h3>Hay que avisar (${urgentes.length})</h3>${urgentes.map(tarjetaRecordatorio).join("")||'<p class="sub">Nada vencido ni próximo. 🎉</p>'}
+ <h3>Todos (${recs.length})</h3>${recs.map(tarjetaRecordatorio).join("")||'<p class="sub">Sin recordatorios. Ponlos en la ficha de cada coche: próxima ITV, próximo aceite por fecha o km.</p>'}
+ </section>`;
+}
 function pintarHoy(){
  const activos=ordenes.filter(o=>!["cobrado","entregado"].includes(o.estado));
  const bandeja=[...activos].sort((a,b)=>{
@@ -636,6 +804,8 @@ function pintarHoy(){
  <div class="kpi"><b>${conBloqueo.length}</b><span>con alguna tarea bloqueada</span></div><div class="kpi"><b>${eur(pendiente)}</b><span>por cobrar</span></div></div>
  <p class="sub">${tareasPueden} tarea(s) puede(n) avanzar · ${tareasBloqueadas} bloqueada(s). ${listos.length?listos.length+" listo(s) para entregar. ":""}${citas.length?citas.length+" cita(s) hoy.":"Sin citas hoy."}</p>
  <button class="primary" onclick="vista='nueva';pintar()">＋ Recepción en 60 segundos</button>
+ <div class="acciones"><button class="small" onclick="vista='mecanico';pintar()">🔧 Pantalla mecánico</button>
+ <button class="small" onclick="vista='avisos';pintar()">🔔 Avisos ITV/aceite (${todosRecordatorios().filter(r=>r.vencido||r.pronto).length})</button></div>
  <div class="acciones"><button class="small" id="refrescarhoy">↻ Actualizar Hoy</button>${colaPendientes().length?`<button class="small" onclick="sincronizarPendientes(true)">Enviar ${colaPendientes().length} cambio(s) pendientes</button>`:""}</div></section>
  <section class="card"><h2>Bandeja de siguiente acción (${bandeja.length})</h2>
  <p class="sub">Ordenado por urgencia: primero lo que necesita decisión y lleva más tiempo esperando. Una tarea bloqueada no frena las demás del mismo coche.</p>
@@ -654,10 +824,11 @@ function pintarNueva(){
  document.getElementById("app").innerHTML=`<section class="card"><h2>Recepción en 60 segundos <span class="badge blue" id="crono">0:00</span></h2><p class="sub">Cronómetro en marcha: matrícula, fotos, firma y presupuesto sin reescribir.</p>
  <div class="row"><div><label>Matrícula *</label><input id="matricula" placeholder="1234 ABC"></div><div><label>Cliente</label><input id="cliente" placeholder="Nombre"></div></div>
  <label>VIN / bastidor (opcional)</label><input id="vin" placeholder="17 caracteres" maxlength="17" style="text-transform:uppercase">
- <div class="acciones"><button class="small" id="escanearmatricula" type="button">📷 Escanear matrícula</button><button class="small" id="escanearvin" type="button">📷 Escanear VIN / bastidor</button></div>
+ <div class="acciones"><button class="small" id="escanearmatricula" type="button">📷 Escanear matrícula</button><button class="small" id="escanearvin" type="button">📷 Escanear VIN / bastidor</button><button class="small" id="galeriaescaneo" type="button">🖼️ Foto de galería / anuncio</button></div>
  <input id="fotoescaneo" type="file" accept="image/*" capture="environment" style="display:none">
+ <input id="fotoescaneogaleria" type="file" accept="image/*" style="display:none">
  <div id="scanner"></div>
- <p class="sub">Que la matrícula o el VIN ocupen todo el ancho del marco, recta y sin brillo: solo se lee lo de dentro del marco, en tu móvil, sin inventar. Te enseña la foto recortada y lo leído, y tú lo confirmas antes de ponerlo. El VIN solo sale de su foto o código de barras, nunca de la matrícula. Placa antigua: escríbela a mano.</p>
+ <p class="sub">Cámara: que la matrícula o el VIN ocupen todo el ancho del marco, recta y sin brillo; verde = leído y se pone solo, amarillo = casi y puedes ponerlo con un toque si lo ves bien. Foto de galería/anuncio: localiza la placa sola y la lee, sin apuntar a la pantalla. Todo se lee en tu móvil, sin inventar. El VIN solo sale de su foto o código de barras, nunca de la matrícula. Placa antigua: escríbela a mano.</p>
  <label>Plantilla rápida (precios editables)</label><div class="chips" id="plantillas">${PLANTILLAS.map((pl,i)=>`<button class="chip" type="button" data-plantilla="${i}">${esc(pl.nombre)}</button>`).join("")}</div>
  <div class="row"><div><label>Teléfono WhatsApp</label><input id="telefono" inputmode="tel" placeholder="600 000 000"></div><div><label>Km</label><input id="km" inputmode="numeric" placeholder="120000"></div></div>
  <label>Avería / trabajo</label><textarea id="averia" rows="2" placeholder="Frenos delanteros"></textarea>
@@ -777,10 +948,11 @@ function pintarNueva(){
   // luego se alinea en el marco antes de leer, nunca a ciegas.
   if(!navigator.mediaDevices?.getUserMedia){document.getElementById("fotoescaneo").click();return;}
   try{
-   streamEscaneo=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1920},height:{ideal:1080}},audio:false});
+   streamEscaneo=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1280},height:{ideal:720}},audio:false});
    if(gen!==genEscaneo){streamEscaneo.getTracks().forEach(t=>t.stop());streamEscaneo=null;return;}
    sc.innerHTML='<div class="marcoescaneo"><video id="videoescaneo" autoplay playsinline muted></video><div class="guiaescaneo rojo'+(esVin?" vin":"")+'" id="guiaescaneo"></div></div>'
     +'<p class="sub rojo" id="estadoescaneo">🔴 Apunta a '+titulo+': que ocupe TODO el ancho del marco, recta y sin brillo. Rojo = aún no · Amarillo = casi · Verde = leído y se pone solo.</p>'
+    +'<div id="confirmarvivo"></div>'
     +'<div class="acciones"><button class="small" id="fotoyleer" type="button">📸 Hacer foto y leer</button>'
     +'<button class="small" id="fotoconcamara" type="button">Usar cámara del móvil</button>'
     +'<button class="small" id="pararescaneo" type="button">Parar</button></div>';
@@ -812,7 +984,18 @@ function pintarNueva(){
      if(gen===genEscaneo)estadoEscaneo("🔴 No se pudo cargar el lector automático. Usa «Hacer foto y leer» o escríbelo a mano.","rojo");
      return;
     }
-    const frames=[];let indice=0,fallos=0;
+    const frames=[];let indice=0,fallos=0,candidatoPintado="";
+    const pintarConfirmar=valor=>{
+     if(valor===candidatoPintado)return;candidatoPintado=valor||"";
+     const caja=document.getElementById("confirmarvivo");if(!caja)return;
+     if(!valor){caja.innerHTML="";return;}
+     caja.innerHTML='<div class="acciones"><button class="small" id="confirmarvivoBtn" type="button">✓ Es «'+esc(valor)+'», ponerla</button></div>';
+     document.getElementById("confirmarvivoBtn").onclick=()=>{
+      const campo=document.getElementById(esVin?"vin":"matricula");if(!campo)return;
+      campo.value=valor;campo.classList.add("confirmado");campo.classList.remove("sindudar");
+      pararEscaneo();aviso(nombre+" "+valor+" puesto por ti. Revísalo antes de crear.",true);
+     };
+    };
     while(gen===genEscaneo&&streamEscaneo){
      try{
       let lectura=null;
@@ -821,19 +1004,27 @@ function pintarNueva(){
        const bruto=((codigos[0]&&codigos[0].rawValue)||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
        if(bruto){
         const cand=candidatosEscaneo(bruto,"vin");
-        if(cand.validos.length)lectura=cand;
+        if(cand.validos.length){cand.tipo="codigo";lectura=cand;}
        }
       }
       if(!lectura){
        const marco=capturarMarco(video,document.getElementById("guiaescaneo"));
-       lectura=await leerFrameVivo(marco,modo,indice++,worker);
+       const nitidez=calidadRecorte(marco);
+       if(nitidez<0.004){
+        // Frame movido/borrosísimo: no gastar OCR en él, avisar al momento.
+        lectura={validos:[],casi:[],antigua:false,texto:"",nitidez};
+       }else{
+        lectura=await leerFrameVivo(marco,modo,indice++,worker);
+        lectura.nitidez=nitidez;
+       }
       }
       if(gen!==genEscaneo||!streamEscaneo)return;
       fallos=0;
       frames.push(lectura);if(frames.length>8)frames.shift();
       const est=estadoEscaneoVivo(frames);
       if(est.estado==="verde"){
-        estadoEscaneo("✅ Verde: "+nombre.toLowerCase()+" "+est.valor+" "+(esVin?"leído":"leída")+" igual "+est.apoyos+" veces. Lo pongo solo en la casilla…","verde");
+        pintarConfirmar("");
+        estadoEscaneo("✅ Verde: "+nombre.toLowerCase()+" "+est.valor+" "+(esVin?"leído":"leída")+" igual de 2 formas distintas. Lo pongo solo en la casilla…","verde");
        if(navigator.vibrate)navigator.vibrate(90);
        await new Promise(r=>setTimeout(r,450));
        if(gen!==genEscaneo)return;
@@ -845,13 +1036,17 @@ function pintarNueva(){
        return;
       }
       if(est.estado==="amarillo"&&est.valor){
-       estadoEscaneo("🟡 Casi: leo «"+est.valor+"» ("+est.apoyos+"/3). Mantén quieto, recta y sin brillo…"
+       pintarConfirmar(est.valor);
+       estadoEscaneo("🟡 Leo «"+est.valor+"». Si es esa, tócala y se pone; si no, mantén quieto, recta y sin brillo y se pone sola en verde…"
         +(est.rival?" Ojo, otra lectura dice «"+est.rival+"».":""),"amarillo");
       }else if(est.estado==="amarillo"){
+       pintarConfirmar("");
        estadoEscaneo("🟡 Casi: se ve algo pero no exacto. Mantén quieto, que ocupe todo el ancho y recta…","amarillo");
-      }else if(lectura.nitidez!==undefined&&lectura.nitidez<0.05){
+      }else if(lectura.nitidez!==undefined&&lectura.nitidez<0.015){
+       pintarConfirmar("");
        estadoEscaneo("🔴 Borrroso: acércate más, limpia la lente o busca luz. Que "+titulo+" ocupe todo el ancho.","rojo");
       }else{
+       pintarConfirmar("");
        estadoEscaneo("🔴 Aún no lo leo exacto: que "+titulo+" ocupe TODO el ancho del marco, recta y sin brillo.","rojo");
       }
      }catch(e){
@@ -860,7 +1055,7 @@ function pintarNueva(){
       estadoEscaneo("🔴 No se pudo leer ese frame. Sigue apuntando o usa «Hacer foto y leer».","rojo");
       if(fallos>=5)return;
      }
-     await new Promise(r=>setTimeout(r,120));
+     await new Promise(r=>setTimeout(r,40));
     }
    })();
   }catch(e){
@@ -912,16 +1107,33 @@ function pintarNueva(){
  }
  document.getElementById("escanearmatricula").onclick=()=>abrirEscaneo("matricula");
  document.getElementById("escanearvin").onclick=()=>abrirEscaneo("vin");
- document.getElementById("fotoescaneo").onchange=async e=>{
+ document.getElementById("galeriaescaneo").onclick=()=>{modoEscaneo="matricula";pararEscaneo();document.getElementById("fotoescaneogaleria").click();};
+ // Precargar el lector OCR en segundo plano al abrir recepción: así al
+ // pulsar escanear ya está listo y no se espera la descarga/arranque.
+ if(!navigator.connection?.saveData)setTimeout(()=>{cargarOCR().catch(()=>{});},700);
+ const procesarArchivoEscaneo=async e=>{
   const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
   try{
    // imageOrientation: la foto vertical de la cámara del móvil lleva la
    // orientación en EXIF; sin esto el OCR la leía de lado y soltaba letras.
    const img=await createImageBitmap(f,{imageOrientation:"from-image"}).catch(()=>createImageBitmap(f)).catch(()=>new Promise((ok,mal)=>{
     const i=new Image();i.onload=()=>ok(i);i.onerror=mal;i.src=URL.createObjectURL(f);}));
+   // Foto entera (anuncio/galería): si la placa se localiza sola, leer
+   // directamente ese recorte; si no, alinear a mano como antes.
+   if(modoEscaneo==="matricula"){
+    const lienzo=lienzoDeImagen(img);
+    const rect=detectarPlaca(lienzo);
+    if(rect){
+     document.getElementById("scanner").innerHTML='<p class="sub amarillo" id="estadoescaneo">🖼️ Placa localizada en la foto, leyendo solo ahí en tu móvil…</p>';
+     procesarFotoEscaneo(lienzo,rect);
+     return;
+    }
+   }
    alinearFotoEscaneo(img);
   }catch(err){aviso("Esa foto no se pudo abrir. Repítela o escríbelo a mano.");}
  };
+ document.getElementById("fotoescaneo").onchange=procesarArchivoEscaneo;
+ document.getElementById("fotoescaneogaleria").onchange=procesarArchivoEscaneo;
  cronoTimer=setInterval(()=>{const el=document.getElementById("crono");if(!el){clearInterval(cronoTimer);return;}const seg=Math.floor((Date.now()-cronoInicio)/1000);el.textContent=Math.floor(seg/60)+":"+String(seg%60).padStart(2,"0");el.className="badge "+(seg<=60?"ok":"bad");},500);
  document.getElementById("fotos").onchange=async e=>{if(e.target.files.length>4)aviso("Se guardan las 4 primeras fotos.");fotosNuevas=[];for(const f of[...e.target.files].slice(0,4)){try{fotosNuevas.push(await comprimir(f));}catch(err){aviso("Una foto no se pudo leer.");}}
   document.getElementById("prevfotos").innerHTML=fotosNuevas.map(f=>`<img src="${f}">`).join("");};
@@ -1038,6 +1250,17 @@ function pintarDetalle(){
  <div class="acciones"><button class="small" id="guardarhoras">Guardar horas</button></div>
  <p class="sub" id="horasvivas">Horas fichadas hoy: cargando…</p><p class="sub">Base ${eur(o.base)} − piezas ${eur(costePiezas)} − horas ${eur(r2((o.datos?.horas||0)*(o.datos?.coste_hora||0)))} = <b>margen ${eur(r2(margen-(o.datos?.horas||0)*(o.datos?.coste_hora||0)))}</b> antes de gastos del taller.</p>`:""}
 
+ <h3>Recordatorios ITV y aceite</h3>
+ <p class="sub">Para que el cliente vuelva: próxima ITV y próximo aceite por fecha o km. Salen en 🔔 Avisos con WhatsApp listo.</p>
+ <div class="row"><div><label>Próxima ITV (fecha)</label><input id="rec-itv" type="date" value="${esc(o.datos?.recordatorios?.itv_fecha||"")}"></div>
+ <div><label>Próximo aceite (fecha)</label><input id="rec-aceite-fecha" type="date" value="${esc(o.datos?.recordatorios?.aceite_fecha||"")}"></div></div>
+ <div class="row"><div><label>Aceite a los km</label><input id="rec-aceite-km" inputmode="numeric" placeholder="135000" value="${esc(o.datos?.recordatorios?.aceite_km||"")}"></div>
+ <div><label>Km actuales</label><input id="rec-km-actual" inputmode="numeric" placeholder="120000" value="${esc(o.datos?.km||"")}"></div></div>
+ <div class="acciones"><button class="small" id="rec-mas1ano" type="button">ITV +1 año</button>
+ <button class="small" id="rec-aceite-sugerido" type="button">Aceite +1 año / +15.000 km</button>
+ <button class="small" id="guardarrecordatorios">Guardar recordatorios</button></div>
+ ${recordatoriosDe(o).map(tarjetaRecordatorio).join("")}
+
  <h3>Historial</h3><div class="hist">${[...(o.historial||[])].reverse().map(h=>`<div><b>${esc(h.que)}</b><br><span class="sub">${esc(h.quien)} · ${fecha(h.cuando)}${h.porque?" · "+esc(h.porque):""}</span></div>`).join("")||'<p class="sub">Sin movimientos.</p>'}</div>
  </section>`;
  const hist=(que,porque="")=>o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:"Taller",que,porque}];
@@ -1126,6 +1349,19 @@ function pintarDetalle(){
   <script>window.onload=()=>window.print()<\/script></body></html>`);
   w.document.close();
  };
+ const sumarAno=id=>{const el=document.getElementById(id);const base=el.value?new Date(el.value+"T00:00:00"):new Date();
+  base.setFullYear(base.getFullYear()+1);el.value=base.toISOString().slice(0,10);};
+ document.getElementById("rec-mas1ano").onclick=()=>sumarAno("rec-itv");
+ document.getElementById("rec-aceite-sugerido").onclick=()=>{sumarAno("rec-aceite-fecha");
+  const km=Number(String(document.getElementById("rec-km-actual").value).replace(/\D/g,""))||0;
+  if(km)document.getElementById("rec-aceite-km").value=km+15000;};
+ document.getElementById("guardarrecordatorios").onclick=async()=>{
+  const aceiteKm=Number(String(document.getElementById("rec-aceite-km").value).replace(/\D/g,""))||null;
+  const kmActual=document.getElementById("rec-km-actual").value.trim();
+  o.datos={...o.datos,km:kmActual||o.datos?.km,recordatorios:{...(o.datos?.recordatorios||{}),
+   itv_fecha:document.getElementById("rec-itv").value||null,
+   aceite_fecha:document.getElementById("rec-aceite-fecha").value||null,aceite_km:aceiteKm}};
+  hist("Recordatorios ITV/aceite guardados");await guardarY("Recordatorios guardados. Salen en Avisos.");};
  const hv=document.getElementById("horasvivas");
  if(hv)rpc("panel_fichajes",{p_sesion:sesion}).then(d=>{const hoyD=new Date().toDateString();let mins=0,desde=null;
   [...d].reverse().filter(f=>new Date(f.created_at).toDateString()===hoyD).forEach(f=>{if(f.tipo==="entrada")desde=new Date(f.created_at);else if(desde){mins+=(new Date(f.created_at)-desde)/60000;desde=null;}});

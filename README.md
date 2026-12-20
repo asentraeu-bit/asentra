@@ -120,3 +120,12 @@ GitHub: push bloqueado (403) hasta que el dueño seleccione el repo `asentraeu-b
 - Botón «Buscar datos del coche» en recepción. La clave Autoref vive solo como variable sensible de Vercel y la llamada pasa por `api/vehiculo.js`, con sesión del taller y sin mecánicos.
 - Caché en Supabase (`vehiculos_cache`) por matrícula/VIN y tope conservador de 45 consultas/mes en Asentra (prueba Autoref: 50/mes; después 29,99 €/mes por 5.000 según docs).
 - Límite honesto: la API pública de Autoref documenta VIN -> marca/modelo/motor, no matrícula -> VIN. Si la matrícula ya estuvo en Asentra, rellena el VIN guardado; si no, hay que escanear el VIN una vez y queda recordado para esa matrícula. Fallback manual siempre.
+- Cierre para el mecánico: `panel_listar` le pasa también `datos.vehiculo` (sin token, teléfono, precios, pagos, factura, firma ni cobro) y su pantalla muestra bajo la matrícula, en grande, marca/modelo, motor, año, VIN, km y combustible/nivel guardados; si no hay datos Autoref no se inventa nada. Caché `asentra-v12`.
+
+
+## Fase 2026-12-20: rentabilidad clara por coche (solo jefe)
+- Nueva pestaña 💶 Dinero, visible solo para el jefe si el módulo Rentabilidad está encendido; recepción y mecánico no la ven y la ficha sigue ocultando rentabilidad fuera del jefe.
+- Por coche: cobrado con/sin IVA, pendiente, coste de piezas, horas de mecánico × coste/hora y beneficio estimado sin IVA (cobrado sin IVA − piezas − horas), además del beneficio si cobra todo.
+- Resumen: cobrado, por cobrar, beneficio calculable, beneficio si cobra todo, coches que pierden dinero y coches sin calcular. Los que pierden salen primero en rojo.
+- Sin inventar costes: si una pieza nueva no tiene coste o faltan horas/coste por hora, el coche queda «No calculable» y dice qué falta; no entra en el beneficio total. La pieza rota identificada no cuenta como coste de reparación.
+- Antes de alquiler, luz y gastos generales: es beneficio estimado del coche, no beneficio neto del taller. Caché `asentra-v13`.

@@ -94,7 +94,10 @@ nav button{min-height:48px;padding:10px 14px;color:#48484a;font-weight:700;white
 .cambio-cabecera{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}.cerrar-hoja{width:44px;height:44px;min-height:44px;padding:0;background:#f0f0f3;font-size:20px;flex:none}
 .cambio-error{display:none;background:#fdecea;color:var(--red);border-radius:14px;padding:12px 14px;margin-top:12px;font-weight:700}.cambio-error.on{display:block}
 .mec-matricula{letter-spacing:.04em}.mec-botones button{border-radius:24px;box-shadow:0 8px 20px rgba(0,0,0,.08)}
+.mec-coche{font-size:23px;font-weight:850;line-height:1.25;margin:6px 0 2px;overflow-wrap:anywhere}
+.mec-coche-detalle{font-size:18px;font-weight:650;line-height:1.5;color:#3a3a3c;margin:2px 0 6px;overflow-wrap:anywhere}
 @media(max-width:640px){.wrap{padding:16px 12px 128px}.card{padding:18px;border-radius:22px}.roles-grid{grid-template-columns:1fr}.rol-card{padding:14px}.login-card{margin-top:8px;padding:24px 18px}.kpis{grid-template-columns:1fr 1fr 1fr;gap:8px}.kpi{padding:12px}.kpi b{font-size:20px}.orden{padding:14px}.cambio-fondo{padding:8px}.cambio-hoja{border-radius:25px;padding:20px 16px}}
+.rent-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}.rent-kpi{background:var(--surface2,#f5f5f7);border-radius:16px;padding:14px}.rent-kpi b{display:block;font-size:24px;margin-top:4px}.rent-neg{color:#b42318}.rent-pos{color:#067647}.rent-falta{color:#b54708}
 @media(max-width:430px){.kpis{grid-template-columns:1fr}.usuario-bar{align-items:stretch}.usuario-identidad{flex:1}.cambiar-usuario{flex:1}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 </style></head><body><div class="wrap">
@@ -682,6 +685,38 @@ async function guardar(o){
 function totales(lineas){const bc=lineas.reduce((s,l)=>s+aCent(l.precio),0);const ic=Math.round(bc*21/100);return{base:deCent(bc),iva:deCent(ic),total:deCent(bc+ic)};}
 function cobro(o){return o.datos?.cobro||{aseguradora:0,franquicia:0,cliente:deCent(aCent(o.total))};}
 function pagado(o){return deCent((o.pagos||[]).reduce((s,p)=>s+aCent(p.importe),0));}
+// RENTABILIDAD-INICIO (lógica pura, probable sin navegador)
+// Beneficio estimado sin IVA: cobrado sin IVA - coste piezas - horas x coste/hora.
+// Si falta un coste, no se inventa: beneficio=null y se dice qué falta.
+function rentabilidadCoche(o){
+ const totalCent=aCent(o.total),baseCent=aCent(o.base),pagadoCent=aCent(pagado(o));
+ const cobradoBaseCent=totalCent>0?Math.round(pagadoCent*baseCent/totalCent):0;
+ const pendienteCent=Math.max(0,totalCent-pagadoCent);
+ const piezas=(o.piezas||[]).filter(x=>x.condicion!=="rota");
+ const piezasSinCoste=piezas.filter(x=>!(Number(x.coste)>0)).length;
+ const costePiezasCent=piezas.reduce((sum,x)=>sum+aCent(x.coste),0);
+ const horas=Number(o.datos?.horas),costeHoraCent=aCent(o.datos?.coste_hora);
+ const horasOk=Number.isFinite(horas)&&horas>0&&costeHoraCent>0;
+ const costeHorasCent=horasOk?Math.round(horas*costeHoraCent):0;
+ const faltan=[];
+ if(piezasSinCoste)faltan.push(piezasSinCoste+" pieza(s) sin coste");
+ if(!horasOk)faltan.push("horas/coste por hora");
+ const calculable=!faltan.length;
+ const beneficioCent=calculable?cobradoBaseCent-costePiezasCent-costeHorasCent:null;
+ const beneficioTotalCent=calculable?baseCent-costePiezasCent-costeHorasCent:null;
+ return{cobradoCent:pagadoCent,cobradoBaseCent,pendienteCent,baseCent,totalCent,costePiezasCent,piezasSinCoste,horas:horasOk?horas:null,costeHoraCent:horasOk?costeHoraCent:null,costeHorasCent,faltan,calculable,beneficioCent,beneficioTotalCent,pierde:calculable&&beneficioCent<0,pierdeAlCobrarTodo:calculable&&beneficioTotalCent<0};
+}
+function resumenRentabilidad(lista){
+ const filas=(lista||[]).map(o=>({o,r:rentabilidadCoche(o)}));
+ const calc=filas.filter(x=>x.r.calculable),incompletos=filas.filter(x=>!x.r.calculable);
+ const suma=(arr,k)=>arr.reduce((s,x)=>s+x.r[k],0);
+ return{filas,calculables:calc,incompletos,perdidas:calc.filter(x=>x.r.pierde).sort((a,b)=>a.r.beneficioCent-b.r.beneficioCent),
+  cobradoCent:suma(filas,"cobradoCent"),pendienteCent:suma(filas,"pendienteCent"),
+  beneficioCent:suma(calc,"beneficioCent"),beneficioTotalCent:suma(calc,"beneficioTotalCent"),
+  costePiezasCent:suma(calc,"costePiezasCent"),costeHorasCent:suma(calc,"costeHorasCent")};
+}
+// RENTABILIDAD-FIN
+
 // PIEZAS-INICIO (lógica pura, probable sin navegador)
 // Una pieza nueva bloquea solo mientras no ha llegado. La pieza rota que se
 // quita se identifica y se guarda, pero nunca bloquea la reparación.
@@ -910,18 +945,20 @@ function pintar(){
  pintarUsuario();
  const nav=document.getElementById("nav");nav.style.display="flex";
  if(esMecanico()){detalleId=null;if(!["mecanico","fichaje"].includes(vista))vista="mecanico";}
- if(esRecepcion()&&["ajustes","equipo"].includes(vista))vista="hoy";
+ if(esRecepcion()&&["ajustes","equipo","rentabilidad"].includes(vista))vista="hoy";
+ if(vista==="rentabilidad"&&(!esJefe()||!config.modulos?.rentabilidad))vista="hoy";
  const tabs=esMecanico()?[["mecanico","Mis tareas"]]
   :[["hoy","Hoy"],["mecanico","Mecánico"],["piezas","Piezas"],["ordenes","Coches"],["nueva","Recepción"],["avisos","Avisos"]];
  if(!esMecanico()&&config.modulos?.agenda)tabs.push(["agenda","Agenda"]);
  if(config.modulos?.fichaje)tabs.push(["fichaje","Fichaje"]);
+ if(esJefe()&&config.modulos?.rentabilidad)tabs.push(["rentabilidad","Dinero"]);
  if(esJefe())tabs.push(["equipo","Equipo"],["ajustes","Ajustes"]);
  nav.style.display=vista==="mecanico"&&!detalleId?"none":"flex";
  nav.innerHTML=tabs.map(([k,t])=>`<button class="${vista===k?"act":""}" data-v="${k}">${t}</button>`).join("");
  nav.querySelectorAll("button").forEach(b=>b.onclick=async()=>{vista=b.dataset.v;detalleId=null;try{await cargar();}catch(e){}pintar();});
  if(detalleId)return pintarDetalle();
  if(vista==="agenda"&&!config.modulos?.agenda)vista="hoy";if(vista==="fichaje"&&!config.modulos?.fichaje)vista="hoy";
- ({hoy:pintarHoy,mecanico:pintarMecanico,piezas:pintarPiezas,avisos:pintarAvisos,ordenes:pintarOrdenes,nueva:pintarNueva,agenda:pintarAgenda,fichaje:pintarFichaje,equipo:pintarEquipo,ajustes:pintarAjustes}[vista]||pintarHoy)();
+ ({hoy:pintarHoy,mecanico:pintarMecanico,piezas:pintarPiezas,avisos:pintarAvisos,ordenes:pintarOrdenes,nueva:pintarNueva,agenda:pintarAgenda,fichaje:pintarFichaje,equipo:pintarEquipo,ajustes:pintarAjustes,rentabilidad:pintarRentabilidad}[vista]||pintarHoy)();
 }
 function lineaTarea(t){
  return`<div class="sub">${t.estado==="hecha"?"✅":t.puede?"🟢":"🔴"} <b>${esc(t.concepto)}</b> · ${eur(t.precio)} sin IVA${t.asignado_nombre?" · 🔧 "+esc(t.asignado_nombre):" · sin asignar"} · ${t.estado==="hecha"?"Hecha":t.puede?(t.estado==="en_curso"?"En curso":"Puede avanzar"):esc(t.motivo)}</div>`;
@@ -1007,6 +1044,31 @@ function pintarPiezas(){
  input.oninput=e=>{busquedaPiezas=e.target.value;const pos=input.selectionStart;pintarPiezas();
   const nuevo=document.getElementById("buscarpieza");nuevo.focus();nuevo.setSelectionRange(pos,pos);};
 }
+// Info del coche para el mecánico: solo lo guardado (Autoref en
+// datos.vehiculo + VIN/km/combustible). Sin precios ni teléfono, y sin
+// inventar nada si recepción no buscó los datos.
+function infoCocheMecanico(o){
+ const d=o.datos||{},v=(d.vehiculo&&typeof d.vehiculo==="object")?d.vehiculo:{};
+ const limpio=x=>String(x??"").trim();
+ const marca=limpio(v.marca),modelo=limpio(v.modelo);
+ let nombre=modelo;
+ if(marca&&!(modelo.toLowerCase().startsWith(marca.toLowerCase())))nombre=[marca,modelo].filter(Boolean).join(" ");
+ const ano=limpio(v.ano||v.año||v.year);
+ const titulo=[nombre,ano].filter(Boolean).join(" · ");
+ const motor=limpio(v.motor);
+ const tipoCombustible=limpio(v.combustible);
+ const nivel=limpio(d.combustible);
+ const kmDigitos=limpio(d.km).replace(/\D/g,"");
+ const km=kmDigitos?Number(kmDigitos).toLocaleString("es-ES")+" km":"";
+ const lineas=[];
+ if(motor)lineas.push("⚙️ Motor: "+motor);
+ else if(tipoCombustible)lineas.push("⛽ "+tipoCombustible);
+ if(limpio(d.vin))lineas.push("VIN: "+limpio(d.vin));
+ const uso=[km,nivel?"depósito: "+nivel.toLowerCase():""].filter(Boolean).join(" · ");
+ if(uso)lineas.push(uso);
+ if(!titulo&&!lineas.length)return "";
+ return `${titulo?`<div class="mec-coche">🚗 ${esc(titulo)}</div>`:""}${lineas.length?`<div class="mec-coche-detalle">${lineas.map(esc).join("<br>")}</div>`:""}`;
+}
 function pintarMecanico(){
  const activos=ordenes.filter(o=>!["cobrado","entregado","listo","facturado"].includes(o.estado));
  const tarjetas=activos.flatMap(o=>tareas(o).filter(t=>t.estado!=="hecha"&&tareaMia(o,t)).map(t=>({o,t})))
@@ -1016,6 +1078,7 @@ function pintarMecanico(){
  ${esMecanico()?'<div class="acciones"><button class="small" onclick="abrirCambioUsuario()">Cambiar usuario</button><button class="small" onclick="cerrarSesion()">Salir</button></div>':'<button class="small" onclick="vista=\'hoy\';pintar()">← Salir a Hoy</button>'}</section>
  ${tarjetas.map(({o,t})=>`<section class="card ${t.puede?"":"mec-bloqueada"}">
   <div class="mec-matricula">${esc(o.matricula)}</div>
+  ${infoCocheMecanico(o)}
   <div class="sub">${esc(o.cliente||"")}${o.datos?.elevador?" · "+esc(o.datos.elevador):""}${t.asignado_nombre?" · 🔧 "+esc(t.asignado_nombre):o.datos?.mecanico?" · 🔧 "+esc(o.datos.mecanico):" · sin asignar"}</div>
   <div class="mec-tarea">${esc(t.concepto)}</div>
   ${t.estado==="en_curso"?'<span class="badge ok">▶ En curso</span>':t.estado==="pausada"?'<span class="badge">⏸ En pausa</span>':t.puede?'<span class="badge ok">🟢 Puede avanzar</span>':`<div class="mec-motivo">🔴 ${esc(t.motivo)}</div>`}
@@ -1553,7 +1616,7 @@ function pintarDetalle(){
  <div class="row"><div><label>Horas de mecánico</label><input id="horas" inputmode="decimal" value="${o.datos?.horas||""}" placeholder="2"></div>
  <div><label>Coste por hora €</label><input id="costehora" inputmode="decimal" value="${o.datos?.coste_hora||""}" placeholder="25"></div></div>
  <div class="acciones"><button class="small" id="guardarhoras">Guardar horas</button></div>
- <p class="sub" id="horasvivas">Horas fichadas hoy: cargando…</p><p class="sub">Base ${eur(o.base)} − piezas ${eur(costePiezas)} − horas ${eur(r2((o.datos?.horas||0)*(o.datos?.coste_hora||0)))} = <b>margen ${eur(r2(margen-(o.datos?.horas||0)*(o.datos?.coste_hora||0)))}</b> antes de gastos del taller.</p>`:""}
+ <p class="sub" id="horasvivas">Horas fichadas hoy: cargando…</p>${(()=>{const r=rentabilidadCoche(o);return `<div class="totales"><div><span>Cobrado con IVA</span><span>${eur(deCent(r.cobradoCent))}</span></div><div><span>Cobrado sin IVA</span><span>${eur(deCent(r.cobradoBaseCent))}</span></div><div><span>Piezas</span><span>− ${eur(deCent(r.costePiezasCent))}${r.piezasSinCoste?" + "+r.piezasSinCoste+" sin coste":""}</span></div><div><span>Horas mecánico</span><span>${r.horas?"− "+eur(deCent(r.costeHorasCent)):"sin datos"}</span></div><div class="total"><span>Beneficio estimado</span><span>${r.calculable?eur(deCent(r.beneficioCent)):"No calculable"}</span></div></div><p class="sub">${r.calculable?`Si cobra todo: <b>${eur(deCent(r.beneficioTotalCent))}</b>. Antes de gastos generales del taller.`:`Falta ${esc(r.faltan.join(" y "))}; no se inventa ningún coste.`}</p>`;})()}`:""}
 
  <h3>Recordatorios ITV y aceite</h3>
  <p class="sub">Para que el cliente vuelva: próxima ITV y próximo aceite por fecha o km. Salen en 🔔 Avisos con WhatsApp listo.</p>
@@ -1728,6 +1791,33 @@ function pintarDetalle(){
  if(gh)gh.onclick=async()=>{o.datos={...o.datos,horas:parseFloat(document.getElementById("horas").value.replace(",","."))||0,
   coste_hora:parseFloat(document.getElementById("costehora").value.replace(",","."))||0};
   hist("Horas guardadas");await guardarY("Rentabilidad actualizada.");};
+}
+
+function pintarRentabilidad(){
+ if(!esJefe()||!config.modulos?.rentabilidad){vista="hoy";return pintarHoy();}
+ const res=resumenRentabilidad(ordenes);
+ const fila=({o,r})=>`<div class="orden"><b>${esc(o.matricula)}</b> · ${esc(o.cliente||"Sin nombre")} <span class="badge ${!r.calculable?"":r.pierde?"bad":"ok"}">${!r.calculable?"Faltan costes":r.pierde?"Pierde dinero":"Beneficio"}</span>
+ <div class="sub">Cobrado ${eur(deCent(r.cobradoCent))} con IVA (${eur(deCent(r.cobradoBaseCent))} sin IVA) · Pendiente ${eur(deCent(r.pendienteCent))}<br>
+ Piezas ${r.piezasSinCoste?eur(deCent(r.costePiezasCent))+" + "+r.piezasSinCoste+" sin coste":eur(deCent(r.costePiezasCent))} · Mecánico ${r.horas?r.horas.toLocaleString("es-ES")+" h × "+eur(deCent(r.costeHoraCent))+" = "+eur(deCent(r.costeHorasCent)):"sin horas/coste"}<br>
+ ${r.calculable?`Beneficio estimado ahora: <b class="${r.pierde?"rent-neg":"rent-pos"}">${eur(deCent(r.beneficioCent))}</b> · si cobra todo: <b class="${r.pierdeAlCobrarTodo?"rent-neg":"rent-pos"}">${eur(deCent(r.beneficioTotalCent))}</b>`:`<b class="rent-falta">No calculable:</b> falta ${esc(r.faltan.join(" y "))}. No se inventa ningún coste.`}</div>
+ <div class="acciones"><button class="small" onclick="abrir('${o.id}')">Abrir coche</button></div></div>`;
+ const ordenadas=[...res.filas].sort((a,b)=>{
+  if(a.r.calculable&&b.r.calculable)return a.r.beneficioCent-b.r.beneficioCent;
+  if(a.r.calculable!==b.r.calculable)return a.r.calculable?-1:1;
+  return String(a.o.matricula).localeCompare(String(b.o.matricula));});
+ document.getElementById("app").innerHTML=`<section class="card"><div class="eyebrow">Solo jefe</div><h2>💶 Rentabilidad por coche</h2>
+ <p class="sub">Beneficio estimado sin IVA: cobrado sin IVA − piezas − horas de mecánico. Antes de alquiler, luz y demás gastos del taller. Si falta un coste, Asentra no inventa el beneficio.</p>
+ <div class="rent-grid">
+  <div class="rent-kpi"><span>Cobrado</span><b>${eur(deCent(res.cobradoCent))}</b><small>con IVA</small></div>
+  <div class="rent-kpi"><span>Por cobrar</span><b>${eur(deCent(res.pendienteCent))}</b><small>con IVA</small></div>
+  <div class="rent-kpi"><span>Beneficio calculable</span><b class="${res.beneficioCent<0?"rent-neg":"rent-pos"}">${eur(deCent(res.beneficioCent))}</b><small>${res.calculables.length} coche(s) con costes completos</small></div>
+  <div class="rent-kpi"><span>Si cobra todo</span><b class="${res.beneficioTotalCent<0?"rent-neg":"rent-pos"}">${eur(deCent(res.beneficioTotalCent))}</b><small>solo coches calculables</small></div>
+  <div class="rent-kpi"><span>Pierden dinero</span><b class="${res.perdidas.length?"rent-neg":"rent-pos"}">${res.perdidas.length}</b><small>con costes completos</small></div>
+  <div class="rent-kpi"><span>Sin calcular</span><b class="${res.incompletos.length?"rent-falta":"rent-pos"}">${res.incompletos.length}</b><small>faltan costes u horas</small></div>
+ </div>
+ ${res.perdidas.length?`<h3>🔴 Coches que pierden dinero</h3>${res.perdidas.map(fila).join("")}`:`<p class="sub">✅ Ningún coche calculable pierde dinero ahora.</p>`}
+ <h3>Todos los coches</h3>${ordenadas.map(fila).join("")||'<p class="sub">Aún no hay coches.</p>'}
+ </section>`;
 }
 function pintarAgenda(){
  const citas=ordenes.filter(o=>o.datos?.cita).sort((a,b)=>new Date(a.datos.cita)-new Date(b.datos.cita));

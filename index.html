@@ -648,7 +648,10 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{await navigator.serviceWorker.register("sw.js");}catch(e){}}
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=15",{updateViaCache:"none"});await reg.update();
+  if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
+  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v15"))return;recargando=true;sessionStorage.setItem("asentra_sw_v15","1");location.reload();});
+ }catch(e){}}
  window.addEventListener("online",()=>{modoOffline=false;pintarConexion();sincronizarPendientes();});
  window.addEventListener("offline",()=>{modoOffline=true;pintarConexion();});
  try{config=await rpc("taller_estado");document.getElementById("subtitulo").textContent=config.nombre+" · fácil y rápido";guardarCache();

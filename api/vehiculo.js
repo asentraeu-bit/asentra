@@ -3,7 +3,7 @@
 // matrícula -> VIN; la matrícula se resuelve desde caché/Asentra.
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_ANON = process.env.SUPABASE_ANON_KEY;
-const AUTOREF_KEY = process.env.AUTOREF_API_KEY;
+const AUTOREF_KEY = String(process.env.AUTOREF_API_KEY || "").trim();
 
 async function rpc(nombre, args) {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${nombre}`, {
@@ -50,12 +50,14 @@ export default async function handler(req, res) {
     const timer = setTimeout(() => ctrl.abort(), 12000);
     let r;
     try {
-      r = await fetch(`https://api.autoref.eu/vehicles/${encodeURIComponent(v)}?lang=es`, {
-        headers: { "X-API-Key": AUTOREF_KEY }, signal: ctrl.signal,
+      // OpenAPI oficial: producción va por api-gateway; api.autoref.eu
+      // es el backend/docs y responde 403 "must go through API Gateway".
+      r = await fetch(`https://api-gateway.autoref.eu/vehicles/${encodeURIComponent(v)}?lang=es&group=car`, {
+        headers: { "x-api-key": AUTOREF_KEY, Accept: "application/json" }, signal: ctrl.signal,
       });
     } finally { clearTimeout(timer); }
     const data = await r.json().catch(() => null);
-    if (!r.ok) return res.status(502).json({ error: data?.message || `Autoref respondió ${r.status}. Escribe los datos a mano.` });
+    if (!r.ok) return res.status(502).json({ error: data?.detail || data?.message || `Autoref respondió ${r.status}. Escribe los datos a mano.` });
     const item = Array.isArray(data) ? data[0] : (data?.data?.[0] || data?.VIN_INFO || data);
     if (!item) return res.status(200).json({ encontrado: false, mensaje: "Autoref no encontró ese VIN. Revisa el bastidor o escribe a mano." });
     const datos = {

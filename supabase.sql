@@ -1009,3 +1009,248 @@ begin
 end $$;
 grant execute on function public.cliente_ver(text),public.cliente_recordatorios(text,boolean)
  to anon,authenticated;
+
+-- ===== Seguros Plus (2026-12-21): semáforo y caja =====
+-- datos.seguro {activo,aseguradora,parte,estado,importe_seguro,franquicia,
+-- fotos,firma}. Rojo: el mecánico no puede empezar/terminar sin autorización.
+-- El reparto vive en datos.cobro y ya se validaba que cuadrara al céntimo.
+
+create or replace function public.panel_mecanico_tarea(
+ p_sesion text,p_orden_id uuid,p_indice int,p_accion text,p_pieza jsonb default null)
+returns jsonb
+language plpgsql security definer set search_path=public,extensions as $$
+declare u record; o public.ordenes; l jsonb; v_aprobada boolean; v_bloqueo text;
+        v_lineas jsonb; v_piezas jsonb; v_estado text; v_concepto text;
+begin
+ select * into u from sesion_usuario(p_sesion);
+ if not found then raise exception 'Sesión caducada'; end if;
+ if u.rol<>'mecanico' then raise exception 'Esta acción es de la pantalla mecánico'; end if;
+ select * into o from ordenes where id=p_orden_id for update;
+ if not found then raise exception 'Coche no encontrado'; end if;
+ if p_indice is null or p_indice<0 or p_indice>=jsonb_array_length(coalesce(o.lineas,'[]'::jsonb)) then
+   raise exception 'Tarea no encontrada';
+ end if;
+ l=o.lineas->p_indice; v_concepto=coalesce(l->>'concepto','tarea');
+ if coalesce(nullif(l->>'asignado_id',''),o.datos->>'mecanico_id')<>u.empleado_id::text then
+   raise exception 'Esa tarea no es tuya';
+ end if;
+ v_aprobada=coalesce((l->>'aprobada')::boolean,false) or o.aprobado_cliente or o.autorizacion;
+ select string_agg(p->>'nombre',', ') into v_bloqueo
+  from jsonb_array_elements(coalesce(o.piezas,'[]'::jsonb)) p
+  where coalesce(p->>'condicion','nueva')<>'rota'
+    and coalesce(p->>'estado','pendiente') in ('pendiente','pedida','en_camino')
+    and (p->>'tarea' is null or p->>'tarea'='' or (p->>'tarea')::int=p_indice);
+ if p_accion in ('empezar','terminar') then
+   if coalesce((o.datos->'seguro'->>'activo')::boolean,false)
+      and coalesce(o.datos->'seguro'->>'estado','')<>'autorizado'
+     then raise exception 'Bloqueada: seguro sin autorizar, no reparar'; end if;
+   if not v_aprobada then raise exception 'Bloqueada: falta aprobación del cliente'; end if;
+   if v_bloqueo is not null then raise exception 'Bloqueada: esperando pieza: %',v_bloqueo; end if;
+ end if;
+ v_lineas=o.lineas; v_piezas=coalesce(o.piezas,'[]'::jsonb); v_estado=o.estado;
+ if p_accion='empezar' then
+   if coalesce(l->>'estado_tarea','pendiente')='hecha' then raise exception 'Esa tarea ya está hecha'; end if;
+   v_lineas=jsonb_set(v_lineas,array[p_indice::text,'estado_tarea'],'"en_curso"'::jsonb);
+   v_lineas=jsonb_set(v_lineas,array[p_indice::text,'iniciada_at'],to_jsonb(now()::text));
+   v_estado='en_reparacion';
+ elsif p_accion='pausar' then
+   if coalesce(l->>'estado_tarea','pendiente')<>'en_curso' then raise exception 'Esa tarea no está en curso'; end if;
+   v_lineas=jsonb_set(v_lineas,array[p_indice::text,'estado_tarea'],'"pausada"'::jsonb);
+   v_lineas=jsonb_set(v_lineas,array[p_indice::text,'pausada_at'],to_jsonb(now()::text));
+ elsif p_accion='terminar' then
+   v_lineas=jsonb_set(v_lineas,array[p_indice::text,'estado_tarea'],'"hecha"'::jsonb);
+   v_lineas=jsonb_set(v_lineas,array[p_indice::text,'terminada_at'],to_jsonb(now()::text));
+   if not exists(select 1 from jsonb_array_elements(v_lineas) x
+                  where coalesce(x->>'estado_tarea','pendiente')<>'hecha') then
+     v_estado='listo';
+   end if;
+ elsif p_accion='falta_pieza' then
+   if coalesce(trim(p_pieza->>'nombre'),'')='' then raise exception 'Pon qué pieza falta'; end if;
+   v_piezas=v_piezas||jsonb_build_array(jsonb_build_object(
+     'id',gen_random_uuid(),'nombre',trim(p_pieza->>'nombre'),
+     'referencia',upper(coalesce(p_pieza->>'referencia','')),
+     'zona',coalesce(p_pieza->>'zona','Otro'),'lado','','ubicacion','',
+     'foto','','condicion','nueva','coste',0,'proveedor','',
+     'fecha_pedida',null,'fecha_prometida',nullif(p_pieza->>'fecha_prometida',''),
+     'fecha_llegada',null,'estado','pendiente','tarea',p_indice,
+     'creada_at',now()));
+   if coalesce(l->>'estado_tarea','pendiente')='en_curso' then
+     v_lineas=jsonb_set(v_lineas,array[p_indice::text,'estado_tarea'],'"pausada"'::jsonb);
+   end if;
+   if v_estado not in ('listo','facturado','cobrado','entregado') then v_estado='esperando_pieza'; end if;
+ else
+   raise exception 'Acción no válida';
+ end if;
+ update ordenes set lineas=v_lineas,piezas=v_piezas,estado=v_estado,
+   historial=historial||jsonb_build_array(jsonb_build_object('cuando',now(),'quien',u.nombre,
+     'que',case p_accion when 'empezar' then 'Tarea en curso: '||v_concepto
+                          when 'pausar' then 'Tarea en pausa: '||v_concepto
+                          when 'terminar' then 'Tarea terminada: '||v_concepto
+                          else 'Falta pieza: '||trim(p_pieza->>'nombre') end,
+     'porque',case when p_accion='falta_pieza' then 'Para '||v_concepto else '' end)),
+   updated_at=now()
+ where id=o.id;
+ return jsonb_build_object('ok',true,'accion',p_accion,'tarea',v_concepto);
+end $$;
+
+create or replace function public.panel_listar(p_sesion text) returns setof jsonb
+language plpgsql security definer set search_path=public,extensions as $$
+declare u record;
+begin
+ select * into u from sesion_usuario(p_sesion);
+ if not found then raise exception 'Sesión caducada'; end if;
+ if u.rol<>'mecanico' then
+   return query select to_jsonb(o) from ordenes o order by o.created_at desc limit 100;
+   return;
+ end if;
+ -- Mecánico: solo coches con alguna tarea suya; sin token, teléfono, precios,
+ -- pagos, factura, firma ni cobro. Las líneas ajenas quedan como hueco para
+ -- no mover los índices de sus tareas.
+ return query
+ select jsonb_build_object(
+   'id',o.id,'token','','taller',o.taller,'matricula',o.matricula,
+   'cliente',o.cliente,'telefono','','averia',o.averia,'foto_url',null,
+   'lineas',coalesce((select jsonb_agg(
+      case when coalesce(nullif(l->>'asignado_id',''),o.datos->>'mecanico_id')=u.empleado_id::text
+        then jsonb_build_object('concepto',l->>'concepto','precio',0,
+          'aprobada',coalesce((l->>'aprobada')::boolean,false),
+          'estado_tarea',coalesce(l->>'estado_tarea','pendiente'),
+          'asignado_id',u.empleado_id,'asignado_nombre',u.nombre)
+        else jsonb_build_object('concepto','Otra tarea','precio',0,'aprobada',false,
+          'estado_tarea',coalesce(l->>'estado_tarea','pendiente'),
+          'asignado_id',l->>'asignado_id','asignado_nombre',l->>'asignado_nombre')
+      end order by ord)
+     from jsonb_array_elements(coalesce(o.lineas,'[]'::jsonb)) with ordinality as x(l,ord)),'[]'::jsonb),
+   'base',0,'iva',0,'total',0,'estado',o.estado,
+   'aprobado_cliente',o.aprobado_cliente,'aprobado_at',null,
+   'created_at',o.created_at,'updated_at',o.updated_at,
+   'datos',jsonb_build_object('vin',o.datos->>'vin',
+     'vehiculo',coalesce(o.datos->'vehiculo','null'::jsonb),
+     'km',o.datos->>'km',
+     'combustible',o.datos->>'combustible','cita',o.datos->>'cita',
+     'elevador',o.datos->>'elevador','mecanico',o.datos->>'mecanico',
+     'seguro',jsonb_build_object('activo',coalesce((o.datos->'seguro'->>'activo')::boolean,false),'estado',coalesce(o.datos->'seguro'->>'estado','')),
+     'mecanico_id',o.datos->>'mecanico_id','fotos',coalesce(o.datos->'fotos','[]'::jsonb)),
+   'historial','[]'::jsonb,
+   'piezas',coalesce((select jsonb_agg(p-'coste'-'proveedor'-'ofertas'-'oferta_elegida' order by ord)
+     from jsonb_array_elements(coalesce(o.piezas,'[]'::jsonb)) with ordinality as x(p,ord)
+     where p->>'tarea' is null or p->>'tarea'=''
+        or coalesce(nullif(o.lineas->(p->>'tarea')::int->>'asignado_id',''),
+                    o.datos->>'mecanico_id')=u.empleado_id::text),'[]'::jsonb),
+   'pagos','[]'::jsonb,'autorizacion',o.autorizacion,'factura_numero',null)
+ from ordenes o
+ where exists(select 1 from jsonb_array_elements(coalesce(o.lineas,'[]'::jsonb)) l
+   where coalesce(nullif(l->>'asignado_id',''),o.datos->>'mecanico_id')=u.empleado_id::text)
+ order by o.created_at desc limit 100;
+end $$;
+
+create or replace function public.cliente_ver(p_token text) returns jsonb
+language sql security definer set search_path=public,extensions as $$
+ select jsonb_build_object(
+  'matricula',o.matricula,'cliente',o.cliente,'averia',o.averia,'taller',o.taller,
+  'foto_url',o.foto_url,'lineas',o.lineas,'base',o.base,'iva',o.iva,'total',o.total,
+  'estado',o.estado,'aprobado_cliente',o.aprobado_cliente,'aprobado_at',o.aprobado_at,
+  'factura_numero',o.factura_numero,
+  'fotos',coalesce(o.datos->'fotos','[]'::jsonb),
+  'cobro',coalesce(o.datos->'cobro','{}'::jsonb),
+  'seguro',case when coalesce((o.datos->'seguro'->>'activo')::boolean,false)
+    then jsonb_build_object('activo',true,
+      'aseguradora',coalesce(o.datos->'seguro'->>'aseguradora',''),
+      'parte',coalesce(o.datos->'seguro'->>'parte',''),
+      'estado',coalesce(o.datos->'seguro'->>'estado','sin_enviar'))
+    else jsonb_build_object('activo',false) end,
+  'recordatorios_optin',coalesce((o.datos->'facturacion'->>'recordatorios_optin')::boolean,false),
+  'descuento_recordatorios',coalesce((c.modulos->'comercial'->>'descuento_recordatorios')::numeric,10))
+ from ordenes o cross join taller_config c
+ where o.token=p_token and c.id=1;
+$$;
+
+create or replace function public.panel_guardar_orden(p_sesion text,p_orden jsonb) returns public.ordenes
+language plpgsql security definer set search_path=public,extensions as $$
+declare v public.ordenes; v_id uuid; v_base numeric; u record; v_mec public.empleados; v_iva numeric; v_total numeric;
+ v_lineas jsonb; v_pagos jsonb; v_pagado numeric; v_cobro jsonb; v_estado text; v_linea jsonb; v_pago jsonb; v_parte numeric;
+begin
+ select * into u from sesion_usuario(p_sesion);
+ if not found then raise exception 'Sesión caducada'; end if;
+ if u.rol='mecanico' then raise exception 'El mecánico solo actúa desde su pantalla de tareas'; end if;
+ if coalesce(trim(p_orden->>'matricula'),'')='' then raise exception 'Pon la matrícula'; end if;
+ v_lineas=coalesce(p_orden->'lineas','[]'::jsonb);
+ if jsonb_typeof(v_lineas)<>'array' then raise exception 'Presupuesto no válido'; end if;
+ v_base=0;
+ for v_linea in select * from jsonb_array_elements(v_lineas) loop
+   if coalesce((v_linea->>'precio')::numeric,0)<0 then raise exception 'Una línea no puede ser negativa'; end if;
+   v_base=v_base+round(coalesce((v_linea->>'precio')::numeric,0),2);
+ end loop;
+ v_base=round(v_base,2); v_iva=round(v_base*0.21,2); v_total=round(v_base+v_iva,2);
+ v_pagos=coalesce(p_orden->'pagos','[]'::jsonb); v_pagado=0;
+ for v_pago in select * from jsonb_array_elements(v_pagos) loop
+   if coalesce((v_pago->>'importe')::numeric,0)<=0 then raise exception 'Un cobro debe ser mayor que 0'; end if;
+   v_pagado=v_pagado+round((v_pago->>'importe')::numeric,2);
+ end loop;
+ if round(v_pagado,2)>v_total then raise exception 'Lo cobrado pasa del total'; end if;
+ v_cobro=coalesce(p_orden->'datos'->'cobro',null);
+ if v_cobro is not null then
+   if coalesce((v_cobro->>'aseguradora')::numeric,0)<0 or coalesce((v_cobro->>'franquicia')::numeric,0)<0 or coalesce((v_cobro->>'cliente')::numeric,0)<0 then
+     raise exception 'El reparto no puede tener cantidades negativas'; end if;
+   if round(coalesce((v_cobro->>'aseguradora')::numeric,0)+coalesce((v_cobro->>'franquicia')::numeric,0)+coalesce((v_cobro->>'cliente')::numeric,0),2)<>v_total then
+     raise exception 'El reparto no cuadra con el total'; end if;
+   for v_pago in select * from jsonb_array_elements(v_pagos) loop
+     v_parte=coalesce((v_cobro->>(v_pago->>'de'))::numeric,0);
+     if (select coalesce(sum(round((x->>'importe')::numeric,2)),0) from jsonb_array_elements(v_pagos) x where x->>'de'=v_pago->>'de')>v_parte then
+       raise exception 'Ese cobro pasa de la parte de %',v_pago->>'de'; end if;
+   end loop;
+ end if;
+
+ if coalesce((p_orden->'datos'->'seguro'->>'activo')::boolean,false) then
+   if coalesce(p_orden->'datos'->'seguro'->>'estado','sin_enviar')
+        not in ('sin_enviar','enviado','autorizado','rechazado')
+     then raise exception 'Estado de seguro no válido'; end if;
+   if v_cobro is null then raise exception 'Seguro activo sin reparto de cobro'; end if;
+   if round(coalesce((p_orden->'datos'->'seguro'->>'importe_seguro')::numeric,0),2)
+        <>round(coalesce((v_cobro->>'aseguradora')::numeric,0),2)
+      or round(coalesce((p_orden->'datos'->'seguro'->>'franquicia')::numeric,0),2)
+        <>round(coalesce((v_cobro->>'franquicia')::numeric,0),2)
+     then raise exception 'El reparto del seguro no cuadra con el cobro'; end if;
+ end if;
+
+ -- Asignación por tarea: el id debe ser un mecánico activo y el nombre lo pone el servidor.
+ select coalesce(jsonb_agg(
+   case when coalesce(linea->>'asignado_id','')='' then linea-'asignado_id'-'asignado_nombre'
+        else linea||jsonb_build_object('asignado_nombre',
+          (select nombre from empleados where id=(linea->>'asignado_id')::uuid and activo and rol='mecanico'))
+   end order by ord),'[]'::jsonb)
+  into v_lineas
+  from jsonb_array_elements(v_lineas) with ordinality as x(linea,ord);
+ if exists(select 1 from jsonb_array_elements(v_lineas) linea
+           where coalesce(linea->>'asignado_id','')<>'' and coalesce(linea->>'asignado_nombre','')='') then
+   raise exception 'El mecánico asignado no existe o no está activo';
+ end if;
+ if coalesce(p_orden->'datos'->>'mecanico_id','')<>'' then
+   select * into v_mec from empleados
+    where id=(p_orden->'datos'->>'mecanico_id')::uuid and activo and rol='mecanico';
+   if not found then raise exception 'El mecánico asignado no existe o no está activo'; end if;
+   p_orden=jsonb_set(p_orden,'{datos,mecanico}',to_jsonb(v_mec.nombre));
+ end if;
+ v_estado=coalesce(p_orden->>'estado','recepcion');
+ if v_estado not in ('recepcion','presupuesto_listo','aprobado','en_reparacion','esperando_pieza','listo','facturado','cobrado','entregado') then
+   raise exception 'Estado no válido'; end if;
+ if v_estado='cobrado' and round(v_pagado,2)<>v_total then raise exception 'No se puede marcar cobrado sin cobrar todo'; end if;
+ v_id=nullif(p_orden->>'id','')::uuid;
+ if v_id is null then
+  if length(coalesce(p_orden->>'token',''))<32 then raise exception 'Link mágico no válido'; end if;
+  insert into ordenes(token,taller,matricula,cliente,telefono,averia,foto_url,lineas,base,iva,total,estado,datos,historial,piezas,pagos,autorizacion,factura_numero)
+  values(p_orden->>'token',coalesce(p_orden->>'taller','Taller Demo'),trim(p_orden->>'matricula'),p_orden->>'cliente',p_orden->>'telefono',p_orden->>'averia',nullif(p_orden->>'foto_url',''),
+   v_lineas,v_base,v_iva,v_total,v_estado,coalesce(p_orden->'datos','{}'),coalesce(p_orden->'historial','[]'),coalesce(p_orden->'piezas','[]'),v_pagos,
+   coalesce((p_orden->>'autorizacion')::boolean,false),nullif(p_orden->>'factura_numero',''))
+  returning * into v;
+ else
+  update ordenes set matricula=trim(p_orden->>'matricula'),cliente=p_orden->>'cliente',telefono=p_orden->>'telefono',averia=p_orden->>'averia',
+   foto_url=nullif(p_orden->>'foto_url',''),lineas=v_lineas,base=v_base,iva=v_iva,total=v_total,estado=v_estado,
+   datos=coalesce(p_orden->'datos',datos),historial=coalesce(p_orden->'historial',historial),piezas=coalesce(p_orden->'piezas',piezas),
+   pagos=v_pagos,autorizacion=coalesce((p_orden->>'autorizacion')::boolean,autorizacion),
+   factura_numero=coalesce(nullif(p_orden->>'factura_numero',''),factura_numero),updated_at=now()
+  where id=v_id returning * into v;
+  if v.id is null then raise exception 'Orden no encontrada'; end if;
+ end if;
+ return v;
+end $$;

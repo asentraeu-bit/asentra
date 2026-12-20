@@ -149,3 +149,10 @@ GitHub: push bloqueado (403) hasta que el dueño seleccione el repo `asentraeu-b
 - El resto de pasos vive en «Otras acciones» plegado; cada botón existe una sola vez y mantiene su función (WhatsApp al avisar, efectivo/tarjeta/Bizum al cobrar, factura+correo, cerrar con CSV fiscal).
 - Detalles plegables con resumen: Cliente y avisos, Estado manual, Tareas y presupuesto, Piezas, Dinero y factura, Recordatorios e historial. Nada se pierde; editar una pieza abre su plegable.
 - En la ficha la cabecera de la app se compacta (sin subtítulo ni chip de usuario) y la navegación sigue en una fila deslizable sin tapar el contenido. Caché `asentra-v19`.
+
+## Seguros Plus 2026-12-21
+- En la ficha, justo bajo el asistente por pasos, tarjeta compacta Seguros Plus (módulo `seguros`): aseguradora, nº de parte, estado (sin enviar/enviado/autorizado/rechazado), fotos del golpe, importe del seguro, franquicia y firma del cliente en pantalla.
+- Semáforo: rojo «NO REPARAR» hasta que la aseguradora autoriza; bloquea tareas en pantalla, bandeja Hoy y servidor (`panel_mecanico_tarea`). Verde al autorizar.
+- Reparto exacto en céntimos seguro + franquicia + cliente = total (968 = 726 + 242); servidor valida estado y que el reparto cuadre con `datos.cobro`.
+- Cobros separados: cobrar al seguro (solo autorizado) y cobrar al cliente (franquicia/parte), cada uno con su falta; botón factura reutiliza el flujo de factura/correo. Factura impresa y link cliente enseñan aseguradora/parte y quién paga qué, sin firma interna.
+- Sin tablas nuevas: `ordenes.datos.seguro`. Caché `asentra-v20`.

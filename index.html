@@ -172,6 +172,21 @@ body.en-ficha #subtitulo,body.en-ficha #usuariochip{display:none}
 .ficha-det[open]>summary:after{transform:rotate(90deg)}
 .ficha-det-cuerpo{padding:2px 16px 18px;border-top:1px solid var(--line)}
 .ficha-det-cuerpo>h3:first-child{margin-top:14px}
+.seguro-plus{padding:14px 16px;margin-bottom:12px}
+.seguro-cab{display:flex;align-items:center;gap:10px}.seguro-cab h3{margin:0;font-size:18px}
+.seguro-semaforo{margin:10px 0;padding:12px 14px;border-radius:15px;font-weight:850;font-size:16px;line-height:1.35}
+.seguro-semaforo.rojo{background:#fdecea;color:var(--red)}.seguro-semaforo.verde{background:#e6f4ea;color:var(--green)}.seguro-semaforo.gris{background:#f0f0f3;color:#48484a}
+.seguro-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.seguro-grid label{margin-top:9px}
+.seguro-grid input,.seguro-grid select{padding:12px 13px}
+.seguro-cifras{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.seguro-cifra{background:#f5f5f7;border-radius:14px;padding:10px}.seguro-cifra span{display:block;color:var(--muted);font-size:12px;font-weight:750}
+.seguro-cifra b{font-size:17px}.seguro-cifra small{display:block;color:var(--muted);font-size:12px;font-weight:700}
+.seguro-botones{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.seguro-botones button{min-height:52px;padding:10px 6px;font-size:15px;border-radius:16px}
+.seguro-botones .ancho{grid-column:1/-1;background:var(--blue);color:#fff}
+.seguro-botones .verde{background:var(--green);color:#fff}
+.seguro-fotos{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.seguro-fotos img{width:74px;height:74px;object-fit:cover;border-radius:12px}
+.seguro-plus canvas{height:110px}
 @media(max-width:430px){.ficha-matricula{font-size:24px}.ficha-total b{font-size:17px}.ficha-pasos .etiqueta{font-size:11.5px}.ficha-principal{font-size:18px}}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
@@ -864,6 +879,35 @@ function estadoLlamadaPlus(o,configuracion){
 }
 // FASES-FIN
 
+// SEGUROS-INICIO (lógica pura, probable sin navegador)
+// Semáforo y caja: rojo no reparar hasta que la aseguradora autoriza;
+// el reparto seguro + franquicia + cliente cuadra al céntimo con el total.
+const ESTADOS_SEGURO={sin_enviar:"Sin enviar al seguro",enviado:"Enviado · esperando autorización",autorizado:"Autorizado por el seguro",rechazado:"Rechazado por el seguro"};
+function seguroDe(o){return o?.datos?.seguro||null;}
+function seguroActivo(o){const g=seguroDe(o);return !!(g&&g.activo!==false&&(String(g.aseguradora||"").trim()||String(g.parte||"").trim()||aCent(g.importe_seguro)>0||aCent(g.franquicia)>0));}
+function seguroAutorizado(o){return seguroActivo(o)&&seguroDe(o).estado==="autorizado";}
+function seguroBloquea(o){return seguroActivo(o)&&!seguroAutorizado(o);}
+function repartoSeguro(total,importeSeguro,franquicia){
+ const totalCent=aCent(total),asegCent=aCent(importeSeguro),franCent=aCent(franquicia);
+ if(asegCent<0||franCent<0)return{ok:false,error:"El reparto no puede tener cantidades negativas"};
+ if(asegCent+franCent>totalCent)return{ok:false,error:"Seguro + franquicia pasa del total "+eur(deCent(totalCent))};
+ const cliCent=totalCent-asegCent-franCent;
+ return{ok:true,totalCent,aseguradoraCent:asegCent,franquiciaCent:franCent,clienteCent:cliCent,
+  aseguradora:deCent(asegCent),franquicia:deCent(franCent),cliente:deCent(cliCent)};
+}
+function pagadoDeCent(o,de){return(o.pagos||[]).filter(x=>x.de===de).reduce((sum,x)=>sum+aCent(x.importe),0);}
+function faltaDeCent(o,de){return Math.max(0,aCent(cobro(o)[de])-pagadoDeCent(o,de));}
+function resumenSeguro(o){
+ const g=seguroDe(o)||{},c=cobro(o);
+ return{activo:seguroActivo(o),autorizado:seguroAutorizado(o),bloquea:seguroBloquea(o),
+  estado:g.estado||"sin_enviar",aseguradora:g.aseguradora||"",parte:g.parte||"",
+  seguroCent:aCent(c.aseguradora),franquiciaCent:aCent(c.franquicia),clienteCent:aCent(c.cliente),
+  faltaSeguroCent:faltaDeCent(o,"aseguradora"),
+  faltaClienteCent:faltaDeCent(o,"franquicia")+faltaDeCent(o,"cliente"),
+  firma:!!g.firma,fotos:(g.fotos||[]).length};
+}
+// SEGUROS-FIN
+
 // PIEZAS-INICIO (lógica pura, probable sin navegador)
 // Una pieza nueva bloquea solo mientras no ha llegado. La pieza rota que se
 // quita se identifica y se guarda, pero nunca bloquea la reparación.
@@ -919,7 +963,7 @@ function piezasDeTarea(o,i){return(o.piezas||[]).filter(p=>piezaBloquea(p)&&(p.t
 function tareas(o){return(o.lineas||[]).map((l,i)=>{
  const aprobada=!!(l.aprobada||o.aprobado_cliente||o.autorizacion);
  const piezas=piezasDeTarea(o,i),estado=l.estado_tarea||"pendiente";
- const motivo=estado==="hecha"?"":!aprobada?"Falta aprobación del cliente":piezas.length?"Esperando pieza: "+piezas.map(p=>p.nombre+(p.fecha_prometida?" · prometida "+fechaCorta(p.fecha_prometida):"")+(p.ubicacion?" · en "+p.ubicacion:p.proveedor?" · "+p.proveedor:"")).join(", "):"";
+ const motivo=estado==="hecha"?"":seguroBloquea(o)?"Seguro sin autorizar: no reparar":!aprobada?"Falta aprobación del cliente":piezas.length?"Esperando pieza: "+piezas.map(p=>p.nombre+(p.fecha_prometida?" · prometida "+fechaCorta(p.fecha_prometida):"")+(p.ubicacion?" · en "+p.ubicacion:p.proveedor?" · "+p.proveedor:"")).join(", "):"";
  return{...l,i,aprobada,piezas,estado,motivo,puede:!motivo&&estado!=="hecha"};
 });}
 function resumenTareas(o){const ts=tareas(o);return{ts,
@@ -929,6 +973,7 @@ function resumenTareas(o){const ts=tareas(o);return{ts,
 // Bloqueo global (facturar/cobrar/cerrar): cualquier tarea bloqueada frena el cierre, no el resto de tareas.
 function bloqueo(o){
  const r=resumenTareas(o);
+ if(seguroBloquea(o))return"Seguro sin autorizar: no reparar";
  if(!r.ts.length&&!o.aprobado_cliente&&!o.autorizacion)return"Sin aprobación ni autorización";
  if(r.bloqueadas.length)return r.bloqueadas.map(t=>t.concepto+": "+t.motivo).join(" · ");
  if(o.estado==="esperando_pieza"&&piezaPendiente(o))return"Esperando pieza";
@@ -959,6 +1004,9 @@ function siguienteAccion(o){
  const r=resumenTareas(o),falta=deCent(Math.max(0,aCent(o.total)-aCent(pagado(o))));
  if(o.estado==="listo")return{responsable:"Cliente",que:"Recoger el coche",boton:"Abrir para entregar",accion:`abrir('${o.id}')`,prioridad:1};
  if(o.estado==="facturado"&&falta>0)return{responsable:"Recepción",que:"Cobrar "+eur(falta),boton:"Abrir para cobrar",accion:`abrir('${o.id}')`,prioridad:2};
+ if(seguroBloquea(o)){const g=seguroDe(o);
+  return{responsable:"Aseguradora",que:"🔴 No reparar: esperar autorización del seguro"+(g.parte?" · parte "+g.parte:"")+(g.aseguradora?" · "+g.aseguradora:""),
+   boton:"Abrir Seguros Plus",accion:`abrir('${o.id}')`,prioridad:2};}
  const sinAprobar=r.bloqueadas.filter(t=>!t.aprobada);
  if(sinAprobar.length){
   const wa=urlWA(o,mensajeAprobacion(o,sinAprobar)),link=linkCliente(o,sinAprobar.length===1?sinAprobar[0].i:null);
@@ -1708,6 +1756,7 @@ function pintarDetalle(){
  const waPago=urlWA(o,"Hola "+(o.cliente||"")+", te recuerdo que queda pendiente "+eur(faltaCobro)+" de tu coche "+o.matricula+(o.factura_numero?" (factura "+o.factura_numero+")":"")+". Gracias.");
  const costePiezas=r2((o.piezas||[]).reduce((sum,p)=>sum+Number(p.coste||0),0));
  const comercial=configComercial(config),facturacion=o.datos?.facturacion||{},llamada=o.datos?.llamada||{},estadoLlamada=estadoLlamadaPlus(o,config);
+ const seg=seguroDe(o)||{},rs=resumenSeguro(o);
  const pendientesPresencial=rt => rt.ts.filter(t=>!t.aprobada);
  const margen=r2(o.base-costePiezas);const rt=resumenTareas(o);
  const flujo={hecho:!!o.datos?.hecho_at||["listo","facturado","cobrado","entregado"].includes(o.estado),
@@ -1751,6 +1800,39 @@ function pintarDetalle(){
   </div>
  </details>
  </section>
+ ${config.modulos?.seguros?`<section class="card seguro-plus" id="seguros-plus">
+ <div class="seguro-cab"><h3>🛡️ Seguros Plus</h3><span class="badge ${rs.autorizado?"ok":rs.activo?"bad":"blue"}">${rs.activo?esc(ESTADOS_SEGURO[rs.estado]||rs.estado):"Plan Plus"}</span>
+ ${rs.activo?`<button type="button" class="small" id="seg-quitar" style="margin-left:auto">Quitar</button>`:""}</div>
+ ${rs.activo?(rs.autorizado
+   ?`<div class="seguro-semaforo verde">🟢 Autorizado: se puede reparar. Seguro ${eur(deCent(rs.seguroCent))} · cliente ${eur(deCent(rs.franquiciaCent+rs.clienteCent))}.</div>`
+   :`<div class="seguro-semaforo rojo">🔴 NO REPARAR hasta que el seguro autorice${rs.estado==="rechazado"?" (rechazado: habla con el cliente)":""}.</div>`)
+  :`<div class="seguro-semaforo gris">Golpe con seguro: parte, fotos y autorización. Rojo hasta autorizar; luego cobro separado a cada uno.</div>`}
+ <div class="seguro-grid">
+  <div><label>Aseguradora</label><input id="seg-aseguradora" value="${esc(seg.aseguradora||"")}" placeholder="Ej.: Mapfre"></div>
+  <div><label>Nº de parte</label><input id="seg-parte" value="${esc(seg.parte||"")}" placeholder="Ej.: 2026-12345"></div>
+  <div><label>Estado</label><select id="seg-estado">${Object.entries(ESTADOS_SEGURO).map(([k,v])=>`<option value="${k}" ${rs.estado===k?"selected":""}>${v}</option>`).join("")}</select></div>
+  <div><label>📷 Fotos del golpe</label><input id="seg-fotos" type="file" accept="image/*" capture="environment" multiple></div>
+  <div><label>Paga el seguro €</label><input id="seg-importe" inputmode="decimal" value="${rs.activo?deCent(rs.seguroCent):""}" placeholder="726"></div>
+  <div><label>Franquicia cliente €</label><input id="seg-franquicia" inputmode="decimal" value="${rs.activo?deCent(rs.franquiciaCent):""}" placeholder="242"></div>
+ </div>
+ ${(seg.fotos||[]).length?`<div class="seguro-fotos">${seg.fotos.map(f=>`<img src="${f}" alt="Foto del golpe">`).join("")}</div>`:""}
+ <div class="seguro-fotos" id="seg-fotos-nuevas"></div>
+ <div class="seguro-cifras">
+  <div class="seguro-cifra"><span>Total coche</span><b>${eur(o.total)}</b><small>con IVA</small></div>
+  <div class="seguro-cifra"><span>Seguro</span><b id="seg-cifra-seguro">${eur(deCent(rs.seguroCent))}</b><small>${rs.faltaSeguroCent>0?"falta "+eur(deCent(rs.faltaSeguroCent)):"cobrado"}</small></div>
+  <div class="seguro-cifra"><span>Cliente</span><b id="seg-cifra-cliente">${eur(deCent(rs.franquiciaCent+rs.clienteCent))}</b><small id="seg-cifra-cliente-sub">${rs.faltaClienteCent>0?"falta "+eur(deCent(rs.faltaClienteCent)):"cobrado"}</small></div>
+ </div>
+ <p class="sub" id="seg-check" style="margin:8px 0 0"></p>
+ ${seg.firma?`<p class="sub" style="margin:10px 0 0">✍️ Firma del cliente guardada${seg.firma_at?" · "+fecha(seg.firma_at):""}</p><img class="foto" style="aspect-ratio:auto;max-height:110px;object-fit:contain;background:#fff" src="${seg.firma}" alt="Firma del cliente">`
+  :`<label>✍️ Firma del cliente (acepta su parte)</label><canvas id="seg-firma" width="700" height="240"></canvas>`}
+ <div class="seguro-botones">
+  <button type="button" class="ancho" id="seg-guardar">💾 Guardar seguro y reparto</button>
+  <button type="button" class="verde" id="seg-autorizar">🟢 Seguro autoriza</button>
+  <button type="button" id="seg-factura">${o.factura_numero?"✉️ Factura "+esc(o.factura_numero):"✉️ Emitir factura"}</button>
+  <button type="button" id="seg-cobrar-seguro">💶 Cobrar al seguro${rs.faltaSeguroCent>0?" "+eur(deCent(rs.faltaSeguroCent)):""}</button>
+  <button type="button" id="seg-cobrar-cliente">💶 Cobrar al cliente${rs.faltaClienteCent>0?" "+eur(deCent(rs.faltaClienteCent)):""}</button>
+ </div>
+ </section>`:""}
  <details class="ficha-det"><summary>👤 Cliente y avisos<span>${esc(o.cliente||"Sin nombre")}</span></summary><div class="ficha-det-cuerpo">
  <p class="sub">${esc(o.cliente||"")} · ${esc(o.telefono||"")} · ${esc(o.averia||"")}<br>${o.datos?.vehiculo?.modelo?esc([o.datos.vehiculo.modelo,o.datos.vehiculo.motor,o.datos.vehiculo.ano,o.datos.vehiculo.variante,o.datos.vehiculo.version,o.datos.vehiculo.carroceria,o.datos.vehiculo.caja,o.datos.vehiculo.traccion].filter(Boolean).join(" · "))+"<br>":""}${o.datos?.vin?"VIN "+esc(o.datos.vin)+" · ":""}${o.datos?.km?esc(o.datos.km)+" km · ":""}${esc(o.datos?.combustible||"")} ${o.datos?.elevador?"· "+esc(o.datos.elevador):""} ${o.datos?.cita?"· Cita "+fecha(o.datos.cita):""}</p>
  ${(o.datos?.fotos||[]).length?`<div class="fotos">${o.datos.fotos.map(f=>`<img src="${f}">`).join("")}</div>`:""}
@@ -1979,6 +2061,85 @@ function pintarDetalle(){
   hist("Aprobación en persona con firma",conceptos.join(", "));
   await guardarY("Aprobado en persona: "+conceptos.join(", ")+". Firma guardada.");
  };
+
+ // Seguros Plus: semáforo, reparto exacto, firma, cobros separados, factura
+ if(config.modulos?.seguros){
+  let segFirma="",segFotosNuevas=[];
+  const segCanvas=document.getElementById("seg-firma");
+  if(segCanvas)firmaCanvas(segCanvas,v=>segFirma=v);
+  const segCheck=()=>{
+   const r=repartoSeguro(o.total,document.getElementById("seg-importe").value,document.getElementById("seg-franquicia").value);
+   const el=document.getElementById("seg-check");
+   if(!r.ok){el.textContent="⚠️ "+r.error;el.style.color="var(--red)";return r;}
+   el.textContent="✅ Cuadra: seguro "+eur(r.aseguradora)+" + franquicia "+eur(r.franquicia)+(r.clienteCent?" + cliente "+eur(r.cliente):"")+" = "+eur(o.total);
+   el.style.color="var(--green)";
+   document.getElementById("seg-cifra-seguro").textContent=eur(r.aseguradora);
+   document.getElementById("seg-cifra-cliente").textContent=eur(deCent(r.franquiciaCent+r.clienteCent));
+   return r;};
+  ["seg-importe","seg-franquicia"].forEach(id=>document.getElementById(id).oninput=segCheck);segCheck();
+  document.getElementById("seg-fotos").onchange=async e=>{
+   segFotosNuevas=[];
+   for(const f of[...e.target.files].slice(0,4)){try{segFotosNuevas.push(await comprimir(f));}catch(err){aviso("Una foto no se pudo leer.");}}
+   document.getElementById("seg-fotos-nuevas").innerHTML=segFotosNuevas.map(f=>`<img src="${f}" alt="Foto nueva del golpe">`).join("");};
+  const segGuardar=async(estadoForzado)=>{
+   const aseguradora=document.getElementById("seg-aseguradora").value.trim();
+   const parte=document.getElementById("seg-parte").value.trim();
+   if(!aseguradora&&!parte)return aviso("Pon la aseguradora o el nº de parte.");
+   const r=segCheck();if(!r.ok)return aviso(r.error);
+   const yaSeg=pagadoDeCent(o,"aseguradora"),yaFran=pagadoDeCent(o,"franquicia"),yaCli=pagadoDeCent(o,"cliente");
+   if(yaSeg>r.aseguradoraCent||yaFran>r.franquiciaCent||yaCli>r.clienteCent)
+    return aviso("Ya hay cobros mayores que ese reparto. No se puede bajar así.");
+   const estado=estadoForzado||document.getElementById("seg-estado").value;
+   const antes=seguroDe(o)||{};
+   const firma=segFirma||antes.firma||"";
+   o.datos={...o.datos,
+    cobro:{aseguradora:r.aseguradora,franquicia:r.franquicia,cliente:r.cliente},
+    seguro:{...antes,activo:true,aseguradora,parte,estado,
+     importe_seguro:r.aseguradora,franquicia:r.franquicia,
+     fotos:[...(antes.fotos||[]),...segFotosNuevas].slice(-6),
+     firma,firma_at:segFirma?new Date().toISOString():(antes.firma_at||null),
+     autorizado_at:estado==="autorizado"?(antes.autorizado_at||new Date().toISOString()):null,
+     actualizado_at:new Date().toISOString(),actualizado_por:nombreUsuario()}};
+   if(firma)o.autorizacion=true;
+   hist("Seguros Plus: "+(ESTADOS_SEGURO[estado]||estado),
+    [aseguradora,parte?"parte "+parte:"","seguro "+eur(r.aseguradora),"franquicia "+eur(r.franquicia),r.clienteCent?"cliente "+eur(r.cliente):"",firma?"con firma del cliente":""].filter(Boolean).join(" · "));
+   await guardarY(estado==="autorizado"
+    ?"🟢 Seguro autorizado: se puede reparar. Seguro "+eur(r.aseguradora)+" · cliente "+eur(deCent(r.franquiciaCent+r.clienteCent))+"."
+    :"🔴 Guardado. No reparar hasta que el seguro autorice.");
+  };
+  document.getElementById("seg-guardar").onclick=()=>segGuardar(null);
+  document.getElementById("seg-autorizar").onclick=()=>{document.getElementById("seg-estado").value="autorizado";segGuardar("autorizado");};
+  const segQuitar=document.getElementById("seg-quitar");
+  if(segQuitar)segQuitar.onclick=async()=>{
+   if(pagadoDeCent(o,"aseguradora")>0)return aviso("Ya cobraste al seguro: no se puede quitar.");
+   if(!confirm("¿Quitar Seguros Plus de este coche? El cliente pagará todo."))return;
+   o.datos={...o.datos,seguro:{...(seguroDe(o)||{}),activo:false},
+    cobro:{aseguradora:0,franquicia:0,cliente:deCent(aCent(o.total))}};
+   hist("Seguros Plus quitado","El cliente paga todo");
+   await guardarY("Seguro quitado. El cliente paga "+eur(o.total)+".");};
+  const segCobrar=async(quien)=>{
+   const r=resumenSeguro(o);
+   if(!r.activo)return aviso("Guarda primero el seguro y el reparto.");
+   if(quien==="aseguradora"&&!r.autorizado)return aviso("🔴 El seguro aún no ha autorizado: no se le cobra todavía.");
+   const faltaCent=quien==="aseguradora"?r.faltaSeguroCent:r.faltaClienteCent;
+   if(faltaCent<=0)return aviso(quien==="aseguradora"?"El seguro ya pagó su parte.":"El cliente ya pagó su parte.",true);
+   if(!confirm("Cobrar "+eur(deCent(faltaCent))+" "+(quien==="aseguradora"?"al seguro":"al cliente")+"?"))return;
+   const ahora=new Date().toISOString();
+   if(quien==="aseguradora")o.pagos=[...(o.pagos||[]),{de:"aseguradora",metodo:"transferencia",importe:deCent(faltaCent),cuando:ahora}];
+   else{
+    const faltaFran=faltaDeCent(o,"franquicia"),faltaCli=faltaDeCent(o,"cliente");
+    o.pagos=[...(o.pagos||[]),
+     ...(faltaFran>0?[{de:"franquicia",metodo:"tarjeta",importe:deCent(faltaFran),cuando:ahora}]:[]),
+     ...(faltaCli>0?[{de:"cliente",metodo:"tarjeta",importe:deCent(faltaCli),cuando:ahora}]:[])];
+   }
+   if(aCent(pagado(o))===aCent(o.total)&&o.estado!=="entregado")o.estado="cobrado";
+   hist("Cobro "+eur(deCent(faltaCent))+" "+(quien==="aseguradora"?"del seguro":"del cliente (franquicia/parte)"),"Seguros Plus");
+   await guardarY("💶 Cobrado "+eur(deCent(faltaCent))+" "+(quien==="aseguradora"?"al seguro.":"al cliente."));
+  };
+  document.getElementById("seg-cobrar-seguro").onclick=()=>segCobrar("aseguradora");
+  document.getElementById("seg-cobrar-cliente").onclick=()=>segCobrar("cliente");
+  document.getElementById("seg-factura").onclick=()=>document.getElementById("flujo-factura").click();
+ }
  const guardarConsentimientoLlamada=async()=>{
   const acepta=document.getElementById("consentimiento-llamada").checked;
   o.datos={...o.datos,llamada:{...(o.datos?.llamada||{}),consentimiento:acepta,
@@ -2156,6 +2317,7 @@ function pintarDetalle(){
   <table><tr><th>Concepto</th><th>Importe sin IVA</th></tr>${(o.lineas||[]).map(l=>`<tr><td>${esc(l.concepto)}</td><td>${eur(l.precio)}</td></tr>`).join("")}</table>
   <p style="text-align:right">Base: ${eur(o.base)}<br>IVA 21%: ${eur(o.iva)}</p><p class="total">Total: ${eur(o.total)}</p>
   ${c2.aseguradora?`<p style="text-align:right">Aseguradora: ${eur(c2.aseguradora)} · Franquicia: ${eur(c2.franquicia||0)} · Cliente: ${eur(c2.cliente||0)}</p>`:""}
+  ${seguroActivo(o)?`<p class="sub">Seguro: ${esc(seguroDe(o).aseguradora||"")} · Parte ${esc(seguroDe(o).parte||"")} · ${esc(ESTADOS_SEGURO[seguroDe(o).estado]||"")}</p>`:""}
   <p class="sub">Factura simple interna de Asentra. Sin Verifactu ni contabilidad.</p>
   <script>window.onload=()=>window.print()<\/script></body></html>`);
   w.document.close();
@@ -2302,7 +2464,7 @@ function pintarAjustes(){
  document.getElementById("app").innerHTML=`<section class="card"><h2>Ajustes de ${esc(config.nombre)}</h2>
  <label>Nombre del taller</label><input id="nombre" value="${esc(config.nombre)}">
  <h3>Módulos</h3>
- ${[["agenda","Agenda por elevador"],["fichaje","Fichaje"],["rentabilidad","Rentabilidad"],["seguros","Cobro partido aseguradora"]].map(([k,t])=>`<label class="check"><input type="checkbox" id="mod-${k}" ${m[k]?"checked":""}><span>${t}</span></label>`).join("")}
+ ${[["agenda","Agenda por elevador"],["fichaje","Fichaje"],["rentabilidad","Rentabilidad"],["seguros","Seguros Plus"]].map(([k,t])=>`<label class="check"><input type="checkbox" id="mod-${k}" ${m[k]?"checked":""}><span>${t}</span></label>`).join("")}
  <h3>Recordatorios y Plan Plus</h3>
  <div class="row"><div><label>Descuento por aceptar recordatorios ITV/aceite (%)</label>
  <input id="descuento-recordatorios" inputmode="decimal" value="${configComercial(config).descuento_recordatorios}"></div>
@@ -2353,6 +2515,7 @@ async function vistaCliente(tok){
   <div class="total"><span>Total</span><span>${eur(o.total)}</span></div>
   ${c.aseguradora?`<div><span>Paga la aseguradora</span><span>${eur(c.aseguradora)}</span></div>`:""}
   ${(c.aseguradora||c.franquicia)?`<div class="total"><span>Tu parte${c.franquicia?" (con franquicia "+eur(c.franquicia)+")":""}</span><span>${eur(tuParte)}</span></div>`:""}</div>
+  ${o.seguro?.activo?`<div class="seguro-semaforo ${o.seguro.estado==="autorizado"?"verde":"rojo"}">${o.seguro.estado==="autorizado"?"🟢 Tu seguro ya autorizó la reparación.":"🔴 Esperando autorización de tu seguro: aún no se repara."}<br><span style="font-weight:650">${esc(o.seguro.aseguradora||"")}${o.seguro.parte?" · Parte "+esc(o.seguro.parte):""} · El seguro paga ${eur(c.aseguradora||0)} y tú ${eur(tuParte)}.</span></div>`:""}
   <section class="correo-factura"><h3 style="margin-top:0">Recordatorios ITV y aceite</h3>
   <p class="sub">Si aceptas, el taller te avisará antes de la ITV y del cambio de aceite y tendrás un ${esc(o.descuento_recordatorios??10)}% de descuento en la próxima visita según sus condiciones. Puedes cambiarlo aquí cuando quieras.</p>
   <label class="check"><input type="checkbox" id="cliente-optin" ${o.recordatorios_optin?"checked":""}><span>Acepto recibir recordatorios ITV/aceite</span></label>

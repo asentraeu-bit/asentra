@@ -32,8 +32,13 @@ a.btn{display:inline-block;text-decoration:none;background:#25d366;color:#fff;bo
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.chip{padding:10px 14px;min-height:44px;font-size:14px;background:#e8f2fd;color:var(--blue)}
 .conexion{display:none;padding:12px 15px;border-radius:13px;margin-bottom:14px;background:#fff4e0;color:var(--orange);font-weight:700}.conexion.on{display:block}
 .tarea.destacada{background:#e8f2fd;border-radius:14px;padding:12px;margin:8px -6px}
-#scanner{margin-top:12px}#scanner video{width:100%;border-radius:16px;background:#000;aspect-ratio:4/3;object-fit:cover}
-.marcoescaneo{position:relative}.guiaescaneo{position:absolute;left:4%;right:4%;top:32%;height:36%;border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none}
+#scanner{margin-top:12px}#scanner video{width:100%;height:auto;max-height:62vh;object-fit:contain;display:block;border-radius:16px;background:#000}
+.marcoescaneo{position:relative;overflow:hidden;border-radius:16px;background:#000}
+.guiaescaneo{position:absolute;left:3%;right:3%;top:50%;transform:translateY(-50%);aspect-ratio:4.8;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 999px rgba(0,0,0,.55);pointer-events:none}
+.guiaescaneo.vin{aspect-ratio:8.5}
+.recorteescaneo{width:100%;border-radius:12px;border:1px solid var(--line);display:block;margin:8px 0}
+.alinearescaneo{position:relative;overflow:hidden;border-radius:16px;background:#000;aspect-ratio:4/3;touch-action:none}
+.alinearescaneo img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none}
 #estadoescaneo{font-weight:700;color:var(--blue)}#textoescaneo{white-space:pre-wrap;word-break:break-all}
 .lectura{font-size:30px;font-weight:800;letter-spacing:3px;text-align:center;padding:14px 6px;background:#f5f5f7;border-radius:14px;word-break:break-all}
 .lectura .duda{background:#fff4e0;color:var(--orange);border-radius:6px;padding:0 2px}
@@ -143,30 +148,39 @@ function digitoControlVIN(vin){
  for(let i=0;i<17;i++){const c=vin[i];suma+=(/\d/.test(c)?Number(c):(valores[c]||0))*pesos[i];}
  const resto=suma%11;return (resto===10?"X":String(resto))===vin[8];
 }
-// Candidatos EXACTOS de una lectura. Un token más largo no se recorta y uno
-// corto no se completa: si no encaja entero, no es candidato.
+// Candidatos de una lectura: se busca el patrón exacto dentro del texto del
+// recorte (la banda azul «E» o un borde pueden pegarse al token, p. ej.
+// «E4821KLM»), pero nunca se corrige un carácter por otro ni se completa lo
+// que falta. Un patrón que solo sale una vez queda en duda y lo confirma el
+// taller mirando la foto recortada; el consenso entre pasadas manda.
+const RE_MATRICULA_BUSCA=/\d{4}[BCDFGHJKLMNPRSTVWXYZ]{3}/g;
+const RE_VIN_BUSCA=/[A-HJ-NPR-Z0-9]{17}/g;
 function candidatosEscaneo(texto,modo){
  const limpio=String(texto||"").toUpperCase().replace(/[^A-Z0-9]/g," ").replace(/\s+/g," ").trim();
  const tokens=limpio?limpio.split(" "):[];
  const validos=new Set();let antigua=false;const casi=[];
- if(modo==="matricula"){
-  for(let i=0;i<tokens.length;i++){
-   if(RE_MATRICULA.test(tokens[i]))validos.add(tokens[i]);
-   // "1234 ABC" en dos trozos exactos también vale, sin pegar nada más.
-   if(i+1<tokens.length&&/^\d{4}$/.test(tokens[i])&&/^[BCDFGHJKLMNPRSTVWXYZ]{3}$/.test(tokens[i+1]))
-    validos.add(tokens[i]+tokens[i+1]);
+ const buscar=s=>{
+  const re=modo==="matricula"?RE_MATRICULA_BUSCA:RE_VIN_BUSCA;re.lastIndex=0;
+  for(const m of s.matchAll(re))
+   if(modo==="matricula"||(/[A-Z]/.test(m[0])&&/\d/.test(m[0])))validos.add(m[0]);
+ };
+ for(let i=0;i<tokens.length;i++){
+  const t=tokens[i];
+  // Token suelto (con 1-2 caracteres de borde pegados como mucho) y pareja de
+  // tokens vecinos («4821 KLM», «4821K LM»): nada de pegar texto del fondo.
+  if(modo==="matricula"?t.length<=9:t.length<=19)buscar(t);
+  if(i+1<tokens.length){
+   const j=t+tokens[i+1];
+   if(modo==="matricula"?j.length<=9:j.length<=19)buscar(j);
+  }
+  if(modo==="matricula"){
    // Placa antigua (provincial): no se lee a máquina, se escribe a mano.
-   if(/^[A-Z]{1,2}\d{4}[A-Z]{0,2}$/.test(tokens[i])&&!RE_MATRICULA.test(tokens[i]))antigua=true;
-   if(/^[A-Z]{1,2}$/.test(tokens[i])&&/^\d{4}$/.test(tokens[i+1]||""))antigua=true;
-   if(/^[A-Z0-9]{6,8}$/.test(tokens[i])&&/\d/.test(tokens[i])&&/[A-Z]/.test(tokens[i])&&!RE_MATRICULA.test(tokens[i]))casi.push(tokens[i]);
-  }
- }else{
-  for(const t of tokens){
-   if(RE_VIN.test(t)&&/[A-Z]/.test(t)&&/\d/.test(t))validos.add(t);
-   else if(t.length>=13&&/[A-Z]/.test(t)&&/\d/.test(t))casi.push(t); // 13-16 o 18+: duda, no se rellena
-  }
+   if(/^[A-Z]{1,2}\d{4}[A-Z]{0,2}$/.test(t)&&!RE_MATRICULA.test(t))antigua=true;
+   if(/^[A-Z]{1,2}$/.test(t)&&/^\d{4}$/.test(tokens[i+1]||""))antigua=true;
+   if(/^[A-Z0-9]{6,8}$/.test(t)&&/\d/.test(t)&&/[A-Z]/.test(t)&&!RE_MATRICULA.test(t))casi.push(t);
+  }else if(t.length>=13&&t.length<=20&&/[A-Z]/.test(t)&&/\d/.test(t)&&!RE_VIN.test(t))casi.push(t);
  }
- return{validos:[...validos],antigua,casi,texto:limpio};
+ return{validos:[...validos],antigua,casi:casi.slice(0,2),texto:limpio};
 }
 // Consenso de varias pasadas: gana el candidato exacto más repetido; si hay
 // empate o solo una pasada lo vio, queda marcado como duda para confirmar.
@@ -182,7 +196,7 @@ function consensoEscaneo(lecturas,modo){
  const total=lecturas.length;
  const mejor=orden[0]?{valor:orden[0][0],votos:orden[0][1]}:null;
  const rival=orden[1]?{valor:orden[1][0],votos:orden[1][1]}:null;
- const seguro=!!mejor&&mejor.votos>=2&&(!rival||mejor.votos>rival.votos);
+ const seguro=!!mejor&&mejor.votos>=3&&(!rival||mejor.votos>rival.votos);
  return{mejor,rival,seguro,antigua,casi:[...casi],textos,total};
 }
 // Posiciones donde el rival discrepa: esas letras/números se resaltan.
@@ -219,29 +233,33 @@ function cargarOCR(alProgreso){
  return promesaOCR;
 }
 // Parámetros por modo, sin diccionarios: que no "arregle" la lectura como si
-// fuera una palabra. Lista blanca exacta de cada modo y una sola línea en el
-// recorte del marco.
-async function parametrosOCR(worker,modo,unaLinea){
+// fuera una palabra. Lista blanca exacta y una sola línea: el recorte ya es
+// solo la matrícula o la línea del VIN, no la foto entera (leer la foto
+// entera inventaba matrículas válidas desde carteles y teléfonos del fondo).
+async function parametrosOCR(worker,modo){
  await worker.setParameters({
   tessedit_char_whitelist:modo==="vin"?"ABCDEFGHJKLMNPRSTUVWXYZ0123456789":"0123456789"+LETRAS_MATRICULA,
-  tessedit_pageseg_mode:unaLinea?Tesseract.PSM.SINGLE_LINE:Tesseract.PSM.SINGLE_BLOCK,
+  tessedit_pageseg_mode:Tesseract.PSM.SINGLE_LINE,
   tessedit_enable_dict_correction:"0",preserve_interword_spaces:"1"
  });
 }
-function lienzoDeImagen(fuente,anchoMax=1920){
+function lienzoDeImagen(fuente,anchoMax=2560){
  const w0=fuente.videoWidth||fuente.naturalWidth||fuente.width,h0=fuente.videoHeight||fuente.naturalHeight||fuente.height;
  const escala=Math.min(1,anchoMax/Math.max(w0,1));
  const c=document.createElement("canvas");c.width=Math.max(1,Math.round(w0*escala));c.height=Math.max(1,Math.round(h0*escala));
  c.getContext("2d").drawImage(fuente,0,0,c.width,c.height);return c;
 }
-// Recorte del marco guía que se ve en pantalla (4%-96% x 32%-68%): se lee
-// solo lo que el taller metió en el marco, no toda la foto.
-function recorteMarco(c){
- const x=Math.round(c.width*0.04),y=Math.round(c.height*0.32);
- const w=Math.max(1,Math.round(c.width*0.92)),h=Math.max(1,Math.round(c.height*0.36));
- const r=document.createElement("canvas");r.width=w;r.height=h;
- r.getContext("2d").drawImage(c,x,y,w,h,0,0,w,h);return r;
+// Recorte por fracciones {x,y,w,h} del marco guía MEDIDO en pantalla sobre la
+// imagen real (antes se recortaba a ciegas el 32%-68% de la foto completa y
+// el marco que veía el taller no coincidía con lo que se leía).
+function recortarFraccion(c,r){
+ const x=Math.max(0,Math.round(c.width*r.x)),y=Math.max(0,Math.round(c.height*r.y));
+ const w=Math.max(1,Math.min(c.width-x,Math.round(c.width*r.w)));
+ const h=Math.max(1,Math.min(c.height-y,Math.round(c.height*r.h)));
+ const s=document.createElement("canvas");s.width=w;s.height=h;
+ s.getContext("2d").drawImage(c,x,y,w,h,0,0,w,h);return s;
 }
+function subRect(r,dx,dy,dw,dh){return{x:r.x+r.w*dx,y:r.y+r.h*dy,w:r.w*dw,h:r.h*dh};}
 function grises(c){
  const r=document.createElement("canvas");r.width=c.width;r.height=c.height;
  const ctx=r.getContext("2d");ctx.drawImage(c,0,0);
@@ -250,51 +268,98 @@ function grises(c){
  for(let i=0,j=0;i<d.length;i+=4,j++)g[j]=Math.round(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]);
  return{r,ctx,img,g};
 }
-// Preprocesado 1: blanco y negro duro (umbral según la foto).
-function binarizar(c){
- const{r,ctx,img,g}=grises(c);let suma=0;for(const v of g)suma+=v;
- const media=suma/g.length;let varianza=0;for(const v of g)varianza+=(v-media)*(v-media);
- const umbral=Math.max(60,Math.min(210,media-Math.sqrt(varianza/g.length)*0.35));
- const d=img.data;
- for(let i=0,j=0;i<d.length;i+=4,j++){const v=g[j]<umbral?0:255;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255;}
- ctx.putImageData(img,0,0);return r;
-}
-// Preprocesado 2: grises con contraste estirado y ampliación si es pequeña.
-function contraste(c){
- const{r,ctx,img,g}=grises(c);
- const orden=[...g].sort((a,b)=>a-b);
- const bajo=orden[Math.floor(orden.length*0.02)]||0,alto=orden[Math.floor(orden.length*0.98)]||255;
- const rango=Math.max(1,alto-bajo),d=img.data;
- for(let i=0,j=0;i<d.length;i+=4,j++){
-  const v=Math.max(0,Math.min(255,Math.round((g[j]-bajo)*255/rango)));
-  d[i]=d[i+1]=d[i+2]=v;d[i+3]=255;
+// Preprocesado: escalar a ancho fijo, margen blanco (zona tranquila que el
+// OCR necesita) y blanco/negro Otsu o contraste estirado por percentiles.
+function prepararOCR(c,anchoObjetivo,tipo){
+ const escala=anchoObjetivo/Math.max(1,c.width);
+ const s=document.createElement("canvas");
+ s.width=anchoObjetivo;s.height=Math.max(1,Math.round(c.height*escala));
+ const sctx=s.getContext("2d");sctx.imageSmoothingEnabled=true;
+ sctx.drawImage(c,0,0,s.width,s.height);
+ const{r,ctx,img,g}=grises(s),d=img.data;
+ const hist=new Array(256).fill(0);for(const v of g)hist[v]++;
+ let umbral=127;
+ if(tipo==="otsu"){
+  const total=g.length;let suma=0;for(let i=0;i<256;i++)suma+=i*hist[i];
+  let sumaB=0,pesoB=0,mejor=-1;
+  for(let i=0;i<256;i++){pesoB+=hist[i];if(!pesoB)continue;
+   const pesoF=total-pesoB;if(!pesoF)break;sumaB+=i*hist[i];
+   const entre=pesoB*pesoF*Math.pow(sumaB/pesoB-(suma-sumaB)/pesoF,2);
+   if(entre>mejor){mejor=entre;umbral=i;}}
+ }else{
+  const total=g.length;let acc=0,bajo=0,alto=255;
+  for(let i=0;i<256;i++){acc+=hist[i];if(acc>=total*0.02){bajo=i;break;}}
+  acc=0;for(let i=255;i>=0;i--){acc+=hist[i];if(acc>=total*0.02){alto=i;break;}}
+  const rango=Math.max(1,alto-bajo);
+  for(let i=0,j=0;i<d.length;i+=4,j++){
+   const v=Math.max(0,Math.min(255,Math.round((g[j]-bajo)*255/rango)));
+   d[i]=d[i+1]=d[i+2]=v;d[i+3]=255;}
+  ctx.putImageData(img,0,0);
  }
- ctx.putImageData(img,0,0);
- if(r.width>=900)return r;
- const grande=document.createElement("canvas");
- grande.width=r.width*2;grande.height=r.height*2;
- const gctx=grande.getContext("2d");gctx.imageSmoothingEnabled=true;
- gctx.drawImage(r,0,0,grande.width,grande.height);return grande;
+ if(tipo==="otsu"){
+  for(let i=0,j=0;i<d.length;i+=4,j++){const v=g[j]<=umbral?0:255;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255;}
+  ctx.putImageData(img,0,0);
+ }
+ const pad=28,out=document.createElement("canvas");
+ out.width=r.width+pad*2;out.height=r.height+pad*2;
+ const octx=out.getContext("2d");octx.fillStyle="#fff";octx.fillRect(0,0,out.width,out.height);
+ octx.drawImage(r,pad,pad);return out;
 }
-// Cuatro pasadas (marco/completa x blanco-negro/contraste) y consenso: no se
-// queda con la primera que salga, porque esa puede venir inventada.
-async function leerFotoOCR(lienzo,modo,alProgreso){
+function rotarOCR(c,grados){
+ const out=document.createElement("canvas");out.width=c.width;out.height=c.height;
+ const ctx=out.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,out.width,out.height);
+ ctx.translate(out.width/2,out.height/2);ctx.rotate(grados*Math.PI/180);
+ ctx.drawImage(c,-c.width/2,-c.height/2);return out;
+}
+// Pasadas SOLO sobre el recorte del marco (nunca la foto completa): sin banda
+// azul, banda central, Otsu/contraste y giro ±3° por si la foto va torcida.
+// Si las 3 primeras coinciden sin rival, se para: rápido y sin ruido.
+async function leerFotoOCR(lienzo,modo,alProgreso,rect){
  const worker=await cargarOCR(alProgreso);
- const marco=recorteMarco(lienzo);
- const pasadas=[
-  {img:binarizar(marco),unaLinea:true},
-  {img:contraste(marco),unaLinea:true},
-  {img:binarizar(lienzo),unaLinea:false},
-  {img:contraste(lienzo),unaLinea:false}
+ const r=rect||{x:0.03,y:0.38,w:0.94,h:0.24};
+ const esVin=modo==="vin",ancho=esVin?1800:1400;
+ const eu=esVin?0:0.085; // banda azul «E» fuera en las pasadas principales
+ const recorteGuia=recortarFraccion(lienzo,r);
+ const variantes=esVin?[
+  {rect:subRect(r,0,0.22,1,0.56),tipo:"con"},
+  {rect:subRect(r,0,0.30,1,0.40),tipo:"otsu"},
+  {rect:subRect(r,0,0.30,1,0.40),tipo:"con"},
+  {rect:subRect(r,0,0.22,1,0.56),tipo:"otsu"},
+  {rect:r,tipo:"con"},
+  {rect:subRect(r,0,0.22,1,0.56),tipo:"con",giro:3},
+  {rect:subRect(r,0,0.22,1,0.56),tipo:"con",giro:-3}
+ ]:[
+  {rect:subRect(r,eu,0,1-eu,1),tipo:"otsu"},
+  {rect:subRect(r,eu,0,1-eu,1),tipo:"con"},
+  {rect:r,tipo:"otsu"},
+  {rect:subRect(r,eu,0.12,1-eu,0.76),tipo:"con"},
+  {rect:subRect(r,eu,0.12,1-eu,0.76),tipo:"otsu"},
+  {rect:subRect(r,eu,0.12,1-eu,0.76),tipo:"con",giro:3},
+  {rect:subRect(r,eu,0.12,1-eu,0.76),tipo:"con",giro:-3}
  ];
+ await parametrosOCR(worker,modo);
  const lecturas=[];
- for(let i=0;i<pasadas.length;i++){
-  await parametrosOCR(worker,modo,pasadas[i].unaLinea);
-  const{data}=await worker.recognize(pasadas[i].img);
+ for(let i=0;i<variantes.length;i++){
+  const v=variantes[i];
+  let img=prepararOCR(recortarFraccion(lienzo,v.rect),ancho,v.tipo);
+  if(v.giro)img=rotarOCR(img,v.giro);
+  const{data}=await worker.recognize(img);
   lecturas.push(candidatosEscaneo(data&&data.text,modo));
-  if(alProgreso)alProgreso(Math.round(((i+1)/pasadas.length)*100));
+  if(alProgreso)alProgreso(Math.round(((i+1)/variantes.length)*100));
+  const parcial=consensoEscaneo(lecturas,modo);
+  if(lecturas.length>=3&&parcial.seguro&&!parcial.rival)break;
  }
- return consensoEscaneo(lecturas,modo);
+ const res=consensoEscaneo(lecturas,modo);
+ res.total=lecturas.length;
+ // Foto recortada para que el taller compare con sus ojos, no con texto suelto.
+ const mini=document.createElement("canvas");
+ const escMini=Math.min(1,900/recorteGuia.width);
+ mini.width=Math.max(1,Math.round(recorteGuia.width*escMini));
+ mini.height=Math.max(1,Math.round(recorteGuia.height*escMini));
+ mini.getContext("2d").drawImage(recorteGuia,0,0,mini.width,mini.height);
+ res.recorte=mini.toDataURL("image/jpeg",0.85);
+ res.anchoRecorte=recorteGuia.width;
+ return res;
 }
 const ESTADOS={recepcion:"Recepción",presupuesto_listo:"Presupuesto listo",aprobado:"Aprobado",en_reparacion:"En reparación",esperando_pieza:"Esperando pieza",listo:"Listo para entregar",facturado:"Facturado",cobrado:"Cobrado",entregado:"Entregado"};
 const paramsCliente=new URLSearchParams(location.search);const tokenCliente=paramsCliente.get("t");const tareaCliente=paramsCliente.get("tarea");
@@ -507,7 +572,7 @@ function pintarNueva(){
  <div class="acciones"><button class="small" id="escanearmatricula" type="button">📷 Foto matrícula</button><button class="small" id="escanearvin" type="button">📷 Foto VIN / bastidor</button></div>
  <input id="fotoescaneo" type="file" accept="image/*" capture="environment" style="display:none">
  <div id="scanner"></div>
- <p class="sub">Haz la foto de cerca y recta, con la matrícula o el VIN dentro del marco. La lectura se hace en tu móvil y no se inventa nada: te enseña lo leído y tú lo confirmas antes de ponerlo. El VIN solo sale de su foto o código de barras, nunca de la matrícula. Placa antigua: escríbela a mano.</p>
+ <p class="sub">Que la matrícula o el VIN ocupen todo el ancho del marco, recta y sin brillo: solo se lee lo de dentro del marco, en tu móvil, sin inventar. Te enseña la foto recortada y lo leído, y tú lo confirmas antes de ponerlo. El VIN solo sale de su foto o código de barras, nunca de la matrícula. Placa antigua: escríbela a mano.</p>
  <label>Plantilla rápida (precios editables)</label><div class="chips" id="plantillas">${PLANTILLAS.map((pl,i)=>`<button class="chip" type="button" data-plantilla="${i}">${esc(pl.nombre)}</button>`).join("")}</div>
  <div class="row"><div><label>Teléfono WhatsApp</label><input id="telefono" inputmode="tel" placeholder="600 000 000"></div><div><label>Km</label><input id="km" inputmode="numeric" placeholder="120000"></div></div>
  <label>Avería / trabajo</label><textarea id="averia" rows="2" placeholder="Frenos delanteros"></textarea>
@@ -553,8 +618,9 @@ function pintarNueva(){
    const motivo=res.antigua?"Parece una placa antigua: esa se escribe a mano, la cámara no la adivina."
     :(res.casi.length?"Salió «"+res.casi[0]+"» ("+res.casi[0].length+" caracteres) y no encaja exacto, así que no lo relleno ni lo completo."
     :"No salió una lectura exacta.");
-   sc.innerHTML='<p class="sub" id="estadoescaneo">'+esc(motivo)+'</p>'
-    +'<p class="sub" id="textoescaneo">'+esc(res.textos.length?("Texto leído: "+res.textos.join(" | ")):"")+'</p>'
+   sc.innerHTML='<p class="sub" id="estadoescaneo">'+esc(motivo)+' Acércate más, que '+(esVin?"el VIN":"la matrícula")+' ocupe todo el ancho del marco y recta, sin brillo.</p>'
+    +(res.recorte?'<img class="recorteescaneo" alt="Foto recortada del marco" src="'+res.recorte+'">':"")
+    +'<p class="sub">Eso es lo que ha leído la cámara: si no se ve claro ahí, no lo va a adivinar.</p>'
     +'<div class="acciones"><button class="small" id="repetirfoto" type="button">📸 Repetir foto</button>'
     +'<button class="small" id="escribirmano" type="button">✍️ Escribir a mano</button></div>';
    document.getElementById("repetirfoto").onclick=()=>abrirEscaneo(modoEscaneo);
@@ -569,7 +635,7 @@ function pintarNueva(){
   sc.innerHTML='<p class="sub" id="estadoescaneo">¿Es este '+(esVin?"VIN":"matrícula")+'? Compáralo con el coche antes de ponerlo.</p>'
    +'<div class="lectura">'+pintarLectura(m.valor,res.rival)+'</div>'
    +'<p class="sub">'+esc(avisoVotos)+'</p>'
-   +'<p class="sub" id="textoescaneo">'+esc(res.textos.length?("Texto leído: "+res.textos.join(" | ")):"")+'</p>'
+   +(res.recorte?'<img class="recorteescaneo" alt="Foto recortada del marco" src="'+res.recorte+'">':"")
    +'<div class="acciones"><button class="small" id="confirmarlectura" type="button">✓ Es correcto, ponerlo</button>'
    +(res.rival?'<button class="small" id="usarrival" type="button">Es «'+esc(res.rival.valor)+'»</button>':"")
    +'<button class="small" id="repetirfoto" type="button">📸 Repetir foto</button>'
@@ -580,32 +646,49 @@ function pintarNueva(){
   document.getElementById("escribirmano").onclick=manual;
   return true;
  }
- async function procesarFotoEscaneo(lienzo){
-  estadoEscaneo("Leyendo la foto en tu móvil, varias pasadas… la primera vez tarda un poco.");
+ async function procesarFotoEscaneo(lienzo,rect){
+  estadoEscaneo("Leyendo solo lo del marco en tu móvil… la primera vez tarda un poco.");
   try{
-   const res=await leerFotoOCR(lienzo,modoEscaneo,p=>estadoEscaneo("Leyendo la foto en tu móvil… "+p+"%"));
+   const res=await leerFotoOCR(lienzo,modoEscaneo,p=>estadoEscaneo("Leyendo solo lo del marco… "+p+"%"),rect);
    if(streamEscaneo){const st=streamEscaneo;streamEscaneo=null;clearInterval(timerEscaneo);st.getTracks().forEach(t=>t.stop());}
    mostrarConfirmacion(res,"foto");
   }catch(e){estadoEscaneo("");aviso(e.message||"No se pudo leer la foto. Escríbelo a mano.");}
  }
+ // Rectángulo del marco guía en fracciones de la imagen REAL: se mide en
+ // pantalla (vídeo con object-fit:contain puede tener franjas negras), así
+ // lo que el taller mete en el marco es exactamente lo que se lee.
+ function rectGuiaEnImagen(video,guia){
+  const vr=video.getBoundingClientRect(),gr=guia.getBoundingClientRect();
+  const vw=video.videoWidth||16,vh=video.videoHeight||9;
+  const escala=Math.min(vr.width/vw,vr.height/vh);
+  const cw=vw*escala,ch=vh*escala;
+  const cx=vr.left+(vr.width-cw)/2,cy=vr.top+(vr.height-ch)/2;
+  const clamp=v=>Math.max(0,Math.min(1,v));
+  return{x:clamp((gr.left-cx)/cw),y:clamp((gr.top-cy)/ch),
+         w:clamp(gr.width/cw),h:clamp(gr.height/ch)};
+ }
  async function abrirEscaneo(modo){
   modoEscaneo=modo;pararEscaneo();
   const sc=document.getElementById("scanner");
-  const titulo=modo==="vin"?"el VIN / bastidor (17 caracteres)":"la matrícula";
-  // Sin cámara en la web (o sin permiso): foto con la cámara del móvil.
+  const esVin=modo==="vin";
+  const titulo=esVin?"el VIN / bastidor (17 caracteres)":"la matrícula";
+  // Sin cámara en la web (o sin permiso): foto con la cámara del móvil y
+  // luego se alinea en el marco antes de leer, nunca a ciegas.
   if(!navigator.mediaDevices?.getUserMedia){document.getElementById("fotoescaneo").click();return;}
   try{
    streamEscaneo=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1920},height:{ideal:1080}},audio:false});
-   sc.innerHTML='<div class="marcoescaneo"><video id="videoescaneo" autoplay playsinline muted></video><div class="guiaescaneo"></div></div>'
-    +'<p class="sub" id="estadoescaneo">Mete '+titulo+' dentro del marco, de cerca y recta, y pulsa «Hacer foto y leer».</p>'
-    +'<p class="sub" id="textoescaneo"></p>'
+   sc.innerHTML='<div class="marcoescaneo"><video id="videoescaneo" autoplay playsinline muted></video><div class="guiaescaneo'+(esVin?" vin":"")+'" id="guiaescaneo"></div></div>'
+    +'<p class="sub" id="estadoescaneo">Que '+titulo+' ocupe TODO el ancho del marco, recta y sin brillo. Solo se lee lo de dentro del marco.</p>'
     +'<div class="acciones"><button class="small" id="fotoyleer" type="button">📸 Hacer foto y leer</button>'
     +'<button class="small" id="fotoconcamara" type="button">Usar cámara del móvil</button>'
     +'<button class="small" id="pararescaneo" type="button">Parar</button></div>';
    const video=document.getElementById("videoescaneo");video.srcObject=streamEscaneo;await video.play();
    document.getElementById("pararescaneo").onclick=pararEscaneo;
    document.getElementById("fotoconcamara").onclick=()=>{pararEscaneo();document.getElementById("fotoescaneo").click();};
-   document.getElementById("fotoyleer").onclick=()=>procesarFotoEscaneo(lienzoDeImagen(video));
+   document.getElementById("fotoyleer").onclick=()=>{
+    const rect=rectGuiaEnImagen(video,document.getElementById("guiaescaneo"));
+    procesarFotoEscaneo(lienzoDeImagen(video),rect);
+   };
    // Código de barras del VIN (pegatina puerta/parabrisas): lectura exacta,
    // pero también se confirma mirándola. Sin lector de texto en vivo: ese
    // rellenaba solo y podía inventar.
@@ -631,16 +714,56 @@ function pintarNueva(){
    document.getElementById("fotoescaneo").click();
   }
  }
+ // Foto de la cámara del móvil/galería: se alinea a mano en el marco
+ // (arrastrar + zoom) y se lee solo eso. Antes se recortaba el centro a
+ // ciegas y el OCR leía el fondo: de ahí las letras inventadas.
+ function alinearFotoEscaneo(img){
+  const sc=document.getElementById("scanner");
+  const esVin=modoEscaneo==="vin";
+  const titulo=esVin?"el VIN / bastidor":"la matrícula";
+  const url=img instanceof HTMLCanvasElement?img.toDataURL("image/jpeg",0.9):null;
+  sc.innerHTML='<div class="alinearescaneo" id="alinear"><img id="fotoalinear" alt="Foto para alinear"><div class="guiaescaneo'+(esVin?" vin":"")+'" id="guiaescaneo"></div></div>'
+   +'<p class="sub" id="estadoescaneo">Arrastra la foto y usa el zoom hasta que '+titulo+' ocupe todo el ancho del marco, recta. Solo se lee lo de dentro.</p>'
+   +'<label>Zoom</label><input id="zoomalinear" type="range" min="100" max="400" value="100">'
+   +'<div class="acciones"><button class="small" id="leeralineada" type="button">📸 Leer lo del marco</button>'
+   +'<button class="small" id="pararescaneo" type="button">Cancelar</button></div>';
+  const caja=document.getElementById("alinear"),foto=document.getElementById("fotoalinear");
+  const lienzo=lienzoDeImagen(img);
+  foto.src=url||lienzo.toDataURL("image/jpeg",0.9);
+  let zoom=1,dx=0,dy=0;
+  const pintar=()=>{
+   const base=caja.clientWidth;
+   foto.style.width=(base*zoom)+"px";
+   foto.style.left=((caja.clientWidth-foto.offsetWidth)/2+dx)+"px";
+   foto.style.top=((caja.clientHeight-foto.offsetHeight)/2+dy)+"px";
+  };
+  foto.onload=pintar;pintar();
+  document.getElementById("zoomalinear").oninput=e=>{zoom=Number(e.target.value)/100;pintar();};
+  let arrastrando=null;
+  caja.addEventListener("pointerdown",e=>{arrastrando={x:e.clientX,y:e.clientY,dx,dy};caja.setPointerCapture(e.pointerId);});
+  caja.addEventListener("pointermove",e=>{if(!arrastrando)return;
+   dx=arrastrando.dx+(e.clientX-arrastrando.x);dy=arrastrando.dy+(e.clientY-arrastrando.y);pintar();});
+  caja.addEventListener("pointerup",()=>arrastrando=null);
+  caja.addEventListener("pointercancel",()=>arrastrando=null);
+  document.getElementById("pararescaneo").onclick=pararEscaneo;
+  document.getElementById("leeralineada").onclick=()=>{
+   const fr=foto.getBoundingClientRect(),gr=document.getElementById("guiaescaneo").getBoundingClientRect();
+   const clamp=v=>Math.max(0,Math.min(1,v));
+   const rect={x:clamp((gr.left-fr.left)/fr.width),y:clamp((gr.top-fr.top)/fr.height),
+               w:clamp(gr.width/fr.width),h:clamp(gr.height/fr.height)};
+   procesarFotoEscaneo(lienzo,rect);
+  };
+ }
  document.getElementById("escanearmatricula").onclick=()=>abrirEscaneo("matricula");
  document.getElementById("escanearvin").onclick=()=>abrirEscaneo("vin");
  document.getElementById("fotoescaneo").onchange=async e=>{
   const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
-  const sc=document.getElementById("scanner");
-  sc.innerHTML='<p class="sub" id="estadoescaneo">Leyendo la foto en tu móvil…</p><p class="sub" id="textoescaneo"></p>';
   try{
-   const img=await createImageBitmap(f).catch(()=>new Promise((ok,mal)=>{
+   // imageOrientation: la foto vertical de la cámara del móvil lleva la
+   // orientación en EXIF; sin esto el OCR la leía de lado y soltaba letras.
+   const img=await createImageBitmap(f,{imageOrientation:"from-image"}).catch(()=>createImageBitmap(f)).catch(()=>new Promise((ok,mal)=>{
     const i=new Image();i.onload=()=>ok(i);i.onerror=mal;i.src=URL.createObjectURL(f);}));
-   await procesarFotoEscaneo(lienzoDeImagen(img));
+   alinearFotoEscaneo(img);
   }catch(err){aviso("Esa foto no se pudo abrir. Repítela o escríbelo a mano.");}
  };
  cronoTimer=setInterval(()=>{const el=document.getElementById("crono");if(!el){clearInterval(cronoTimer);return;}const seg=Math.floor((Date.now()-cronoInicio)/1000);el.textContent=Math.floor(seg/60)+":"+String(seg%60).padStart(2,"0");el.className="badge "+(seg<=60?"ok":"bad");},500);

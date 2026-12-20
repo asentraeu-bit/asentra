@@ -68,3 +68,9 @@ GitHub: push bloqueado (403) hasta que el dueño seleccione el repo `asentraeu-b
 - VIN automático solo de su foto o de su código de barras (pegatina puerta/parabrisas, también con confirmación). Nunca se deduce desde la matrícula. Fuera el lector de texto en vivo, que rellenaba solo.
 - Al crear el coche, una matrícula que no sea moderna pide confirmación explícita (placa antigua escrita a mano) o se corrige.
 - Probado: sintaxis completa, 25 casos de texto/errores (exactos, O/vocal/8/Q rechazados, no truncar ni completar, antigua a mano, consenso y dudas) e imágenes sintéticas con Tesseract real y los mismos parámetros (placa «4821 KLM» exacta en 2 pasadas; pegatina VIN leída exacta en la pasada de bloque y marcada duda a confirmar). Sin probar aún con la cámara real del dueño.
+
+## Fase 7 (2026-12-20): OCR solo dentro del marco, sin leer el fondo
+- Causa del fallo «da muchas letras»: el vídeo se mostraba recortado (object-fit: cover) pero el recorte OCR se calculaba sobre la foto completa, y dos pasadas leían la foto entera, inventando matrículas válidas desde carteles/teléfonos del fondo. La foto de la cámara del móvil se recortaba el centro a ciegas y sin orientación EXIF.
+- Ahora el marco guía se mide en pantalla sobre la imagen real y solo se lee ese recorte (matrícula aspect 4.8, VIN 8.5), con banda central para el VIN, Otsu/contraste, margen blanco, giro ±3° y parada si 3 pasadas coinciden. Foto del móvil: alinear arrastrando + zoom antes de leer, con orientación EXIF.
+- Se busca el patrón exacto dentro del recorte sin corregir caracteres; se enseña la foto recortada para confirmar, sin volcado de texto del fondo.
+- Probado con 6 fotos sintéticas realistas (recta, brillo, ángulo 3°, vertical, lejos, pegatina VIN): antes empate con matrícula inventada del fondo y VIN sin leer; ahora 5-7 votos correctos salvo ángulo (1 voto, en duda). Sin probar aún con la cámara real del dueño.

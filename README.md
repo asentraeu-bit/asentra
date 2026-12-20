@@ -15,7 +15,7 @@ Software interno para talleres mecánicos, en https://asentra.vercel.app
 - Seguridad: tablas cerradas a acceso directo anónimo; todo pasa por funciones RPC. El cliente solo accede por su token; el panel solo con sesión PIN.
 
 ## Límites honestos
-- Un solo taller todavía (PIN único, sin usuarios por empleado ni multi-taller aislado).
+- Un solo taller todavía (usuarios por empleado sí; multi-taller aislado no).
 - Fotos guardadas comprimidas en la orden, no en almacenamiento de archivos.
 - Factura simple interna, sin Verifactu ni contabilidad.
 - Sin TPV ni WhatsApp automático: el link se envía con el botón de WhatsApp.
@@ -101,3 +101,11 @@ GitHub: push bloqueado (403) hasta que el dueño seleccione el repo `asentraeu-b
 - En la ficha del coche: añadir/editar pieza con foto comprimida de la pieza o su etiqueta, zona, lado, referencia, proveedor, coste, fecha prometida, fecha de llegada, ubicación en el taller y tarea que bloquea. Sin tablas nuevas: todo vive en `ordenes.piezas` (JSON) y la foto comprimida dentro de la pieza, como las fotos de recepción.
 - Hoy y la pantalla mecánico enseñan la pieza que falta con referencia, estado, fecha prometida, proveedor y ubicación; la siguiente acción dice pedir o traer/recibir, con aviso de retraso o llegada hoy.
 - Probado: sintaxis completa, 46 casos de lógica (estados que bloquean, rota que no bloquea, retraso/hoy, búsqueda, zona sugerida, orden y dependencias aceite/frenos) y 30 casos de pantalla simulada (Hoy, lista/filtros/búsqueda, llegada con ubicación y desbloqueo de frenos, alta de rota y edición). Sin probar aún con el PIN ni la cámara real del dueño.
+
+## Fase 2026-12-20: usuarios por empleado
+- El PIN actual del taller sigue siendo el PIN del jefe; las sesiones antiguas entran como jefe sin perder datos.
+- En 👥 Equipo el jefe crea empleados con PIN personal único: 👑 jefe, 🛎️ recepción o 🔧 mecánico. Puede cambiar nombre/rol/PIN y desactivar (desactivar mata sus sesiones).
+- Permisos en servidor (no solo botones): jefe ve y puede todo; recepción crea coches, asigna tareas, factura y cobra, pero no ve Equipo/Ajustes/rentabilidad ni exporta CSV; mecánico solo recibe coches con tareas asignadas a él, sin token de cliente, teléfono, precios, pagos ni factura, y solo actúa con `panel_mecanico_tarea` (empezar/pausa/terminar/falta pieza) validando asignación, aprobación y piezas en servidor.
+- Asignación por tarea: en recepción se elige mecánico para todas las líneas y en la ficha se puede cambiar tarea a tarea (`lineas[i].asignado_id/nombre`, nombre puesto por servidor). Pantalla mecánico y fichaje muestran solo sus tareas; el fichaje usa el nombre de su sesión.
+- Caché y cola sin cobertura separadas por usuario en el mismo móvil. El mecánico necesita cobertura para actuar (no encola órdenes saneadas).
+- Límites: sigue un solo taller (sin multi-taller aislado), PIN de 4-8 dígitos con bloqueo tras 5 intentos para todo el taller, sesión de 12 h en el navegador. No es seguridad bancaria: PIN cortos y móvil compartido exigen cerrar sesión.

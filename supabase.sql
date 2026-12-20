@@ -372,3 +372,466 @@ begin
  where token=p_token;
  select cliente_ver(p_token) into v; return v;
 end $$;
+
+-- ===== Fase 2026-12-20: usuarios por empleado (jefe / recepción / mecánico) =====
+-- El PIN actual del taller sigue siendo el PIN del jefe (sesión sin empleado).
+-- Cada empleado tiene su PIN propio y único; la sesión guarda quién es y su rol.
+-- Permisos en servidor: mecánico solo ve sus tareas (sin precios/teléfonos/token)
+-- y solo actúa con panel_mecanico_tarea; recepción opera coches pero no ajusta
+-- ni gestiona usuarios; jefe ve y puede todo.
+create table if not exists public.empleados(
+ id uuid primary key default gen_random_uuid(),
+ nombre text not null,
+ rol text not null check(rol in ('jefe','recepcion','mecanico')),
+ pin_hash text not null,
+ pin_busqueda text not null,
+ activo boolean not null default true,
+ created_at timestamptz not null default now(),
+ updated_at timestamptz not null default now());
+create unique index if not exists empleados_pin_activo_unico
+ on public.empleados(pin_busqueda) where activo;
+alter table public.empleados enable row level security;
+alter table public.sesiones_taller add column if not exists empleado_id uuid references public.empleados(id) on delete cascade;
+alter table public.sesiones_taller add column if not exists empleado_nombre text;
+alter table public.sesiones_taller add column if not exists empleado_rol text;
+revoke all on public.empleados from anon,authenticated;
+
+create or replace function public.sesion_usuario(p_sesion text)
+returns table(empleado_id uuid,nombre text,rol text,es_pin_jefe boolean)
+language sql security definer set search_path=public,extensions as $$
+ select s.empleado_id,
+        coalesce(s.empleado_nombre,'Jefe'),
+        coalesce(s.empleado_rol,'jefe'),
+        s.empleado_id is null
+ from sesiones_taller s
+ where s.token=p_sesion and s.expira>now()
+   and (s.empleado_id is null or exists(select 1 from empleados e where e.id=s.empleado_id and e.activo));
+$$;
+revoke execute on function public.sesion_usuario(text) from public,anon,authenticated;
+
+create or replace function public.panel_sesion(p_sesion text) returns jsonb
+language plpgsql security definer set search_path=public,extensions as $$
+declare u record;
+begin
+ select * into u from sesion_usuario(p_sesion);
+ if not found then raise exception 'Sesión caducada'; end if;
+ return jsonb_build_object('usuario',jsonb_build_object(
+   'id',u.empleado_id,'nombre',u.nombre,'rol',u.rol,'es_pin_jefe',u.es_pin_jefe),
+   'taller',taller_estado());
+end $$;
+
+create or replace function public.taller_crear_pin(p_pin text,p_nombre text default 'Taller Demo') returns jsonb
+language plpgsql security definer set search_path=public,extensions as $$
+declare v_token text;
+begin
+ if coalesce(p_pin,'') !~ '^[0-9]{4,8}$' then raise exception 'PIN de 4 a 8 dígitos, solo números'; end if;
+ if exists(select 1 from taller_config where id=1 and pin_hash is not null) then raise exception 'El PIN ya existe'; end if;
+ update taller_config set pin_hash=encode(digest(p_pin,'sha256'),'hex'),
+   nombre=coalesce(nullif(p_nombre,''),nombre),updated_at=now() where id=1;
+ v_token=encode(gen_random_bytes(32),'hex');
+ insert into sesiones_taller(token) values(v_token);
+ return jsonb_build_object('sesion',v_token,'usuario',
+   jsonb_build_object('id',null,'nombre','Jefe','rol','jefe','es_pin_jefe',true));
+end $$;
+
+create or replace function public.taller_login(p_pin text) returns jsonb
+language plpgsql security definer set search_path=public,extensions as $$
+declare v_token text; v_bloq timestamptz; e public.empleados; v_es_jefe boolean;
+begin
+ select pin_bloqueado_hasta into v_bloq from taller_config where id=1;
+ if v_bloq is not null and v_bloq>now() then raise exception 'Demasiados intentos. Espera unos minutos.'; end if;
+ select exists(select 1 from taller_config where id=1
+   and pin_hash=encode(digest(coalesce(p_pin,''),'sha256'),'hex')) into v_es_jefe;
+ if not v_es_jefe then
+   select * into e from empleados
+    where activo and pin_busqueda=encode(digest(coalesce(p_pin,''),'sha256'),'hex')
+      and pin_hash=crypt(coalesce(p_pin,''),pin_hash)
+    limit 1;
+ end if;
+ if not v_es_jefe and e.id is null then
+   update taller_config set pin_intentos=pin_intentos+1,
+     pin_bloqueado_hasta=case when pin_intentos+1>=5 then now()+interval '5 minutes' else pin_bloqueado_hasta end
+    where id=1;
+   raise exception 'PIN incorrecto';
+ end if;
+ update taller_config set pin_intentos=0,pin_bloqueado_hasta=null where id=1;
+ v_token=encode(gen_random_bytes(32),'hex');
+ if v_es_jefe then
+   insert into sesiones_taller(token) values(v_token);
+   delete from sesiones_taller where expira<now();
+   return jsonb_build_object('sesion',v_token,'usuario',
+     jsonb_build_object('id',null,'nombre','Jefe','rol','jefe','es_pin_jefe',true));
+ else
+   insert into sesiones_taller(token,empleado_id,empleado_nombre,empleado_rol)
+   values(v_token,e.id,e.nombre,e.rol);
+   delete from sesiones_taller where expira<now();
+   return jsonb_build_object('sesion',v_token,'usuario',
+     jsonb_build_object('id',e.id,'nombre',e.nombre,'rol',e.rol,'es_pin_jefe',false));
+ end if;
+end $$;
+
+create or replace function public.empleados_listar(p_sesion text) returns jsonb
+language plpgsql security definer set search_path=public,extensions as $$
+declare u record;
+begin
+ select * into u from sesion_usuario(p_sesion);
+ if not found then raise exception 'Sesión caducada'; end if;
+ if u.rol<>'jefe' then raise exception 'Solo el jefe puede ver el equipo'; end if;
+ return coalesce((select jsonb_agg(jsonb_build_object(
+   'id',id,'nombre',nombre,'rol',rol,'activo',activo,
+   'created_at',created_at,'updated_at',updated_at) order by activo desc,nombre)
+   from empleados),'[]'::jsonb);
+end $$;
+
+create or replace function public.mecanicos_listar(p_sesion text) returns jsonb
+language plpgsql security definer set search_path=public,extensions as $$
+declare u record;
+begin
+ select * into u from sesion_usuario(p_sesion);
+ if not found then raise exception 'Sesión caducada'; end if;
+ if u.rol not in ('jefe','recepcion') then raise exception 'Sin permiso'; end if;
+ return coalesce((select jsonb_agg(jsonb_build_object('id',id,'nombre',nombre) order by nombre)
+   from empleados where activo and rol='mecanico'),'[]'::jsonb);
+end $$;
+
+create or replace function public.empleado_guardar(
+ p_sesion text,p_id uuid default null,p_nombre text default '',
+ p_rol text default 'mecanico',p_pin text default '',p_activo boolean default true)
+returns jsonb
+language plpgsql security definer set search_path=public,extensions as $$
+declare u record; e public.empleados; v_busqueda text;
+begin
+ select * into u from sesion_usuario(p_sesion);
+ if not found then raise exception 'Sesión caducada'; end if;
+ if u.rol<>'jefe' then raise exception 'Solo el jefe puede gestionar usuarios'; end if;
+ if coalesce(trim(p_nombre),'')='' then raise exception 'Pon el nombre del empleado'; end if;
+ if p_rol not in ('jefe','recepcion','mecanico') then raise exception 'Rol no válido'; end if;
+ if p_id is not null then
+   select * into e from empleados where id=p_id;
+   if not found then raise exception 'Empleado no encontrado'; end if;
+   if u.empleado_id=p_id and (not coalesce(p_activo,true) or p_rol<>'jefe') then
+     raise exception 'No puedes desactivarte ni quitarte el rol de jefe';
+   end if;
+ end if;
+ if p_id is null and coalesce(p_pin,'')='' then raise exception 'Pon un PIN para el empleado'; end if;
+ if coalesce(p_pin,'')<>'' then
+   if p_pin !~ '^[0-9]{4,8}$' then raise exception 'PIN de 4 a 8 dígitos, solo números'; end if;
+   v_busqueda=encode(digest(p_pin,'sha256'),'hex');
+   if exists(select 1 from taller_config where id=1 and pin_hash=v_busqueda) then
+     raise exception 'Ese PIN ya es el del jefe: pon otro distinto';
+   end if;
+   if exists(select 1 from empleados where activo and pin_busqueda=v_busqueda
+             and (p_id is null or id<>p_id)) then
+     raise exception 'Ese PIN ya lo usa otro empleado';
+   end if;
+ end if;
+ if p_id is null then
+   insert into empleados(nombre,rol,pin_hash,pin_busqueda,activo)
+   values(trim(p_nombre),p_rol,crypt(p_pin,gen_salt('bf',6)),v_busqueda,coalesce(p_activo,true))
+   returning * into e;
+ else
+   update empleados set nombre=trim(p_nombre),rol=p_rol,activo=coalesce(p_activo,true),
+     pin_hash=case when coalesce(p_pin,'')<>'' then crypt(p_pin,gen_salt('bf',6)) else pin_hash end,
+     pin_busqueda=case when coalesce(p_pin,'')<>'' then v_busqueda else pin_busqueda end,
+     updated_at=now()
+   where id=p_id returning * into e;
+   -- Si cambia PIN, rol o se desactiva, sus sesiones viejas dejan de valer.
+   if coalesce(p_pin,'')<>'' or not e.activo then
+     delete from sesiones_taller where empleado_id=e.id;
+   else
+     update sesiones_taller set empleado_nombre=e.nombre,empleado_rol=e.rol
+      where empleado_id=e.id;
+   end if;
+ end if;
+ return jsonb_build_object('id',e.id,'nombre',e.nombre,'rol',e.rol,'activo',e.activo);
+end $$;
+
+create or replace function public.empleado_cambiar_mi_pin(p_sesion text,p_pin text) returns jsonb
+language plpgsql security definer set search_path=public,extensions as $$
+declare u record; v_busqueda text;
+begin
+ select * into u from sesion_usuario(p_sesion);
+ if not found then raise exception 'Sesión caducada'; end if;
+ if u.empleado_id is null then raise exception 'El PIN del jefe se cambia en Ajustes'; end if;
+ if coalesce(p_pin,'') !~ '^[0-9]{4,8}$' then raise exception 'PIN de 4 a 8 dígitos, solo números'; end if;
+ v_busqueda=encode(digest(p_pin,'sha256'),'hex');
+ if exists(select 1 from taller_config where id=1 and pin_hash=v_busqueda) then
+   raise exception 'Ese PIN ya es el del jefe: pon otro distinto';
+ end if;
+ if exists(select 1 from empleados where activo and pin_busqueda=v_busqueda and id<>u.empleado_id) then
+   raise exception 'Ese PIN ya lo usa otro empleado';
+ end if;
+ update empleados set pin_hash=crypt(p_pin,gen_salt('bf',6)),pin_busqueda=v_busqueda,updated_at=now()
+  where id=u.empleado_id;
+ delete from sesiones_taller where empleado_id=u.empleado_id and token<>p_sesion;
+ return jsonb_build_object('ok',true);
+end $$;
+
+create or replace function public.taller_cambiar_pin(p_sesion text,p_pin text) returns jsonb
+language plpgsql security definer set search_path=public,extensions as $$
+declare u record; v_busqueda text;
+begin
+ select * into u from sesion_usuario(p_sesion);
+ if not found then raise exception 'Sesión caducada'; end if;
+ if not u.es_pin_jefe then raise exception 'Solo el PIN del jefe puede cambiar el PIN general'; end if;
+ if coalesce(p_pin,'') !~ '^[0-9]{4,8}$' then raise exception 'PIN de 4 a 8 dígitos, solo números'; end if;
+ v_busqueda=encode(digest(p_pin,'sha256'),'hex');
+ if exists(select 1 from empleados where activo and pin_busqueda=v_busqueda) then
+   raise exception 'Ese PIN ya lo usa un empleado: pon otro distinto';
+ end if;
+ update taller_config set pin_hash=v_busqueda,pin_intentos=0,pin_bloqueado_hasta=null,updated_at=now() where id=1;
+ delete from sesiones_taller where empleado_id is null and token<>p_sesion;
+ return jsonb_build_object('ok',true);
+end $$;
+
+create or replace function public.panel_guardar_config(p_sesion text,p_nombre text,p_modulos jsonb) returns jsonb
+language plpgsql security definer set search_path=public,extensions as $$
+declare u record;
+begin
+ select * into u from sesion_usuario(p_sesion);
+ if not found then raise exception 'Sesión caducada'; end if;
+ if u.rol<>'jefe' then raise exception 'Solo el jefe puede cambiar ajustes'; end if;
+ update taller_config set nombre=coalesce(nullif(p_nombre,''),nombre),
+   modulos=coalesce(p_modulos,modulos),updated_at=now() where id=1;
+ return taller_estado();
+end $$;
+
+drop function if exists public.panel_listar(text);
+create or replace function public.panel_listar(p_sesion text) returns setof jsonb
+language plpgsql security definer set search_path=public,extensions as $$
+declare u record;
+begin
+ select * into u from sesion_usuario(p_sesion);
+ if not found then raise exception 'Sesión caducada'; end if;
+ if u.rol<>'mecanico' then
+   return query select to_jsonb(o) from ordenes o order by o.created_at desc limit 100;
+   return;
+ end if;
+ -- Mecánico: solo coches con alguna tarea suya; sin token, teléfono, precios,
+ -- pagos, factura, firma ni cobro. Las líneas ajenas quedan como hueco para
+ -- no mover los índices de sus tareas.
+ return query
+ select jsonb_build_object(
+   'id',o.id,'token','','taller',o.taller,'matricula',o.matricula,
+   'cliente',o.cliente,'telefono','','averia',o.averia,'foto_url',null,
+   'lineas',coalesce((select jsonb_agg(
+      case when coalesce(nullif(l->>'asignado_id',''),o.datos->>'mecanico_id')=u.empleado_id::text
+        then jsonb_build_object('concepto',l->>'concepto','precio',0,
+          'aprobada',coalesce((l->>'aprobada')::boolean,false),
+          'estado_tarea',coalesce(l->>'estado_tarea','pendiente'),
+          'asignado_id',u.empleado_id,'asignado_nombre',u.nombre)
+        else jsonb_build_object('concepto','Otra tarea','precio',0,'aprobada',false,
+          'estado_tarea',coalesce(l->>'estado_tarea','pendiente'),
+          'asignado_id',l->>'asignado_id','asignado_nombre',l->>'asignado_nombre')
+      end order by ord)
+     from jsonb_array_elements(coalesce(o.lineas,'[]'::jsonb)) with ordinality as x(l,ord)),'[]'::jsonb),
+   'base',0,'iva',0,'total',0,'estado',o.estado,
+   'aprobado_cliente',o.aprobado_cliente,'aprobado_at',null,
+   'created_at',o.created_at,'updated_at',o.updated_at,
+   'datos',jsonb_build_object('vin',o.datos->>'vin','km',o.datos->>'km',
+     'combustible',o.datos->>'combustible','cita',o.datos->>'cita',
+     'elevador',o.datos->>'elevador','mecanico',o.datos->>'mecanico',
+     'mecanico_id',o.datos->>'mecanico_id','fotos',coalesce(o.datos->'fotos','[]'::jsonb)),
+   'historial','[]'::jsonb,
+   'piezas',coalesce((select jsonb_agg(p-'coste'-'proveedor' order by ord)
+     from jsonb_array_elements(coalesce(o.piezas,'[]'::jsonb)) with ordinality as x(p,ord)
+     where p->>'tarea' is null or p->>'tarea'=''
+        or coalesce(nullif(o.lineas->(p->>'tarea')::int->>'asignado_id',''),
+                    o.datos->>'mecanico_id')=u.empleado_id::text),'[]'::jsonb),
+   'pagos','[]'::jsonb,'autorizacion',o.autorizacion,'factura_numero',null)
+ from ordenes o
+ where exists(select 1 from jsonb_array_elements(coalesce(o.lineas,'[]'::jsonb)) l
+   where coalesce(nullif(l->>'asignado_id',''),o.datos->>'mecanico_id')=u.empleado_id::text)
+ order by o.created_at desc limit 100;
+end $$;
+
+create or replace function public.panel_mecanico_tarea(
+ p_sesion text,p_orden_id uuid,p_indice int,p_accion text,p_pieza jsonb default null)
+returns jsonb
+language plpgsql security definer set search_path=public,extensions as $$
+declare u record; o public.ordenes; l jsonb; v_aprobada boolean; v_bloqueo text;
+        v_lineas jsonb; v_piezas jsonb; v_estado text; v_concepto text;
+begin
+ select * into u from sesion_usuario(p_sesion);
+ if not found then raise exception 'Sesión caducada'; end if;
+ if u.rol<>'mecanico' then raise exception 'Esta acción es de la pantalla mecánico'; end if;
+ select * into o from ordenes where id=p_orden_id for update;
+ if not found then raise exception 'Coche no encontrado'; end if;
+ if p_indice is null or p_indice<0 or p_indice>=jsonb_array_length(coalesce(o.lineas,'[]'::jsonb)) then
+   raise exception 'Tarea no encontrada';
+ end if;
+ l=o.lineas->p_indice; v_concepto=coalesce(l->>'concepto','tarea');
+ if coalesce(nullif(l->>'asignado_id',''),o.datos->>'mecanico_id')<>u.empleado_id::text then
+   raise exception 'Esa tarea no es tuya';
+ end if;
+ v_aprobada=coalesce((l->>'aprobada')::boolean,false) or o.aprobado_cliente or o.autorizacion;
+ select string_agg(p->>'nombre',', ') into v_bloqueo
+  from jsonb_array_elements(coalesce(o.piezas,'[]'::jsonb)) p
+  where coalesce(p->>'condicion','nueva')<>'rota'
+    and coalesce(p->>'estado','pendiente') in ('pendiente','pedida','en_camino')
+    and (p->>'tarea' is null or p->>'tarea'='' or (p->>'tarea')::int=p_indice);
+ if p_accion in ('empezar','terminar') then
+   if not v_aprobada then raise exception 'Bloqueada: falta aprobación del cliente'; end if;
+   if v_bloqueo is not null then raise exception 'Bloqueada: esperando pieza: %',v_bloqueo; end if;
+ end if;
+ v_lineas=o.lineas; v_piezas=coalesce(o.piezas,'[]'::jsonb); v_estado=o.estado;
+ if p_accion='empezar' then
+   if coalesce(l->>'estado_tarea','pendiente')='hecha' then raise exception 'Esa tarea ya está hecha'; end if;
+   v_lineas=jsonb_set(v_lineas,array[p_indice::text,'estado_tarea'],'"en_curso"'::jsonb);
+   v_lineas=jsonb_set(v_lineas,array[p_indice::text,'iniciada_at'],to_jsonb(now()::text));
+   v_estado='en_reparacion';
+ elsif p_accion='pausar' then
+   if coalesce(l->>'estado_tarea','pendiente')<>'en_curso' then raise exception 'Esa tarea no está en curso'; end if;
+   v_lineas=jsonb_set(v_lineas,array[p_indice::text,'estado_tarea'],'"pausada"'::jsonb);
+   v_lineas=jsonb_set(v_lineas,array[p_indice::text,'pausada_at'],to_jsonb(now()::text));
+ elsif p_accion='terminar' then
+   v_lineas=jsonb_set(v_lineas,array[p_indice::text,'estado_tarea'],'"hecha"'::jsonb);
+   v_lineas=jsonb_set(v_lineas,array[p_indice::text,'terminada_at'],to_jsonb(now()::text));
+   if not exists(select 1 from jsonb_array_elements(v_lineas) x
+                  where coalesce(x->>'estado_tarea','pendiente')<>'hecha') then
+     v_estado='listo';
+   end if;
+ elsif p_accion='falta_pieza' then
+   if coalesce(trim(p_pieza->>'nombre'),'')='' then raise exception 'Pon qué pieza falta'; end if;
+   v_piezas=v_piezas||jsonb_build_array(jsonb_build_object(
+     'id',gen_random_uuid(),'nombre',trim(p_pieza->>'nombre'),
+     'referencia',upper(coalesce(p_pieza->>'referencia','')),
+     'zona',coalesce(p_pieza->>'zona','Otro'),'lado','','ubicacion','',
+     'foto','','condicion','nueva','coste',0,'proveedor','',
+     'fecha_pedida',null,'fecha_prometida',nullif(p_pieza->>'fecha_prometida',''),
+     'fecha_llegada',null,'estado','pendiente','tarea',p_indice,
+     'creada_at',now()));
+   if coalesce(l->>'estado_tarea','pendiente')='en_curso' then
+     v_lineas=jsonb_set(v_lineas,array[p_indice::text,'estado_tarea'],'"pausada"'::jsonb);
+   end if;
+   if v_estado not in ('listo','facturado','cobrado','entregado') then v_estado='esperando_pieza'; end if;
+ else
+   raise exception 'Acción no válida';
+ end if;
+ update ordenes set lineas=v_lineas,piezas=v_piezas,estado=v_estado,
+   historial=historial||jsonb_build_array(jsonb_build_object('cuando',now(),'quien',u.nombre,
+     'que',case p_accion when 'empezar' then 'Tarea en curso: '||v_concepto
+                          when 'pausar' then 'Tarea en pausa: '||v_concepto
+                          when 'terminar' then 'Tarea terminada: '||v_concepto
+                          else 'Falta pieza: '||trim(p_pieza->>'nombre') end,
+     'porque',case when p_accion='falta_pieza' then 'Para '||v_concepto else '' end)),
+   updated_at=now()
+ where id=o.id;
+ return jsonb_build_object('ok',true,'accion',p_accion,'tarea',v_concepto);
+end $$;
+
+create or replace function public.panel_fichar(p_sesion text,p_empleado text,p_tipo text) returns public.fichajes
+language plpgsql security definer set search_path=public,extensions as $$
+declare v public.fichajes; v_ultimo text; u record; v_nombre text;
+begin
+ select * into u from sesion_usuario(p_sesion);
+ if not found then raise exception 'Sesión caducada'; end if;
+ -- Con usuario propio se ficha con su nombre, no con el que escriba otro.
+ v_nombre=case when u.empleado_id is null then trim(coalesce(p_empleado,'')) else u.nombre end;
+ if v_nombre='' then raise exception 'Pon tu nombre'; end if;
+ if p_tipo not in ('entrada','salida') then raise exception 'Tipo de fichaje no válido'; end if;
+ select tipo into v_ultimo from fichajes where lower(empleado)=lower(v_nombre)
+  order by created_at desc limit 1;
+ if p_tipo='entrada' and v_ultimo='entrada' then raise exception 'Ya estás fichado dentro'; end if;
+ if p_tipo='salida' and coalesce(v_ultimo,'salida')='salida' then raise exception 'No consta tu entrada'; end if;
+ insert into fichajes(empleado,tipo) values(v_nombre,p_tipo) returning * into v; return v;
+end $$;
+
+create or replace function public.panel_fichajes(p_sesion text) returns setof public.fichajes
+language plpgsql security definer set search_path=public,extensions as $$
+declare u record;
+begin
+ select * into u from sesion_usuario(p_sesion);
+ if not found then raise exception 'Sesión caducada'; end if;
+ if u.rol='mecanico' then
+   return query select * from fichajes where lower(empleado)=lower(u.nombre)
+    order by created_at desc limit 50;
+ else
+   return query select * from fichajes order by created_at desc limit 50;
+ end if;
+end $$;
+
+grant execute on function public.panel_sesion(text),public.empleados_listar(text),
+ public.mecanicos_listar(text),public.empleado_guardar(text,uuid,text,text,text,boolean),
+ public.empleado_cambiar_mi_pin(text,text),public.panel_listar(text),
+ public.panel_mecanico_tarea(text,uuid,int,text,jsonb)
+ to anon,authenticated;
+revoke execute on function public.sesion_usuario(text) from public,anon,authenticated;
+
+create or replace function public.panel_guardar_orden(p_sesion text,p_orden jsonb) returns public.ordenes
+language plpgsql security definer set search_path=public,extensions as $$
+declare v public.ordenes; v_id uuid; v_base numeric; u record; v_mec public.empleados; v_iva numeric; v_total numeric;
+ v_lineas jsonb; v_pagos jsonb; v_pagado numeric; v_cobro jsonb; v_estado text; l jsonb; p jsonb; v_parte numeric;
+begin
+ select * into u from sesion_usuario(p_sesion);
+ if not found then raise exception 'Sesión caducada'; end if;
+ if u.rol='mecanico' then raise exception 'El mecánico solo actúa desde su pantalla de tareas'; end if;
+ if coalesce(trim(p_orden->>'matricula'),'')='' then raise exception 'Pon la matrícula'; end if;
+ v_lineas=coalesce(p_orden->'lineas','[]'::jsonb);
+ if jsonb_typeof(v_lineas)<>'array' then raise exception 'Presupuesto no válido'; end if;
+ v_base=0;
+ for l in select * from jsonb_array_elements(v_lineas) loop
+   if coalesce((l->>'precio')::numeric,0)<0 then raise exception 'Una línea no puede ser negativa'; end if;
+   v_base=v_base+round(coalesce((l->>'precio')::numeric,0),2);
+ end loop;
+ v_base=round(v_base,2); v_iva=round(v_base*0.21,2); v_total=round(v_base+v_iva,2);
+ v_pagos=coalesce(p_orden->'pagos','[]'::jsonb); v_pagado=0;
+ for p in select * from jsonb_array_elements(v_pagos) loop
+   if coalesce((p->>'importe')::numeric,0)<=0 then raise exception 'Un cobro debe ser mayor que 0'; end if;
+   v_pagado=v_pagado+round((p->>'importe')::numeric,2);
+ end loop;
+ if round(v_pagado,2)>v_total then raise exception 'Lo cobrado pasa del total'; end if;
+ v_cobro=coalesce(p_orden->'datos'->'cobro',null);
+ if v_cobro is not null then
+   if coalesce((v_cobro->>'aseguradora')::numeric,0)<0 or coalesce((v_cobro->>'franquicia')::numeric,0)<0 or coalesce((v_cobro->>'cliente')::numeric,0)<0 then
+     raise exception 'El reparto no puede tener cantidades negativas'; end if;
+   if round(coalesce((v_cobro->>'aseguradora')::numeric,0)+coalesce((v_cobro->>'franquicia')::numeric,0)+coalesce((v_cobro->>'cliente')::numeric,0),2)<>v_total then
+     raise exception 'El reparto no cuadra con el total'; end if;
+   for p in select * from jsonb_array_elements(v_pagos) loop
+     v_parte=coalesce((v_cobro->>(p->>'de'))::numeric,0);
+     if (select coalesce(sum(round((x->>'importe')::numeric,2)),0) from jsonb_array_elements(v_pagos) x where x->>'de'=p->>'de')>v_parte then
+       raise exception 'Ese cobro pasa de la parte de %',p->>'de'; end if;
+   end loop;
+ end if;
+
+ -- Asignación por tarea: el id debe ser un mecánico activo y el nombre lo pone el servidor.
+ select coalesce(jsonb_agg(
+   case when coalesce(l->>'asignado_id','')='' then l-'asignado_id'-'asignado_nombre'
+        else l||jsonb_build_object('asignado_nombre',
+          (select nombre from empleados where id=(l->>'asignado_id')::uuid and activo and rol='mecanico'))
+   end order by ord),'[]'::jsonb)
+  into v_lineas
+  from jsonb_array_elements(v_lineas) with ordinality as x(l,ord);
+ if exists(select 1 from jsonb_array_elements(v_lineas) l
+           where coalesce(l->>'asignado_id','')<>'' and coalesce(l->>'asignado_nombre','')='') then
+   raise exception 'El mecánico asignado no existe o no está activo';
+ end if;
+ if coalesce(p_orden->'datos'->>'mecanico_id','')<>'' then
+   select * into v_mec from empleados
+    where id=(p_orden->'datos'->>'mecanico_id')::uuid and activo and rol='mecanico';
+   if not found then raise exception 'El mecánico asignado no existe o no está activo'; end if;
+   p_orden=jsonb_set(p_orden,'{datos,mecanico}',to_jsonb(v_mec.nombre));
+ end if;
+ v_estado=coalesce(p_orden->>'estado','recepcion');
+ if v_estado not in ('recepcion','presupuesto_listo','aprobado','en_reparacion','esperando_pieza','listo','facturado','cobrado','entregado') then
+   raise exception 'Estado no válido'; end if;
+ if v_estado='cobrado' and round(v_pagado,2)<>v_total then raise exception 'No se puede marcar cobrado sin cobrar todo'; end if;
+ v_id=nullif(p_orden->>'id','')::uuid;
+ if v_id is null then
+  if length(coalesce(p_orden->>'token',''))<32 then raise exception 'Link mágico no válido'; end if;
+  insert into ordenes(token,taller,matricula,cliente,telefono,averia,foto_url,lineas,base,iva,total,estado,datos,historial,piezas,pagos,autorizacion,factura_numero)
+  values(p_orden->>'token',coalesce(p_orden->>'taller','Taller Demo'),trim(p_orden->>'matricula'),p_orden->>'cliente',p_orden->>'telefono',p_orden->>'averia',nullif(p_orden->>'foto_url',''),
+   v_lineas,v_base,v_iva,v_total,v_estado,coalesce(p_orden->'datos','{}'),coalesce(p_orden->'historial','[]'),coalesce(p_orden->'piezas','[]'),v_pagos,
+   coalesce((p_orden->>'autorizacion')::boolean,false),nullif(p_orden->>'factura_numero',''))
+  returning * into v;
+ else
+  update ordenes set matricula=trim(p_orden->>'matricula'),cliente=p_orden->>'cliente',telefono=p_orden->>'telefono',averia=p_orden->>'averia',
+   foto_url=nullif(p_orden->>'foto_url',''),lineas=v_lineas,base=v_base,iva=v_iva,total=v_total,estado=v_estado,
+   datos=coalesce(p_orden->'datos',datos),historial=coalesce(p_orden->'historial',historial),piezas=coalesce(p_orden->'piezas',piezas),
+   pagos=v_pagos,autorizacion=coalesce((p_orden->>'autorizacion')::boolean,autorizacion),
+   factura_numero=coalesce(nullif(p_orden->>'factura_numero',''),factura_numero),updated_at=now()
+  where id=v_id returning * into v;
+  if v.id is null then raise exception 'Orden no encontrada'; end if;
+ end if;
+ return v;
+end $$;

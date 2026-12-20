@@ -124,6 +124,21 @@ nav button{min-height:48px;padding:10px 14px;color:#48484a;font-weight:700;white
 .ofertas{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.oferta{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:9px;background:#fbfbfd}.oferta.mejor{border-color:rgba(36,138,61,.45);background:#e6f4ea}.oferta b{overflow-wrap:anywhere}.oferta .precio{font-size:19px;font-weight:850;white-space:nowrap}.oferta-form{display:grid;grid-template-columns:1.2fr .7fr .7fr .7fr;gap:8px;margin-top:10px}.oferta-form input{padding:12px}.oferta-form .url{grid-column:1/-1}@media(max-width:640px){.oferta-form{grid-template-columns:1fr 1fr}.oferta{flex-direction:column}.oferta .precio{white-space:normal}}
 .presencial,.correo-factura,.llamada-plus{border:1px solid var(--line);border-radius:19px;padding:16px;margin-top:14px;background:#fbfbfd}.presencial canvas{height:170px}.guion{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px;line-height:1.5}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+/* Flujo coche sin bajar 2026-12-20: barra fija + pasos claros */
+.flujo{position:sticky;top:8px;z-index:4;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:20px;padding:12px;margin:14px 0;box-shadow:0 12px 32px rgba(0,0,0,.12)}
+.flujo-pasos{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.flujo-paso{font-size:12.5px;font-weight:800;padding:6px 10px;border-radius:980px;background:#f0f0f3;color:var(--muted)}
+.flujo-paso.ok{background:#e6f4ea;color:var(--green)}
+.flujo-botones{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.flujo-botones button{min-height:58px;padding:8px 4px;font-size:14px;line-height:1.15;border-radius:16px}
+.flujo-botones button.hecho{background:#e6f4ea;color:var(--green)}
+.flujo-botones button.principal{background:var(--blue);color:#fff}
+.flujo-cobro{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.flujo-metodos{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:8px 0}
+.flujo-metodos button{min-height:52px;padding:8px 4px;font-size:15px;border-radius:15px}
+.flujo-metodos button.act{background:#1d1d1f;color:#fff}
+@media(max-width:640px){.flujo-botones{grid-template-columns:repeat(5,1fr)}.flujo-botones button{font-size:12.5px;min-height:56px}}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -260,9 +275,9 @@ function descargar(nombre,contenido,tipo="text/csv;charset=utf-8"){
 }
 function filaGestor(o){const c=cobro(o),pag=pagado(o);return[
  o.datos?.factura_at||o.updated_at||o.created_at||"",o.factura_numero||"",o.cliente||"",o.telefono||"",o.matricula||"",o.datos?.vin||"",o.averia||"",
- r2(o.base),r2(o.iva),r2(o.total),r2(c.aseguradora||0),r2(c.franquicia||0),r2(c.cliente||0),r2(pag),r2(Math.max(0,aCent(o.total)-aCent(pag))/100),o.estado||""
+ r2(o.base),r2(o.iva),r2(o.total),r2(c.aseguradora||0),r2(c.franquicia||0),r2(c.cliente||0),r2(pag),r2(Math.max(0,aCent(o.total)-aCent(pag))/100),o.estado||"",[...new Set((o.pagos||[]).map(x=>x.metodo||"sin método"))].join(" + "),o.datos?.cerrado_at||""
 ].map(csvCelda).join(";");}
-const CABECERA_GESTOR="Fecha;Factura;Cliente;Telefono;Matricula;VIN;Averia;Base;IVA;Total;Aseguradora;Franquicia;Cliente_parte;Pagado;Pendiente;Estado";
+const CABECERA_GESTOR="Fecha;Factura;Cliente;Telefono;Matricula;VIN;Averia;Base;IVA;Total;Aseguradora;Franquicia;Cliente_parte;Pagado;Pendiente;Estado;Metodo_pago;Cerrado";
 window.exportarGestor=(soloFacturas=true)=>{
  const lista=ordenes.filter(o=>!soloFacturas||o.factura_numero);
  if(!lista.length)return aviso(soloFacturas?"Todavía no hay facturas para exportar.":"Todavía no hay coches para exportar.");
@@ -1660,9 +1675,34 @@ function pintarDetalle(){
  const comercial=configComercial(config),facturacion=o.datos?.facturacion||{},llamada=o.datos?.llamada||{},estadoLlamada=estadoLlamadaPlus(o,config);
  const pendientesPresencial=rt => rt.ts.filter(t=>!t.aprobada);
  const margen=r2(o.base-costePiezas);const rt=resumenTareas(o);
+ const flujo={hecho:!!o.datos?.hecho_at||["listo","facturado","cobrado","entregado"].includes(o.estado),
+  avisado:!!o.datos?.avisado_at,cobrado:faltaCobro<=0&&aCent(o.total)>0,
+  factura:!!o.factura_numero,cerrado:o.estado==="entregado"||!!o.datos?.cerrado_at};
+ const paso=(ok,txt)=>`<span class="flujo-paso ${ok?"ok":""}">${ok?"✅":"⬜"} ${txt}</span>`;
  document.getElementById("app").innerHTML=`<section class="card">
  <button class="small" onclick="detalleId=null;pintar()">← Volver</button>
  <h2 style="margin-top:14px"><span class="semaforo">${s}</span> ${esc(o.matricula)} <span class="badge ${cls}">${esc(txt)}</span></h2>
+ <div class="flujo" aria-label="Flujo del coche">
+  <div class="flujo-pasos">${paso(flujo.hecho,"Hecho")}${paso(flujo.avisado,"Avisado")}${paso(flujo.cobrado,"Cobrado")}${paso(flujo.factura,"Factura")}${paso(flujo.cerrado,"Cerrado")}</div>
+  <div class="flujo-botones">
+   <button type="button" id="flujo-hecho" class="${flujo.hecho?"hecho":"principal"}">✅<br>Hecho</button>
+   <button type="button" id="flujo-avisado" class="${flujo.avisado?"hecho":""}">📣<br>Avisado</button>
+   <button type="button" id="flujo-cobrar" class="${flujo.cobrado?"hecho":""}">💶<br>${flujo.cobrado?"Cobrado":"Cobrar"}</button>
+   <button type="button" id="flujo-factura" class="${flujo.factura?"hecho":""}">✉️<br>Factura</button>
+   <button type="button" id="flujo-cerrar" class="${flujo.cerrado?"hecho":""}">🔒<br>Cerrar</button>
+  </div>
+  <div class="flujo-cobro" id="flujo-cobro-panel" style="display:none">
+   <b>Cobrar ${eur(faltaCobro)}</b> <span class="sub">Total ${eur(o.total)} · pagado ${eur(pag)}</span>
+   <div class="flujo-metodos">
+    <button type="button" class="flujo-metodo act" data-metodo="efectivo">💵 Efectivo</button>
+    <button type="button" class="flujo-metodo" data-metodo="tarjeta">💳 Tarjeta</button>
+    <button type="button" class="flujo-metodo" data-metodo="Bizum">📱 Bizum</button>
+   </div>
+   <label>Importe €</label><input id="flujo-importe" inputmode="decimal" value="${faltaCobro||""}">
+   <div class="acciones"><button type="button" class="small" id="flujo-confirmar-cobro">Confirmar cobro</button></div>
+  </div>
+  <p class="sub" style="margin:10px 0 0">${flujo.cerrado?"🔒 Cerrado y guardado en historial fiscal. Descarga el CSV para Hacienda/gestor cuando quieras.":faltaCobro>0?"Falta cobrar "+eur(faltaCobro)+".":"Cobrado del todo."}${o.factura_numero?" Factura "+esc(o.factura_numero)+".":" Sin factura todavía."}</p>
+ </div>
  <p class="sub">${esc(o.cliente||"")} · ${esc(o.telefono||"")} · ${esc(o.averia||"")}<br>${o.datos?.vehiculo?.modelo?esc([o.datos.vehiculo.modelo,o.datos.vehiculo.motor,o.datos.vehiculo.ano,o.datos.vehiculo.variante,o.datos.vehiculo.version,o.datos.vehiculo.carroceria,o.datos.vehiculo.caja,o.datos.vehiculo.traccion].filter(Boolean).join(" · "))+"<br>":""}${o.datos?.vin?"VIN "+esc(o.datos.vin)+" · ":""}${o.datos?.km?esc(o.datos.km)+" km · ":""}${esc(o.datos?.combustible||"")} ${o.datos?.elevador?"· "+esc(o.datos.elevador):""} ${o.datos?.cita?"· Cita "+fecha(o.datos.cita):""}</p>
  ${(o.datos?.fotos||[]).length?`<div class="fotos">${o.datos.fotos.map(f=>`<img src="${f}">`).join("")}</div>`:""}
  ${o.datos?.firma?`<h3>Firma de recepción</h3><img class="foto" style="aspect-ratio:auto;object-fit:contain;background:#fff" src="${o.datos.firma}">`:""}
@@ -1767,7 +1807,7 @@ function pintarDetalle(){
  <div class="row"><select id="pagode"><option value="cliente">Cliente</option><option value="aseguradora">Aseguradora</option><option value="franquicia">Franquicia</option></select>
  <input id="pagoimporte" inputmode="decimal" placeholder="Importe €"></div>
  <div class="acciones"><button class="small" id="registrarpago">Registrar cobro</button></div>
- ${(o.pagos||[]).map(p=>`<div class="sub">💶 ${eur(p.importe)} de ${esc(p.de)} · ${fecha(p.cuando)}</div>`).join("")}
+ ${(o.pagos||[]).map(p=>`<div class="sub">💶 ${eur(p.importe)} de ${esc(p.de)}${p.metodo?" · "+esc(p.metodo):""} · ${fecha(p.cuando)}</div>`).join("")}
 
  ${esJefe()&&config.modulos?.rentabilidad?`<h3>Rentabilidad</h3>
  <div class="row"><div><label>Horas de mecánico</label><input id="horas" inputmode="decimal" value="${o.datos?.horas||""}" placeholder="2"></div>
@@ -1790,6 +1830,79 @@ function pintarDetalle(){
  </section>`;
  const hist=(que,porque="")=>o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que,porque}];
  const guardarY=async(msg)=>{try{o.autorizacion=document.getElementById("autorizacion").checked;await guardar(o);pintar();aviso(msg,true);}catch(e){aviso(e.message);}};
+ // Barra fija de flujo: Hecho -> Avisado -> Cobrar -> Factura -> Cerrar
+ let metodoCobro="efectivo";
+ document.querySelectorAll(".flujo-metodo").forEach(b=>b.onclick=()=>{metodoCobro=b.dataset.metodo;
+  document.querySelectorAll(".flujo-metodo").forEach(x=>x.classList.toggle("act",x===b));});
+ document.getElementById("flujo-hecho").onclick=async()=>{
+  if(flujo.cerrado)return aviso("Ese coche ya está cerrado.");
+  const rr=resumenTareas(o);
+  if(rr.bloqueadas.length||rr.hechas.length<rr.ts.length){
+   if(!confirm("Quedan tareas sin terminar o bloqueadas. ¿Marcar el coche como hecho igualmente?"))return;
+   hist("Hecho con tareas pendientes","Confirmado en la barra de flujo");}
+  o.lineas=(o.lineas||[]).map(l=>l.aprobada?{...l,estado_tarea:"hecha"}:l);
+  o.datos={...o.datos,hecho_at:new Date().toISOString()};
+  if(!["facturado","cobrado","entregado"].includes(o.estado))o.estado="listo";
+  hist("Coche hecho","Listo para avisar y cobrar");
+  await guardarY("✅ Coche hecho. Ahora avisa al cliente.");};
+ document.getElementById("flujo-avisado").onclick=async()=>{
+  if(!flujo.hecho&&!confirm("El coche aún no está marcado hecho. ¿Avisar igualmente?"))return;
+  o.datos={...o.datos,avisado_at:new Date().toISOString(),avisado_por:tel?"WhatsApp":"En persona / llamada"};
+  hist("Cliente avisado",tel?"WhatsApp coche listo":"Sin WhatsApp: aviso en persona o llamada");
+  try{await guardar(o);}catch(e){return aviso(e.message);}
+  pintar();
+  if(tel)window.open(waListo,"_blank");
+  aviso(tel?"📣 Avisado: WhatsApp abierto, pulsa enviar tú.":"📣 Marcado como avisado en persona.",true);};
+ document.getElementById("flujo-cobrar").onclick=()=>{
+  if(flujo.cobrado)return aviso("Ya está cobrado del todo: "+eur(o.total),true);
+  const panel=document.getElementById("flujo-cobro-panel");
+  panel.style.display=panel.style.display==="none"?"block":"none";
+  if(panel.style.display==="block")document.getElementById("flujo-importe").focus();};
+ document.getElementById("flujo-confirmar-cobro").onclick=async()=>{
+  const imp=deCent(aCent(document.getElementById("flujo-importe").value));
+  if(imp<=0)return aviso("Pon un importe.");
+  if(r2(pag+imp)>r2(o.total))return aviso("Ese cobro pasa del total. Falta "+eur(faltaCobro));
+  const b=bloqueo({...o,autorizacion:document.getElementById("autorizacion").checked});
+  if(b){const motivo=excepcionGerencial("Bloqueo: "+b+". Quieres cobrar.");if(!motivo)return;hist("Cobro con salto de bloqueo",motivo);}
+  o.pagos=[...(o.pagos||[]),{de:"cliente",metodo:metodoCobro,importe:imp,cuando:new Date().toISOString()}];
+  const completo=r2(pag+imp)===r2(o.total);
+  if(completo&&o.estado!=="entregado")o.estado="cobrado";
+  hist("Cobro "+eur(imp)+" · "+metodoCobro,completo?"Cobrado del todo":"Quedan "+eur(r2(o.total-pag-imp)));
+  await guardarY(completo?"💶 Cobrado del todo con "+metodoCobro+".":"💶 Cobro guardado. Quedan "+eur(r2(o.total-pag-imp))+".");};
+ document.getElementById("flujo-factura").onclick=async()=>{
+  try{
+   if(!o.factura_numero){
+    const b=bloqueo({...o,autorizacion:document.getElementById("autorizacion").checked});
+    if(b){const motivo=excepcionGerencial("Bloqueo: "+b+". Quieres facturar.");if(!motivo)return;hist("Factura con salto de bloqueo",motivo);}
+    o.factura_numero="F-"+new Date().getFullYear()+"-"+String(ordenes.filter(x=>x.factura_numero).length+1).padStart(4,"0");
+    o.datos={...o.datos,factura_at:new Date().toISOString()};
+    if(!["cobrado","entregado"].includes(o.estado))o.estado="facturado";
+    hist("Factura emitida "+o.factura_numero);}
+   let email=(facturacion.email||o.datos?.email||"").trim();
+   if(!email){email=(prompt("Correo del cliente para enviar la factura:")||"").trim();
+    if(email&&!emailValido(email))return aviso("Ese correo no parece válido.");}
+   if(email)o.datos={...o.datos,email,facturacion:{...(o.datos?.facturacion||{}),email,correo_preparado_at:new Date().toISOString()}};
+   hist(email?"Correo de factura preparado para "+email:"Factura lista sin correo","Envío manual del taller");
+   await guardar(o);pintar();
+   if(email){const asunto="Factura "+o.factura_numero+" · "+o.matricula+" · "+config.nombre;
+    location.href="mailto:"+encodeURIComponent(email)+"?subject="+encodeURIComponent(asunto)+"&body="+encodeURIComponent(textoFacturaCorreo(o,config,link));
+    aviso("✉️ Factura "+o.factura_numero+" lista. Correo abierto: revísalo y pulsa enviar tú.",true);}
+   else aviso("✉️ Factura "+o.factura_numero+" emitida. Sin correo: usa Imprimir / PDF abajo.",true);
+  }catch(e){aviso(e.message);}};
+ document.getElementById("flujo-cerrar").onclick=async()=>{
+  if(flujo.cerrado){exportarFacturaCSV(o.id);return;}
+  const faltan=[];
+  if(!flujo.hecho)faltan.push("marcar Hecho");
+  if(!flujo.cobrado)faltan.push("cobrar "+eur(faltaCobro));
+  if(!flujo.factura)faltan.push("emitir la factura");
+  if(faltan.length)return aviso("Antes de cerrar falta: "+faltan.join(", ")+".");
+  if(!confirm("Cerrar "+o.matricula+" y guardarlo en el historial fiscal para Hacienda/gestor?"))return;
+  o.estado="entregado";
+  o.datos={...o.datos,cerrado_at:new Date().toISOString(),fiscal_guardado_at:new Date().toISOString()};
+  hist("Coche cerrado y guardado","Historial fiscal · factura "+(o.factura_numero||"")+" · "+eur(o.total));
+  try{await guardar(o);}catch(e){return aviso(e.message);}
+  pintar();exportarFacturaCSV(o.id);
+  aviso("🔒 Cerrado y guardado para Hacienda. CSV descargado.",true);};
  let firmaPresencial="";
  const canvasPresencial=document.getElementById("firma-presencial");
  if(canvasPresencial)firmaCanvas(canvasPresencial,v=>firmaPresencial=v);

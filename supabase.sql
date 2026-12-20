@@ -628,7 +628,9 @@ begin
    'base',0,'iva',0,'total',0,'estado',o.estado,
    'aprobado_cliente',o.aprobado_cliente,'aprobado_at',null,
    'created_at',o.created_at,'updated_at',o.updated_at,
-   'datos',jsonb_build_object('vin',o.datos->>'vin','km',o.datos->>'km',
+   'datos',jsonb_build_object('vin',o.datos->>'vin',
+     'vehiculo',coalesce(o.datos->'vehiculo','null'::jsonb),
+     'km',o.datos->>'km',
      'combustible',o.datos->>'combustible','cita',o.datos->>'cita',
      'elevador',o.datos->>'elevador','mecanico',o.datos->>'mecanico',
      'mecanico_id',o.datos->>'mecanico_id','fotos',coalesce(o.datos->'fotos','[]'::jsonb)),
@@ -761,7 +763,7 @@ revoke execute on function public.sesion_usuario(text) from public,anon,authenti
 create or replace function public.panel_guardar_orden(p_sesion text,p_orden jsonb) returns public.ordenes
 language plpgsql security definer set search_path=public,extensions as $$
 declare v public.ordenes; v_id uuid; v_base numeric; u record; v_mec public.empleados; v_iva numeric; v_total numeric;
- v_lineas jsonb; v_pagos jsonb; v_pagado numeric; v_cobro jsonb; v_estado text; l jsonb; p jsonb; v_parte numeric;
+ v_lineas jsonb; v_pagos jsonb; v_pagado numeric; v_cobro jsonb; v_estado text; v_linea jsonb; v_pago jsonb; v_parte numeric;
 begin
  select * into u from sesion_usuario(p_sesion);
  if not found then raise exception 'Sesión caducada'; end if;
@@ -770,15 +772,15 @@ begin
  v_lineas=coalesce(p_orden->'lineas','[]'::jsonb);
  if jsonb_typeof(v_lineas)<>'array' then raise exception 'Presupuesto no válido'; end if;
  v_base=0;
- for l in select * from jsonb_array_elements(v_lineas) loop
-   if coalesce((l->>'precio')::numeric,0)<0 then raise exception 'Una línea no puede ser negativa'; end if;
-   v_base=v_base+round(coalesce((l->>'precio')::numeric,0),2);
+ for v_linea in select * from jsonb_array_elements(v_lineas) loop
+   if coalesce((v_linea->>'precio')::numeric,0)<0 then raise exception 'Una línea no puede ser negativa'; end if;
+   v_base=v_base+round(coalesce((v_linea->>'precio')::numeric,0),2);
  end loop;
  v_base=round(v_base,2); v_iva=round(v_base*0.21,2); v_total=round(v_base+v_iva,2);
  v_pagos=coalesce(p_orden->'pagos','[]'::jsonb); v_pagado=0;
- for p in select * from jsonb_array_elements(v_pagos) loop
-   if coalesce((p->>'importe')::numeric,0)<=0 then raise exception 'Un cobro debe ser mayor que 0'; end if;
-   v_pagado=v_pagado+round((p->>'importe')::numeric,2);
+ for v_pago in select * from jsonb_array_elements(v_pagos) loop
+   if coalesce((v_pago->>'importe')::numeric,0)<=0 then raise exception 'Un cobro debe ser mayor que 0'; end if;
+   v_pagado=v_pagado+round((v_pago->>'importe')::numeric,2);
  end loop;
  if round(v_pagado,2)>v_total then raise exception 'Lo cobrado pasa del total'; end if;
  v_cobro=coalesce(p_orden->'datos'->'cobro',null);
@@ -787,23 +789,23 @@ begin
      raise exception 'El reparto no puede tener cantidades negativas'; end if;
    if round(coalesce((v_cobro->>'aseguradora')::numeric,0)+coalesce((v_cobro->>'franquicia')::numeric,0)+coalesce((v_cobro->>'cliente')::numeric,0),2)<>v_total then
      raise exception 'El reparto no cuadra con el total'; end if;
-   for p in select * from jsonb_array_elements(v_pagos) loop
-     v_parte=coalesce((v_cobro->>(p->>'de'))::numeric,0);
-     if (select coalesce(sum(round((x->>'importe')::numeric,2)),0) from jsonb_array_elements(v_pagos) x where x->>'de'=p->>'de')>v_parte then
-       raise exception 'Ese cobro pasa de la parte de %',p->>'de'; end if;
+   for v_pago in select * from jsonb_array_elements(v_pagos) loop
+     v_parte=coalesce((v_cobro->>(v_pago->>'de'))::numeric,0);
+     if (select coalesce(sum(round((x->>'importe')::numeric,2)),0) from jsonb_array_elements(v_pagos) x where x->>'de'=v_pago->>'de')>v_parte then
+       raise exception 'Ese cobro pasa de la parte de %',v_pago->>'de'; end if;
    end loop;
  end if;
 
  -- Asignación por tarea: el id debe ser un mecánico activo y el nombre lo pone el servidor.
  select coalesce(jsonb_agg(
-   case when coalesce(l->>'asignado_id','')='' then l-'asignado_id'-'asignado_nombre'
-        else l||jsonb_build_object('asignado_nombre',
-          (select nombre from empleados where id=(l->>'asignado_id')::uuid and activo and rol='mecanico'))
+   case when coalesce(linea->>'asignado_id','')='' then linea-'asignado_id'-'asignado_nombre'
+        else linea||jsonb_build_object('asignado_nombre',
+          (select nombre from empleados where id=(linea->>'asignado_id')::uuid and activo and rol='mecanico'))
    end order by ord),'[]'::jsonb)
   into v_lineas
-  from jsonb_array_elements(v_lineas) with ordinality as x(l,ord);
- if exists(select 1 from jsonb_array_elements(v_lineas) l
-           where coalesce(l->>'asignado_id','')<>'' and coalesce(l->>'asignado_nombre','')='') then
+  from jsonb_array_elements(v_lineas) with ordinality as x(linea,ord);
+ if exists(select 1 from jsonb_array_elements(v_lineas) linea
+           where coalesce(linea->>'asignado_id','')<>'' and coalesce(linea->>'asignado_nombre','')='') then
    raise exception 'El mecánico asignado no existe o no está activo';
  end if;
  if coalesce(p_orden->'datos'->>'mecanico_id','')<>'' then

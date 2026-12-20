@@ -58,13 +58,21 @@ export default async function handler(req, res) {
     } finally { clearTimeout(timer); }
     const data = await r.json().catch(() => null);
     if (!r.ok) return res.status(502).json({ error: data?.detail || data?.message || `Autoref respondió ${r.status}. Escribe los datos a mano.` });
-    const item = Array.isArray(data) ? data[0] : (data?.data?.[0] || data?.VIN_INFO || data);
+    const bruto = Array.isArray(data) ? data[0] : (data?.data?.[0] || data?.VIN_INFO || data);
+    const item = bruto ? {...(bruto.configurations?.[0] || {}), ...bruto} : null;
     if (!item) return res.status(200).json({ encontrado: false, mensaje: "Autoref no encontró ese VIN. Revisa el bastidor o escribe a mano." });
     const datos = {
       marca: item.BRAND || "", modelo: item.BRAND_MODEL || [item.MODEL, item.MODEL2].filter(Boolean).join(" "),
       motor: [item.POWER_DIN ? `${Math.round(item.POWER_DIN)} CV` : "", item.FUEL || ""].filter(Boolean).join(" · "),
       combustible: item.FUEL || "", potencia_cv: item.POWER_DIN || null,
-      ano: item.DATE_FIRST_CIRCULATION || null, fuente: "autoref",
+      ano: item.DATE_FIRST_CIRCULATION || null,
+      variante: [item.MODEL2, item.MODEL3].filter(Boolean).join(" ") || item.VARIANT || "",
+      version: item.VERSION || item.MODEL_COC || "",
+      carroceria: item.BODY || item.BODY_TYPE || "",
+      caja: Array.isArray(item.GEARBOX) ? item.GEARBOX.join(", ") : (item.GEARBOX || item.TRANSMISSION || ""),
+      traccion: item.DRIVETRAIN || "",
+      potencia_kw: item.POWER_KW || null,
+      fuente: "autoref",
     };
     await rpc("panel_vehiculo_guardar", { p_sesion: sesion, p_matricula: mat, p_vin: v, p_datos: datos });
     return res.status(200).json({ encontrado: true, matricula: mat, vin: v, datos, fuente: "autoref", uso });

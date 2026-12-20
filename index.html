@@ -112,6 +112,14 @@ nav button{min-height:48px;padding:10px 14px;color:#48484a;font-weight:700;white
  .scan-grid{gap:8px}.chips{grid-template-columns:repeat(2,1fr)}
 }
 @media(max-width:380px){nav{grid-template-columns:repeat(4,minmax(0,1fr))}.wrap{padding-bottom:238px}.scan-grid button{font-size:14px}}
+/* Navegación móvil una fila 2026-12-20: no tapa el formulario */
+@media(max-width:640px){
+ .wrap{padding-bottom:104px!important}
+ nav{display:flex!important;grid-template-columns:none!important;overflow-x:auto!important;overflow-y:hidden;width:calc(100% - 16px);padding:6px;gap:4px;scrollbar-width:none}
+ nav button{flex:0 0 auto;min-height:46px;padding:9px 13px;font-size:13px;white-space:nowrap;overflow-wrap:normal}
+ .usuario-bar{flex-wrap:nowrap}.usuario-identidad{flex:1 1 auto;min-width:0}.usuario-identidad>span:last-child{min-width:0}.usuario-nombre,.usuario-rol{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cambiar-usuario{flex:0 0 auto;padding:10px 13px}
+}
+@media(max-width:380px){.wrap{padding-bottom:104px!important}nav{grid-template-columns:none!important}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
@@ -1080,6 +1088,8 @@ function infoCocheMecanico(o){
  if(motor)lineas.push("⚙️ Motor: "+motor);
  else if(tipoCombustible)lineas.push("⛽ "+tipoCombustible);
  if(limpio(d.vin))lineas.push("VIN: "+limpio(d.vin));
+ const extra=[v.variante,v.version,v.carroceria,v.caja,v.traccion].map(limpio).filter(Boolean).join(" · ");
+ if(extra)lineas.push(extra);
  const uso=[km,nivel?"depósito: "+nivel.toLowerCase():""].filter(Boolean).join(" · ");
  if(uso)lineas.push(uso);
  if(!titulo&&!lineas.length)return "";
@@ -1489,7 +1499,7 @@ function pintarNueva(){
   try{const r=await fetch("/api/vehiculo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sesion,matricula:document.getElementById("matricula").value,vin:document.getElementById("vin").value})});
    const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"No se pudo buscar");
    if(d.encontrado){if(d.vin)document.getElementById("vin").value=d.vin;vehiculoDatos=d.datos||null;
-    sal.textContent="✅ "+[d.datos?.modelo||d.datos?.marca,d.datos?.motor,d.datos?.ano].filter(Boolean).join(" · ")+(d.cache?" (guardado, sin gastar consulta)":"");
+    sal.textContent="✅ "+[d.datos?.modelo||d.datos?.marca,d.datos?.motor,d.datos?.ano,d.datos?.variante,d.datos?.version,d.datos?.carroceria,d.datos?.caja,d.datos?.traccion].filter(Boolean).join(" · ")+(d.cache?" (guardado, sin gastar consulta)":"")+" · Km: escríbelos del cuadro";
     aviso("Datos del coche puestos. Revísalos antes de crear.",true);}
    else{sal.textContent="⚠️ "+(d.mensaje||"Sin datos. Escanea el VIN o escribe a mano.");}
   }catch(e){sal.textContent="⚠️ "+e.message;}finally{b.disabled=false;b.textContent="🔎 Datos coche";}};
@@ -1543,7 +1553,7 @@ function pintarDetalle(){
  document.getElementById("app").innerHTML=`<section class="card">
  <button class="small" onclick="detalleId=null;pintar()">← Volver</button>
  <h2 style="margin-top:14px"><span class="semaforo">${s}</span> ${esc(o.matricula)} <span class="badge ${cls}">${esc(txt)}</span></h2>
- <p class="sub">${esc(o.cliente||"")} · ${esc(o.telefono||"")} · ${esc(o.averia||"")}<br>${o.datos?.vehiculo?.modelo?esc(o.datos.vehiculo.modelo)+(o.datos.vehiculo.motor?" · "+esc(o.datos.vehiculo.motor):"")+"<br>":""}${o.datos?.vin?"VIN "+esc(o.datos.vin)+" · ":""}${o.datos?.km?esc(o.datos.km)+" km · ":""}${esc(o.datos?.combustible||"")} ${o.datos?.elevador?"· "+esc(o.datos.elevador):""} ${o.datos?.cita?"· Cita "+fecha(o.datos.cita):""}</p>
+ <p class="sub">${esc(o.cliente||"")} · ${esc(o.telefono||"")} · ${esc(o.averia||"")}<br>${o.datos?.vehiculo?.modelo?esc([o.datos.vehiculo.modelo,o.datos.vehiculo.motor,o.datos.vehiculo.ano,o.datos.vehiculo.variante,o.datos.vehiculo.version,o.datos.vehiculo.carroceria,o.datos.vehiculo.caja,o.datos.vehiculo.traccion].filter(Boolean).join(" · "))+"<br>":""}${o.datos?.vin?"VIN "+esc(o.datos.vin)+" · ":""}${o.datos?.km?esc(o.datos.km)+" km · ":""}${esc(o.datos?.combustible||"")} ${o.datos?.elevador?"· "+esc(o.datos.elevador):""} ${o.datos?.cita?"· Cita "+fecha(o.datos.cita):""}</p>
  ${(o.datos?.fotos||[]).length?`<div class="fotos">${o.datos.fotos.map(f=>`<img src="${f}">`).join("")}</div>`:""}
  ${o.datos?.firma?`<h3>Firma de recepción</h3><img class="foto" style="aspect-ratio:auto;object-fit:contain;background:#fff" src="${o.datos.firma}">`:""}
  <div class="acciones"><button class="small" onclick="copiar('${link}')">Copiar link mágico</button>${tel?`<a class="btn" target="_blank" href="${wa}">${pendientesAprobar.length?"WhatsApp: pedir aprobación":"WhatsApp al cliente"}</a>`:`<span class="badge bad">Sin teléfono: no se puede enviar por WhatsApp</span>`}

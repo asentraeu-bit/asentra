@@ -129,3 +129,9 @@ GitHub: push bloqueado (403) hasta que el dueño seleccione el repo `asentraeu-b
 - Resumen: cobrado, por cobrar, beneficio calculable, beneficio si cobra todo, coches que pierden dinero y coches sin calcular. Los que pierden salen primero en rojo.
 - Sin inventar costes: si una pieza nueva no tiene coste o faltan horas/coste por hora, el coche queda «No calculable» y dice qué falta; no entra en el beneficio total. La pieza rota identificada no cuenta como coste de reparación.
 - Antes de alquiler, luz y gastos generales: es beneficio estimado del coche, no beneficio neto del taller. Caché `asentra-v13`.
+
+## Corrección 2026-12-20: crear coche y navegación móvil
+- `panel_guardar_orden`: renombrados variable y alias de líneas/pagos; fuera el error `column reference "l" is ambiguous` al crear coche y generar link.
+- Navegación móvil en una fila deslizable, sin tapar el formulario; cabecera de usuario compacta. Caché `asentra-v16`.
+- Autoref no da km reales: se escriben del cuadro. Si la API trae variante, versión, carrocería, caja o tracción, se guardan y se muestran en recepción, ficha y mecánico.
+- Probado en Supabase con rollback: coche completo 3456HGD, 2 tareas, total 410,00 € y vista cliente por token correcta, sin dejar datos de prueba.

@@ -39,7 +39,7 @@ export default async function handler(req, res) {
     if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(v))
       return res.status(200).json({
         encontrado: false, necesita_vin: true,
-        mensaje: "Autoref no da el VIN desde la matrícula en su API pública. Escanea el VIN una vez y Asentra lo recordará para esa matrícula.",
+        mensaje: "Escanea el VIN una vez y Asentra lo recordará.",
       });
 
     const uso = await rpc("panel_autoref_reservar", { p_sesion: sesion });

@@ -99,6 +99,19 @@ nav button{min-height:48px;padding:10px 14px;color:#48484a;font-weight:700;white
 @media(max-width:640px){.wrap{padding:16px 12px 128px}.card{padding:18px;border-radius:22px}.roles-grid{grid-template-columns:1fr}.rol-card{padding:14px}.login-card{margin-top:8px;padding:24px 18px}.kpis{grid-template-columns:1fr 1fr 1fr;gap:8px}.kpi{padding:12px}.kpi b{font-size:20px}.orden{padding:14px}.cambio-fondo{padding:8px}.cambio-hoja{border-radius:25px;padding:20px 16px}}
 .rent-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}.rent-kpi{background:var(--surface2,#f5f5f7);border-radius:16px;padding:14px}.rent-kpi b{display:block;font-size:24px;margin-top:4px}.rent-neg{color:#b42318}.rent-pos{color:#067647}.rent-falta{color:#b54708}
 @media(max-width:430px){.kpis{grid-template-columns:1fr}.usuario-bar{align-items:stretch}.usuario-identidad{flex:1}.cambiar-usuario{flex:1}}
+/* Recepción móvil compacta 2026-12-20 */
+.scan-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}.scan-grid button{width:100%;min-height:52px;padding:11px 8px;font-size:15px;line-height:1.15}
+.ayuda{margin-top:12px;border:1px solid var(--line);border-radius:16px;background:#fbfbfd;padding:0 14px}.ayuda summary{cursor:pointer;font-weight:750;padding:13px 0;list-style:none}.ayuda summary::-webkit-details-marker{display:none}.ayuda summary:after{content:"＋";float:right;color:var(--blue)}.ayuda[open] summary:after{content:"−"}.ayuda p{margin:0 0 13px}
+#datosvehiculo{margin-top:10px;font-weight:650}
+.chips{display:grid;grid-template-columns:repeat(3,1fr)}.chip{width:100%;padding:10px 6px;line-height:1.15}
+@media(max-width:640px){
+ .wrap{padding-bottom:196px}
+ nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible;width:calc(100% - 16px);border-radius:22px;padding:6px;gap:4px}
+ nav button{min-width:0;min-height:44px;padding:8px 2px;font-size:12px;line-height:1.1;white-space:normal;overflow-wrap:anywhere}
+ .card{padding:16px}h2{font-size:21px}
+ .scan-grid{gap:8px}.chips{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:380px){nav{grid-template-columns:repeat(4,minmax(0,1fr))}.wrap{padding-bottom:238px}.scan-grid button{font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
@@ -943,7 +956,7 @@ window.marcarRecordatorioEnviado=async(id,tipo)=>{const o=ordenes.find(x=>x.id==
  try{await guardar(o);pintar();aviso("Recordatorio "+tipo+" marcado como enviado.",true);}catch(e){aviso(e.message);}};
 function pintar(){
  pintarUsuario();
- const nav=document.getElementById("nav");nav.style.display="flex";
+ const nav=document.getElementById("nav");nav.style.display="";
  if(esMecanico()){detalleId=null;if(!["mecanico","fichaje"].includes(vista))vista="mecanico";}
  if(esRecepcion()&&["ajustes","equipo","rentabilidad"].includes(vista))vista="hoy";
  if(vista==="rentabilidad"&&(!esJefe()||!config.modulos?.rentabilidad))vista="hoy";
@@ -953,7 +966,7 @@ function pintar(){
  if(config.modulos?.fichaje)tabs.push(["fichaje","Fichaje"]);
  if(esJefe()&&config.modulos?.rentabilidad)tabs.push(["rentabilidad","Dinero"]);
  if(esJefe())tabs.push(["equipo","Equipo"],["ajustes","Ajustes"]);
- nav.style.display=vista==="mecanico"&&!detalleId?"none":"flex";
+ nav.style.display=vista==="mecanico"&&!detalleId?"none":"";
  nav.innerHTML=tabs.map(([k,t])=>`<button class="${vista===k?"act":""}" data-v="${k}">${t}</button>`).join("");
  nav.querySelectorAll("button").forEach(b=>b.onclick=async()=>{vista=b.dataset.v;detalleId=null;try{await cargar();}catch(e){}pintar();});
  if(detalleId)return pintarDetalle();
@@ -1145,15 +1158,15 @@ let fotosNuevas=[],firmaNueva="";
 let cronoTimer=null,cronoInicio=0;
 function pintarNueva(){
  fotosNuevas=[];firmaNueva="";cronoInicio=Date.now();clearInterval(cronoTimer);
- document.getElementById("app").innerHTML=`<section class="card"><h2>Recepción en 60 segundos <span class="badge blue" id="crono">0:00</span></h2><p class="sub">Cronómetro en marcha: matrícula, fotos, firma y presupuesto sin reescribir.</p>
+ document.getElementById("app").innerHTML=`<section class="card"><h2>Recepción en 60 segundos <span class="badge blue" id="crono">0:00</span></h2><p class="sub">Matrícula, fotos, firma y presupuesto.</p>
  <div class="row"><div><label>Matrícula *</label><input id="matricula" placeholder="1234 ABC"></div><div><label>Cliente</label><input id="cliente" placeholder="Nombre"></div></div>
  <label>VIN / bastidor (opcional)</label><input id="vin" placeholder="17 caracteres" maxlength="17" style="text-transform:uppercase">
- <div class="acciones"><button class="small" id="escanearmatricula" type="button">📷 Escanear matrícula</button><button class="small" id="escanearvin" type="button">📷 Escanear VIN / bastidor</button><button class="small" id="galeriaescaneo" type="button">🖼️ Foto de galería / anuncio</button><button class="small" id="buscarvehiculo" type="button">🔎 Buscar datos del coche</button></div><div id="datosvehiculo" class="sub"></div>
+ <div class="scan-grid"><button class="small" id="escanearmatricula" type="button">📷 Matrícula</button><button class="small" id="escanearvin" type="button">📷 VIN</button><button class="small" id="galeriaescaneo" type="button">🖼️ Galería</button><button class="small" id="buscarvehiculo" type="button">🔎 Datos coche</button></div><div id="datosvehiculo" class="sub"></div>
  <input id="fotoescaneo" type="file" accept="image/*" capture="environment" style="display:none">
  <input id="fotoescaneogaleria" type="file" accept="image/*" style="display:none">
  <div id="scanner"></div>
- <p class="sub">Cámara: que la matrícula o el VIN ocupen todo el ancho del marco, recta y sin brillo; verde = leído y se pone solo, amarillo = casi y puedes ponerlo con un toque si lo ves bien. Foto de galería/anuncio: localiza la placa sola y la lee, sin apuntar a la pantalla. Todo se lee en tu móvil, sin inventar. Buscar datos: si esa matrícula ya estuvo en Asentra, rellena su VIN; con VIN escaneado, Autoref da marca, modelo y motor y queda guardado para la próxima vez. Placa antigua: escríbela a mano.</p>
- <label>Plantilla rápida (precios editables)</label><div class="chips" id="plantillas">${PLANTILLAS.map((pl,i)=>`<button class="chip" type="button" data-plantilla="${i}">${esc(pl.nombre)}</button>`).join("")}</div>
+ <details class="ayuda"><summary>Ayuda de cámara</summary><p class="sub">Placa recta, sin brillo y ocupando el marco. Verde: leído. Amarillo: casi. Galería lee la foto guardada. Placa antigua: a mano.</p></details>
+ <label>Plantilla rápida</label><div class="chips" id="plantillas">${PLANTILLAS.map((pl,i)=>`<button class="chip" type="button" data-plantilla="${i}">${esc(pl.nombre)}</button>`).join("")}</div>
  <div class="row"><div><label>Teléfono WhatsApp</label><input id="telefono" inputmode="tel" placeholder="600 000 000"></div><div><label>Km</label><input id="km" inputmode="numeric" placeholder="120000"></div></div>
  <label>Avería / trabajo</label><textarea id="averia" rows="2" placeholder="Frenos delanteros"></textarea>
  <div class="row"><div><label>Combustible</label><select id="combustible"><option>Medio</option><option>Reserva</option><option>Cuarto</option><option>Tres cuartos</option><option>Lleno</option></select></div>
@@ -1476,7 +1489,7 @@ function pintarNueva(){
     sal.textContent="✅ "+[d.datos?.modelo||d.datos?.marca,d.datos?.motor,d.datos?.ano].filter(Boolean).join(" · ")+(d.cache?" (guardado, sin gastar consulta)":"");
     aviso("Datos del coche puestos. Revísalos antes de crear.",true);}
    else{sal.textContent="⚠️ "+(d.mensaje||"Sin datos. Escanea el VIN o escribe a mano.");}
-  }catch(e){sal.textContent="⚠️ "+e.message;}finally{b.disabled=false;b.textContent="🔎 Buscar datos del coche";}};
+  }catch(e){sal.textContent="⚠️ "+e.message;}finally{b.disabled=false;b.textContent="🔎 Datos coche";}};
  document.getElementById("crear").onclick=async()=>{try{
   const matricula=document.getElementById("matricula").value.trim().toUpperCase().replace(/\s+/g,"");if(!matricula)throw new Error("Pon la matrícula");
   if(!RE_MATRICULA.test(matricula)&&!confirm("«"+matricula+"» no es una matrícula moderna (4 dígitos + 3 consonantes). Si es placa antigua y la has escrito a mano mirando el coche, acepta. Si no, cancela y corrígela."))throw new Error("Matrícula sin confirmar: corrígela mirando el coche");

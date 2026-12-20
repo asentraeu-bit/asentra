@@ -135,3 +135,11 @@ GitHub: push bloqueado (403) hasta que el dueño seleccione el repo `asentraeu-b
 - Navegación móvil en una fila deslizable, sin tapar el formulario; cabecera de usuario compacta. Caché `asentra-v16`.
 - Autoref no da km reales: se escriben del cuadro. Si la API trae variante, versión, carrocería, caja o tracción, se guardan y se muestran en recepción, ficha y mecánico.
 - Probado en Supabase con rollback: coche completo 3456HGD, 2 tareas, total 410,00 € y vista cliente por token correcta, sin dejar datos de prueba.
+
+## Fases 2026-12-20: estructura y flujo comercial
+- Módulos en orden único: Hoy, Recepción, Coches, Mecánico, Piezas, Avisos, Agenda, Fichaje, Dinero, Equipo y Ajustes. Permisos recortan sin reordenar; mecánico solo Mis tareas/Fichaje y recepción no ve Dinero/Equipo/Ajustes. Registro `MODULOS_ASENTRA` y reglas puras `FASES` probables.
+- Cliente en persona sin WhatsApp: en la ficha marca tareas, firma en pantalla del taller y quedan aprobadas por tarea con firma, fecha, conceptos e historial. Sin firma o sin tarea marcada no aprueba.
+- Factura por correo preparada: correo del cliente en recepción/ficha, texto con factura, líneas, IVA, total y link mágico; se abre en la app de correo del taller y el taller pulsa enviar. Opt-in ITV/aceite en ficha y link cliente (`cliente_recordatorios`), descuento configurable en Ajustes (0-50%, defecto 10%). Avisos no deja contactar sin permiso.
+- Piezas comparador manual: precios reales guardados por proveedor con envío, plazo y enlace http/https; ordena por total pieza+envío, marca la más barata guardada y al elegirla pone proveedor/coste/fecha prometida. Abrir compra es manual; Asentra no inventa precios ni compra. Mecánico no recibe ofertas/proveedor/coste desde servidor.
+- Llamada coche listo Plan Plus preparada: guion, permiso del cliente por coche, activación y proveedor en Ajustes, estado `preparada_para_proveedor` e historial. No hay llamada real hasta conectar proveedor; sin Plus/proveedor/permiso/teléfono/coche listo no se prepara.
+- Sin tablas nuevas: datos en `ordenes.datos`, ofertas en `ordenes.piezas[].ofertas`, comercial en `taller_config.modulos.comercial`. Caché `asentra-v17`.

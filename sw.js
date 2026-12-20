@@ -1,6 +1,6 @@
 // Asentra sin cobertura básico: guarda la pantalla para abrirla sin red.
 // Los datos viven en Supabase; los cambios sin red se encolan en la propia app.
-const CACHE = "asentra-v16";
+const CACHE = "asentra-v17";
 const ARCHIVOS = ["./", "./index.html"];
 
 self.addEventListener("install", (event) => {

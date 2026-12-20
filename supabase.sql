@@ -913,3 +913,99 @@ end $$;
 grant execute on function public.panel_vehiculo_cache(text,text,text),
  public.panel_autoref_reservar(text),public.panel_vehiculo_guardar(text,text,text,jsonb)
  to anon,authenticated;
+
+-- ===== Fases 2026-12-20: módulos, presencial, correo/opt-in, ofertas, Plus =====
+-- Sin tablas nuevas: presencial/correo/llamada viven en ordenes.datos,
+-- ofertas guardadas en ordenes.piezas[].ofertas y ajustes comerciales en
+-- taller_config.modulos.comercial. Nada envía correo, compra ni llama solo.
+-- El mecánico no recibe ofertas ni precios de proveedor.
+drop function if exists public.panel_listar(text);
+create or replace function public.panel_listar(p_sesion text) returns setof jsonb
+language plpgsql security definer set search_path=public,extensions as $$
+declare u record;
+begin
+ select * into u from sesion_usuario(p_sesion);
+ if not found then raise exception 'Sesión caducada'; end if;
+ if u.rol<>'mecanico' then
+   return query select to_jsonb(o) from ordenes o order by o.created_at desc limit 100;
+   return;
+ end if;
+ -- Mecánico: solo coches con alguna tarea suya; sin token, teléfono, precios,
+ -- pagos, factura, firma ni cobro. Las líneas ajenas quedan como hueco para
+ -- no mover los índices de sus tareas.
+ return query
+ select jsonb_build_object(
+   'id',o.id,'token','','taller',o.taller,'matricula',o.matricula,
+   'cliente',o.cliente,'telefono','','averia',o.averia,'foto_url',null,
+   'lineas',coalesce((select jsonb_agg(
+      case when coalesce(nullif(l->>'asignado_id',''),o.datos->>'mecanico_id')=u.empleado_id::text
+        then jsonb_build_object('concepto',l->>'concepto','precio',0,
+          'aprobada',coalesce((l->>'aprobada')::boolean,false),
+          'estado_tarea',coalesce(l->>'estado_tarea','pendiente'),
+          'asignado_id',u.empleado_id,'asignado_nombre',u.nombre)
+        else jsonb_build_object('concepto','Otra tarea','precio',0,'aprobada',false,
+          'estado_tarea',coalesce(l->>'estado_tarea','pendiente'),
+          'asignado_id',l->>'asignado_id','asignado_nombre',l->>'asignado_nombre')
+      end order by ord)
+     from jsonb_array_elements(coalesce(o.lineas,'[]'::jsonb)) with ordinality as x(l,ord)),'[]'::jsonb),
+   'base',0,'iva',0,'total',0,'estado',o.estado,
+   'aprobado_cliente',o.aprobado_cliente,'aprobado_at',null,
+   'created_at',o.created_at,'updated_at',o.updated_at,
+   'datos',jsonb_build_object('vin',o.datos->>'vin',
+     'vehiculo',coalesce(o.datos->'vehiculo','null'::jsonb),
+     'km',o.datos->>'km',
+     'combustible',o.datos->>'combustible','cita',o.datos->>'cita',
+     'elevador',o.datos->>'elevador','mecanico',o.datos->>'mecanico',
+     'mecanico_id',o.datos->>'mecanico_id','fotos',coalesce(o.datos->'fotos','[]'::jsonb)),
+   'historial','[]'::jsonb,
+   'piezas',coalesce((select jsonb_agg(p-'coste'-'proveedor'-'ofertas'-'oferta_elegida' order by ord)
+     from jsonb_array_elements(coalesce(o.piezas,'[]'::jsonb)) with ordinality as x(p,ord)
+     where p->>'tarea' is null or p->>'tarea'=''
+        or coalesce(nullif(o.lineas->(p->>'tarea')::int->>'asignado_id',''),
+                    o.datos->>'mecanico_id')=u.empleado_id::text),'[]'::jsonb),
+   'pagos','[]'::jsonb,'autorizacion',o.autorizacion,'factura_numero',null)
+ from ordenes o
+ where exists(select 1 from jsonb_array_elements(coalesce(o.lineas,'[]'::jsonb)) l
+   where coalesce(nullif(l->>'asignado_id',''),o.datos->>'mecanico_id')=u.empleado_id::text)
+ order by o.created_at desc limit 100;
+end $$;
+
+
+create or replace function public.cliente_ver(p_token text) returns jsonb
+language sql security definer set search_path=public,extensions as $$
+ select jsonb_build_object(
+  'matricula',o.matricula,'cliente',o.cliente,'averia',o.averia,'taller',o.taller,
+  'foto_url',o.foto_url,'lineas',o.lineas,'base',o.base,'iva',o.iva,'total',o.total,
+  'estado',o.estado,'aprobado_cliente',o.aprobado_cliente,'aprobado_at',o.aprobado_at,
+  'factura_numero',o.factura_numero,
+  'fotos',coalesce(o.datos->'fotos','[]'::jsonb),
+  'cobro',coalesce(o.datos->'cobro','{}'::jsonb),
+  'recordatorios_optin',coalesce((o.datos->'facturacion'->>'recordatorios_optin')::boolean,false),
+  'descuento_recordatorios',coalesce((c.modulos->'comercial'->>'descuento_recordatorios')::numeric,10))
+ from ordenes o cross join taller_config c
+ where o.token=p_token and c.id=1;
+$$;
+
+create or replace function public.cliente_recordatorios(p_token text,p_acepta boolean)
+returns jsonb language plpgsql security definer set search_path=public,extensions as $$
+declare v jsonb;
+begin
+ if p_acepta is null then raise exception 'Elige si aceptas recordatorios'; end if;
+ update ordenes set
+  datos=datos||jsonb_build_object('facturacion',
+   coalesce(datos->'facturacion','{}'::jsonb)||jsonb_build_object(
+    'recordatorios_optin',p_acepta,
+    'recordatorios_optin_at',case when p_acepta then now() else null end,
+    'recordatorios_canal','link_magico')),
+  historial=historial||jsonb_build_array(jsonb_build_object(
+   'cuando',now(),'quien','Cliente',
+   'que',case when p_acepta then 'Aceptó recordatorios ITV/aceite' else 'Rechazó recordatorios ITV/aceite' end,
+   'porque','Link mágico')),
+  updated_at=now()
+ where token=p_token;
+ if not found then raise exception 'Enlace no encontrado'; end if;
+ select cliente_ver(p_token) into v;
+ return v;
+end $$;
+grant execute on function public.cliente_ver(text),public.cliente_recordatorios(text,boolean)
+ to anon,authenticated;

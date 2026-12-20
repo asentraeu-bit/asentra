@@ -161,3 +161,9 @@ GitHub: push bloqueado (403) hasta que el dueño seleccione el repo `asentraeu-b
 - Seguros Plus ya no ocupa la ficha si no se usa: fila discreta plegada «Solo si es un golpe con seguro · Activar». Solo se abre al tocarla o si el coche ya va por seguro (entonces abierto con su semáforo rojo/verde).
 - Firma a pantalla completa limpia en recepción, cliente en persona y seguro: el cliente solo ve resumen mínimo (matrícula, cliente, total y qué acepta), zona grande de firma, Borrar/Cancelar/Aceptar. No ve el programa ni la navegación; al aceptar vuelve a la pantalla del taller con la firma guardada y vista previa.
 - Aceptar sin firmar avisa y no guarda nada. Trazo nítido según pantalla. Caché `asentra-v21`.
+
+## Fase 2026-12-21: hojas Factura/Avisar, QR y audio al cliente
+- Paso Avisado abre hoja inferior premium: WhatsApp, llamada normal, «ya está avisado» en persona, QR de su enlace o grabar audio. Paso Factura abre hoja: WhatsApp, correo, QR en persona, audio o copiar enlace. Nada se envía solo; el taller pulsa enviar en WhatsApp/correo.
+- QR generado en el propio móvil (librería qrcode-generator cargada solo al abrir el QR, con SRI); el link mágico no se manda a ningún servicio de QR.
+- Audio corto del taller (grabar máx. 60 s con MediaRecorder o subir archivo, ~900 KB máx.) guardado en `datos.audio_cliente`; el cliente lo escucha en su link mágico («🎧 Audio de tu taller») y los WhatsApp de coche listo/factura lo anuncian. `cliente_ver` solo expone el audio si es `data:audio/...;base64` y no pasa el tamaño; el mecánico sigue sin recibirlo.
+- Caché `asentra-v22`.

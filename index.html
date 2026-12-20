@@ -228,6 +228,32 @@ body.firmando{overflow:hidden}
 .firma-botones button{min-height:58px;border-radius:17px;font-size:16px}
 .firma-aceptar{background:var(--blue);color:#fff;box-shadow:0 10px 24px rgba(0,113,227,.25)}
 @media(max-width:640px){.wrap{padding-bottom:calc(122px + env(safe-area-inset-bottom))!important}.firma-botones{grid-template-columns:1fr 1fr}.firma-aceptar{grid-column:1/-1;order:-1}.firma-cabecera h2{font-size:24px}}
+
+/* Hojas premium Factura/Avisar + QR + audio 2026-12-21 */
+body.con-hoja{overflow:hidden}
+.hoja-fondo{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.38);backdrop-filter:blur(8px);display:flex;align-items:flex-end;justify-content:center;padding:10px}
+.hoja{width:min(620px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:28px;padding:22px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 28px 80px rgba(0,0,0,.30);animation:subir .22s ease-out}
+.hoja-cab{display:flex;align-items:flex-start;gap:12px}.hoja-cab h2{flex:1;margin:0}
+.hoja-sub{color:var(--muted);font-size:14px;line-height:1.45;margin:6px 0 14px}
+.opciones{display:grid;gap:9px}
+.opcion{display:flex;align-items:center;gap:13px;width:100%;text-align:left;background:#fbfbfd;border:1px solid var(--line);border-radius:19px;padding:14px 15px;min-height:66px;text-decoration:none;color:var(--text);font-weight:700}
+.opcion:active{transform:scale(.99)}.opcion .icono{width:44px;height:44px;flex:none;border-radius:14px;display:grid;place-items:center;background:#e8f2fd;font-size:21px}
+.opcion.wa .icono{background:#e6f4ea}.opcion b{display:block;font-size:16.5px}.opcion span{display:block;color:var(--muted);font-size:13px;font-weight:600;margin-top:2px;line-height:1.35}
+.opcion .flecha{margin-left:auto;color:#aeaeb2;font-size:23px;font-weight:600}
+.opcion[disabled]{opacity:.5}
+.qr-zona{text-align:center;padding:8px 0 2px}
+.qr-caja{display:inline-grid;place-items:center;background:#fff;border:1px solid var(--line);border-radius:22px;padding:16px;box-shadow:var(--shadow);min-width:248px;min-height:248px}
+.qr-caja canvas{width:216px;height:216px;image-rendering:pixelated}
+.qr-link{word-break:break-all;color:var(--muted);font-size:12.5px;margin:12px 4px}
+.audio-caja{border:1px solid var(--line);border-radius:19px;background:#fbfbfd;padding:15px;margin-top:12px}
+.audio-caja audio{width:100%;margin-top:10px}
+.audio-estado{font-weight:800;color:var(--red);margin-top:10px;display:none}.audio-estado.on{display:block}
+.audio-botones{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.audio-botones button{min-height:52px;border-radius:16px;font-size:15px}
+.grabar{background:var(--red);color:#fff}.guardar-audio{background:var(--blue);color:#fff}
+.cliente-audio{background:linear-gradient(145deg,#fbfbfd,#eef6ff);border:1px solid rgba(0,113,227,.18);border-radius:20px;padding:16px;margin:14px 0}
+.cliente-audio audio{width:100%;margin-top:10px}
+@media(max-width:640px){.hoja{border-radius:25px;padding:20px 15px calc(16px + env(safe-area-inset-bottom))}.audio-botones{grid-template-columns:1fr}}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -918,6 +944,31 @@ function estadoLlamadaPlus(o,configuracion){
   guion:"Hola "+(o?.cliente||"")+", te llamamos de "+(configuracion?.nombre||"tu taller")+". Tu coche "+(o?.matricula||"")+" ya está listo para recoger. El total es "+eur(o?.total||0)+". Gracias."};
 }
 // FASES-FIN
+
+// CONTACTO-INICIO (lógica pura, probable sin navegador)
+// Nada se envía solo: estas funciones solo preparan textos y validan audio.
+const AUDIO_MAX_CARACTERES=1200000; // ~900 KB en base64: audio corto, no un podcast.
+function audioValido(audio){
+ const data=String(audio?.data||"");
+ return /^data:audio\/(webm|mp4|mpeg|ogg|wav|x-m4a|aac);base64,/.test(data)&&data.length<=AUDIO_MAX_CARACTERES;
+}
+function duracionAudio(segundos){
+ const s=Math.max(0,Math.round(Number(segundos)||0));
+ return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+}
+function textoCocheListo(o,configuracion,link){
+ const audio=o?.datos?.audio_cliente;
+ return["Hola "+(o?.cliente||"")+", tu coche "+(o?.matricula||"")+" ya está listo para recoger en "+(configuracion?.nombre||"tu taller")+".",
+  "Total: "+eur(o?.total||0)+".",
+  audioValido(audio)?"🎧 Te dejamos un audio del taller en tu enlace: "+link:"Tu enlace: "+link].join("\n");
+}
+function textoFacturaWhatsApp(o,configuracion,link){
+ const audio=o?.datos?.audio_cliente;
+ return["Hola "+(o?.cliente||"")+", soy de "+(configuracion?.nombre||"tu taller")+".",
+  "Te envío la factura "+(o?.factura_numero||"(pendiente)")+" de tu coche "+(o?.matricula||"")+". Total: "+eur(o?.total||0)+" con IVA.",
+  audioValido(audio)?"🎧 En tu enlace tienes la factura y un audio del taller: "+link:"Puedes verla aquí: "+link].join("\n");
+}
+// CONTACTO-FIN
 
 // SEGUROS-INICIO (lógica pura, probable sin navegador)
 // Semáforo y caja: rojo no reparar hasta que la aseguradora autoriza;
@@ -1843,12 +1894,60 @@ function abrirFirmaPantalla({titulo="Firma del cliente",resumen="",texto=""}={})
  });
 }
 
+
+// Hojas inferiores premium: Factura / Avisar sin bajar por la ficha.
+function abrirHoja({titulo,sub="",html=""}={}){
+ cerrarHoja();
+ const fondo=document.createElement("div");fondo.className="hoja-fondo";fondo.id="hoja-fondo";
+ fondo.innerHTML=`<section class="hoja" role="dialog" aria-modal="true" aria-label="${esc(titulo)}">
+  <div class="hoja-cab"><h2>${esc(titulo)}</h2><button type="button" class="cerrar-hoja" data-hoja-cerrar aria-label="Cerrar">✕</button></div>
+  ${sub?`<p class="hoja-sub">${esc(sub)}</p>`:""}<div class="hoja-cuerpo">${html}</div></section>`;
+ document.body.appendChild(fondo);document.body.classList.add("con-hoja");
+ fondo.addEventListener("click",e=>{if(e.target===fondo||e.target.closest("[data-hoja-cerrar]"))cerrarHoja();});
+ return fondo;
+}
+function cerrarHoja(){
+ if(window.__asentraGrabando)window.__asentraGrabando.parar(false);
+ document.getElementById("hoja-fondo")?.remove();document.body.classList.remove("con-hoja");
+}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")cerrarHoja();});
+
+let qrLibPromise=null;
+function cargarQRLib(){
+ if(window.qrcode)return Promise.resolve(window.qrcode);
+ if(qrLibPromise)return qrLibPromise;
+ qrLibPromise=new Promise((resolve,reject)=>{
+  const s=document.createElement("script");
+  s.src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.3/qrcode.min.js";
+  s.integrity="sha256-zJI7J3Bt9A8QR4/b9OIKXFw25pp2rpoQBQXUVLrdYL8=";s.crossOrigin="anonymous";
+  s.onload=()=>window.qrcode?resolve(window.qrcode):reject(new Error("QR no cargó"));
+  s.onerror=()=>{qrLibPromise=null;reject(new Error("Sin conexión para cargar el QR. Copia el enlace."));};
+  document.head.appendChild(s);
+ });
+ return qrLibPromise;
+}
+async function pintarQR(canvas,texto){
+ const qrcode=await cargarQRLib();
+ let qr=null;
+ for(let tipo=4;tipo<=20&&!qr;tipo++){
+  try{const q=qrcode(tipo,"M");q.addData(texto);q.make();qr=q;}catch(e){}
+ }
+ if(!qr)throw new Error("Enlace demasiado largo para QR.");
+ const n=qr.getModuleCount(),margen=2,total=n+margen*2,escala=Math.max(4,Math.floor(288/total));
+ canvas.width=canvas.height=total*escala;
+ const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#000";
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(qr.isDark(y,x))ctx.fillRect((x+margen)*escala,(y+margen)*escala,escala,escala);
+ return n;
+}
+function blobADataURL(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error("No se pudo leer el audio."));r.readAsDataURL(blob);});}
+
 function pintarDetalle(){
  const o=ordenes.find(x=>x.id===detalleId);if(!o){detalleId=null;return pintar();}
  const[s,cls,txt]=semaforo(o),link=location.origin+location.pathname+"?t="+o.token,c=cobro(o),pag=pagado(o);
  const tel=telWA(o);const pendientesAprobar=resumenTareas(o).bloqueadas.filter(t=>!t.aprobada);
  const wa=pendientesAprobar.length?urlWA(o,mensajeAprobacion(o,pendientesAprobar)):urlWA(o,"Hola "+(o.cliente||"")+", soy de "+config.nombre+". Aquí tienes tu coche "+o.matricula+" y el presupuesto ("+eur(o.total)+" con IVA): "+link);
- const waListo=urlWA(o,"Hola "+(o.cliente||"")+", tu coche "+o.matricula+" ya está listo para recoger en "+config.nombre+". Total: "+eur(o.total)+".");
+ const waListo=urlWA(o,textoCocheListo(o,config,link));
+ const waFactura=urlWA(o,textoFacturaWhatsApp(o,config,link));
  const faltaCobro=deCent(Math.max(0,aCent(o.total)-aCent(pagado(o))));
  const waPago=urlWA(o,"Hola "+(o.cliente||"")+", te recuerdo que queda pendiente "+eur(faltaCobro)+" de tu coche "+o.matricula+(o.factura_numero?" (factura "+o.factura_numero+")":"")+". Gracias.");
  const costePiezas=r2((o.piezas||[]).reduce((sum,p)=>sum+Number(p.coste||0),0));
@@ -1859,14 +1958,14 @@ function pintarDetalle(){
  const flujo={hecho:!!o.datos?.hecho_at||["listo","facturado","cobrado","entregado"].includes(o.estado),
   avisado:!!o.datos?.avisado_at,cobrado:faltaCobro<=0&&aCent(o.total)>0,
   factura:!!o.factura_numero,cerrado:o.estado==="entregado"||!!o.datos?.cerrado_at};
- const pasosFlujo=[["hecho","Hecho","flujo-hecho","✅ Marcar coche hecho"],["avisado","Avisado","flujo-avisado","📣 Avisar al cliente"],["cobrado","Cobrar","flujo-cobrar","💶 Cobrar "+eur(faltaCobro)],["factura","Factura","flujo-factura","✉️ Emitir factura"],["cerrado","Cerrar","flujo-cerrar","🔒 Cerrar y guardar"]];
+ const pasosFlujo=[["hecho","Hecho","flujo-hecho","✅ Marcar coche hecho"],["avisado","Avisado","flujo-avisado","📣 Avisar al cliente"],["cobrado","Cobrar","flujo-cobrar","💶 Cobrar "+eur(faltaCobro)],["factura","Factura","flujo-factura","🧾 Factura: enviar"],["cerrado","Cerrar","flujo-cerrar","🔒 Cerrar y guardar"]];
  const idxPaso=flujo.cerrado?4:pasosFlujo.findIndex(p=>!flujo[p[0]]);
  const pasoActual=pasosFlujo[idxPaso<0?4:idxPaso];
  const ayudaPaso=flujo.cerrado?"Guardado en el historial fiscal para Hacienda/gestor."
   :pasoActual[0]==="hecho"?"Cuando el trabajo esté terminado, marca el coche hecho."
-  :pasoActual[0]==="avisado"?(tel?"Se abre WhatsApp con el mensaje listo. Tú pulsas enviar.":"Sin WhatsApp: avísale en persona o por llamada.")
+  :pasoActual[0]==="avisado"?"WhatsApp, llamada, en persona, QR o audio. Tú eliges."
   :pasoActual[0]==="cobrado"?"Elige efectivo, tarjeta o Bizum y confirma."
-  :pasoActual[0]==="factura"?"Emite la factura y prepara el correo al cliente."
+  :pasoActual[0]==="factura"?"WhatsApp, correo o QR. Nada se envía solo."
   :"Cierra el coche y guarda todo para Hacienda/gestor.";
  document.getElementById("app").innerHTML=`<section class="card ficha">
  <div class="ficha-top">
@@ -1943,7 +2042,9 @@ function pintarDetalle(){
  <div class="acciones"><button class="small" onclick="copiar('${link}')">Copiar link mágico</button>${tel?`<a class="btn" target="_blank" href="${wa}">${pendientesAprobar.length?"WhatsApp: pedir aprobación":"WhatsApp al cliente"}</a>`:`<span class="badge bad">Sin teléfono: no se puede enviar por WhatsApp</span>`}
  ${tel&&o.estado==="listo"?`<a class="btn" target="_blank" href="${waListo}">WhatsApp: coche listo</a>`:""}
  ${tel&&faltaCobro>0&&o.factura_numero?`<a class="btn" target="_blank" href="${waPago}">WhatsApp: recordar pago</a>`:""}
- <a class="btn" style="background:var(--blue)" target="_blank" href="${link}">Ver como cliente</a></div>
+ <a class="btn" style="background:var(--blue)" target="_blank" href="${link}">Ver como cliente</a>
+ <button class="small" id="abrir-qr-link" type="button">▦ QR del link</button>
+ <button class="small" id="abrir-audio-cliente" type="button">🎙️ Audio para el cliente${audioValido(o.datos?.audio_cliente)?" ✓":""}</button></div>
  <p class="sub">WhatsApp se abre con el mensaje ya escrito y tú pulsas enviar. No es automático ni se paga API.</p>
  <section class="presencial"><div class="modulo-cabecera"><div><h3 style="margin-top:0">Cliente en persona</h3><p class="sub">Sin WhatsApp: marca tareas, el cliente firma aquí y quedan aprobadas.</p></div><span class="badge blue">En taller</span></div>
  ${pendientesPresencial(rt).length?pendientesPresencial(rt).map(t=>`<label class="check"><input type="checkbox" class="aprobar-presencial" value="${t.i}" checked><span><b>${esc(t.concepto)}</b> · ${eur(t.precio)} sin IVA</span></label>`).join(""):'<p class="sub">✅ Todas las tareas están aprobadas.</p>'}
@@ -2030,7 +2131,7 @@ function pintarDetalle(){
  </div></details>
  <details class="ficha-det"><summary>💶 Dinero y factura<span>${o.factura_numero?esc(o.factura_numero):"Sin factura"} · ${faltaCobro>0?"falta "+eur(faltaCobro):"cobrado"}</span></summary><div class="ficha-det-cuerpo">
  <h3>Factura simple</h3><p class="sub">${o.factura_numero?"Factura "+esc(o.factura_numero):"Sin factura todavía."}</p>
- <button class="small" id="facturar">Emitir factura</button> <button class="small" id="imprimirfactura">Imprimir / PDF</button> ${esJefe()?`<button class="small" onclick="exportarFacturaCSV('${o.id}')">Descargar CSV gestor</button>`:""}
+ <button class="small" id="facturar">Emitir factura</button> <button class="small" id="enviar-factura" type="button">Enviar: WhatsApp / correo / QR</button> <button class="small" id="imprimirfactura">Imprimir / PDF</button> ${esJefe()?`<button class="small" onclick="exportarFacturaCSV('${o.id}')">Descargar CSV gestor</button>`:""}
  <section class="correo-factura"><h3 style="margin-top:0">Factura por correo + recordatorios</h3>
  <p class="sub">Asentra prepara el correo y el taller lo envía. Incluye enlace para que el cliente acepte o rechace avisos ITV/aceite con ${comercial.descuento_recordatorios}% de descuento configurable.</p>
  <label>Correo del cliente</label><input id="email-factura" type="email" inputmode="email" autocomplete="email" value="${esc(facturacion.email||o.datos?.email||"")}" placeholder="cliente@correo.es">
@@ -2074,7 +2175,181 @@ function pintarDetalle(){
  <h3>Historial</h3><div class="hist">${[...(o.historial||[])].reverse().map(h=>`<div><b>${esc(h.que)}</b><br><span class="sub">${esc(h.quien)} · ${fecha(h.cuando)}${h.porque?" · "+esc(h.porque):""}</span></div>`).join("")||'<p class="sub">Sin movimientos.</p>'}</div>
  </div></details>`;
  const hist=(que,porque="")=>o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que,porque}];
+
  const guardarY=async(msg)=>{try{o.autorizacion=document.getElementById("autorizacion").checked;await guardar(o);pintar();aviso(msg,true);}catch(e){aviso(e.message);}};
+ const opcionHTML=(id,icono,titulo,sub,clase="")=>`<button type="button" class="opcion ${clase}" id="${id}"><span class="icono">${icono}</span><span><b>${titulo}</b><span>${sub}</span></span><span class="flecha">›</span></button>`;
+ const marcarAvisado=async(via)=>{
+  o.datos={...o.datos,avisado_at:new Date().toISOString(),avisado_por:via};
+  hist("Cliente avisado",via);
+  await guardar(o);pintar();
+ };
+ function abrirHojaQR(titulo,sub){
+  const fondo=abrirHoja({titulo,sub,html:`<div class="qr-zona"><div class="qr-caja"><canvas id="qr-canvas" aria-label="Código QR del enlace del cliente"></canvas></div>
+   <p class="qr-link">${esc(link)}</p>
+   <div class="opciones">${opcionHTML("qr-copiar","🔗","Copiar enlace","Por si el cliente no puede escanear")}
+   ${opcionHTML("qr-audio","🎙️","Audio para el cliente",audioValido(o.datos?.audio_cliente)?"Ya hay audio: se escucha en su enlace":"Graba un mensaje corto y lo escucha en su enlace")}</div></div>`});
+  pintarQR(fondo.querySelector("#qr-canvas"),link).catch(e=>{fondo.querySelector(".qr-caja").innerHTML=`<p class="sub">${esc(e.message)}</p>`;});
+  fondo.querySelector("#qr-copiar").onclick=()=>copiar(link);
+  fondo.querySelector("#qr-audio").onclick=()=>abrirHojaAudio();
+ }
+ function abrirHojaAudio(){
+  const actual=o.datos?.audio_cliente;
+  const fondo=abrirHoja({titulo:"🎙️ Audio para el cliente",
+   sub:"Graba un mensaje corto (máx. 60 s). El cliente lo escucha en su link mágico. Nada se envía solo.",
+   html:`<div class="audio-caja">
+    ${audioValido(actual)?`<b>Audio guardado</b> <span class="sub">${esc(actual.quien||"")}${actual.cuando?" · "+fecha(actual.cuando):""}${actual.duracion?" · "+duracionAudio(actual.duracion):""}</span><audio controls preload="metadata" src="${actual.data}"></audio>`:'<p class="sub" style="margin:0">Todavía no hay audio para este coche.</p>'}
+    <p class="audio-estado" id="audio-estado">🔴 Grabando… 0:00</p>
+    <audio id="audio-previa" controls style="display:none"></audio>
+    <div class="audio-botones">
+     <button type="button" class="grabar" id="audio-grabar">● Grabar</button>
+     <button type="button" id="audio-subir">Subir audio</button>
+     <input type="file" id="audio-archivo" accept="audio/*" style="display:none">
+     <button type="button" class="guardar-audio" id="audio-guardar" disabled>Guardar en el link</button>
+     ${audioValido(actual)?'<button type="button" class="danger" id="audio-borrar">Borrar audio</button>':""}
+    </div>
+    <p class="sub">Al guardar, el audio sale en el enlace del cliente y los mensajes de WhatsApp lo anuncian.</p>
+   </div>`});
+  let pendiente=null,recorder=null,stream=null,chunks=[],inicio=0,timer=null;
+  const estado=fondo.querySelector("#audio-estado"),previa=fondo.querySelector("#audio-previa"),
+        btnGrabar=fondo.querySelector("#audio-grabar"),btnGuardar=fondo.querySelector("#audio-guardar");
+  const pararGrabacion=(guardar=true)=>{
+   if(timer)clearInterval(timer);timer=null;
+   if(recorder&&recorder.state!=="inactive"){recorder.__guardar=guardar;recorder.stop();}
+   else if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+   estado.classList.remove("on");btnGrabar.textContent="● Grabar";window.__asentraGrabando=null;
+  };
+  window.__asentraGrabando={parar:pararGrabacion};
+  const dejarPendiente=async(blob,duracion)=>{
+   if(blob.size>900000)return aviso("Audio demasiado largo. Graba máximo 60 segundos.");
+   const data=await blobADataURL(blob);
+   const audio={data,mime:blob.type||"audio/webm",duracion:Math.round(duracion||0),cuando:new Date().toISOString(),quien:nombreUsuario()};
+   if(!audioValido(audio))return aviso("Ese audio no vale o es demasiado grande. Prueba uno más corto.");
+   pendiente=audio;previa.src=data;previa.style.display="block";btnGuardar.disabled=false;
+   aviso("Audio listo. Escúchalo y pulsa Guardar en el link.",true);
+  };
+  btnGrabar.onclick=async()=>{
+   if(recorder&&recorder.state==="recording")return pararGrabacion(true);
+   if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined")
+    return aviso("Este móvil no deja grabar aquí. Usa «Subir audio».");
+   try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const mime=["audio/webm;codecs=opus","audio/mp4","audio/webm","audio/ogg;codecs=opus"].find(m=>MediaRecorder.isTypeSupported?.(m));
+    recorder=new MediaRecorder(stream,mime?{mimeType:mime,audioBitsPerSecond:32000}:{audioBitsPerSecond:32000});
+    chunks=[];inicio=Date.now();
+    recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};
+    recorder.onstop=async()=>{
+     const duracion=(Date.now()-inicio)/1000,guardar=recorder.__guardar!==false;
+     stream?.getTracks().forEach(t=>t.stop());stream=null;recorder=null;
+     if(guardar&&chunks.length)await dejarPendiente(new Blob(chunks,{type:chunks[0].type||mime||"audio/webm"}),duracion);
+    };
+    recorder.start();estado.classList.add("on");btnGrabar.textContent="■ Parar";
+    timer=setInterval(()=>{
+     const seg=(Date.now()-inicio)/1000;
+     estado.textContent="🔴 Grabando… "+duracionAudio(seg)+" / 1:00";
+     if(seg>=60)pararGrabacion(true);
+    },250);
+   }catch(e){aviso("Sin permiso de micrófono. Actívalo o usa «Subir audio».");}
+  };
+  fondo.querySelector("#audio-subir").onclick=()=>fondo.querySelector("#audio-archivo").click();
+  fondo.querySelector("#audio-archivo").onchange=async e=>{
+   const f=e.target.files[0];if(!f)return;
+   const url=URL.createObjectURL(f);
+   const duracion=await new Promise(res=>{const a=new Audio();a.onloadedmetadata=()=>res(a.duration||0);a.onerror=()=>res(0);a.src=url;});
+   URL.revokeObjectURL(url);
+   if(duracion>65)return aviso("Audio demasiado largo. Máximo 60 segundos.");
+   await dejarPendiente(f,duracion);
+  };
+  btnGuardar.onclick=async()=>{
+   if(!pendiente)return;
+   btnGuardar.disabled=true;btnGuardar.textContent="Guardando…";
+   try{
+    o.datos={...o.datos,audio_cliente:pendiente};
+    hist("Audio para el cliente guardado","Se escucha en su link mágico · "+duracionAudio(pendiente.duracion));
+    await guardar(o);cerrarHoja();pintar();
+    aviso("🎧 Audio guardado. El cliente lo escucha en su enlace.",true);
+   }catch(e){aviso(e.message);btnGuardar.disabled=false;btnGuardar.textContent="Guardar en el link";}
+  };
+  const btnBorrar=fondo.querySelector("#audio-borrar");
+  if(btnBorrar)btnBorrar.onclick=async()=>{
+   if(!confirm("¿Borrar el audio del enlace del cliente?"))return;
+   const datos={...o.datos};delete datos.audio_cliente;o.datos=datos;
+   hist("Audio para el cliente borrado");
+   try{await guardar(o);cerrarHoja();pintar();aviso("Audio borrado.",true);}catch(e){aviso(e.message);}
+  };
+ }
+ async function abrirHojaAvisar(){
+  if(!flujo.hecho&&!confirm("El coche aún no está marcado hecho. ¿Avisar igualmente?"))return;
+  const fondo=abrirHoja({titulo:"📣 Avisar al cliente",
+   sub:o.matricula+" · "+(o.cliente||"Sin nombre")+" · Total "+eur(o.total)+". Nada se envía solo.",
+   html:`<div class="opciones">
+    ${tel?opcionHTML("avisar-wa","💬","WhatsApp","Mensaje listo, tú pulsas enviar","wa"):opcionHTML("avisar-wa","💬","WhatsApp","Sin teléfono guardado")}
+    ${tel?opcionHTML("avisar-llamada","📞","Llamar ahora","Llamada normal desde este móvil"):opcionHTML("avisar-llamada","📞","Llamar","Sin teléfono guardado")}
+    ${opcionHTML("avisar-persona","🙋","Ya está avisado","Está esperando en el taller o apareció")}
+    ${opcionHTML("avisar-qr","▦","QR de su enlace","Que lo escanee aquí mismo")}
+    ${opcionHTML("avisar-audio","🎙️","Grabar audio",audioValido(o.datos?.audio_cliente)?"Ya hay audio en su enlace":"Lo escucha en su link mágico")}
+   </div>`});
+  fondo.querySelector("#avisar-wa").onclick=async()=>{
+   if(!tel)return aviso("Sin teléfono: usa QR o avísale en persona.");
+   window.open(urlWA(o,textoCocheListo(o,config,link)),"_blank");
+   try{await marcarAvisado("WhatsApp");cerrarHoja();aviso("📣 WhatsApp abierto, pulsa enviar tú.",true);}catch(e){aviso(e.message);}
+  };
+  fondo.querySelector("#avisar-llamada").onclick=async()=>{
+   if(!tel)return aviso("Sin teléfono guardado.");
+   location.href="tel:+"+tel;
+   try{await marcarAvisado("Llamada");cerrarHoja();}catch(e){aviso(e.message);}
+  };
+  fondo.querySelector("#avisar-persona").onclick=async()=>{
+   try{await marcarAvisado("En persona");cerrarHoja();aviso("🙋 Marcado como avisado en persona.",true);}catch(e){aviso(e.message);}
+  };
+  fondo.querySelector("#avisar-qr").onclick=()=>abrirHojaQR("▦ QR del cliente","El cliente escanea y ve su coche, factura y audio.");
+  fondo.querySelector("#avisar-audio").onclick=()=>abrirHojaAudio();
+ }
+ async function emitirFacturaSiFalta(){
+  if(o.factura_numero)return true;
+  const b=bloqueo({...o,autorizacion:document.getElementById("autorizacion").checked});
+  if(b){const motivo=excepcionGerencial("Bloqueo: "+b+". Quieres facturar.");if(!motivo)return false;hist("Factura con salto de bloqueo",motivo);}
+  o.factura_numero="F-"+new Date().getFullYear()+"-"+String(ordenes.filter(x=>x.factura_numero).length+1).padStart(4,"0");
+  o.datos={...o.datos,factura_at:new Date().toISOString()};
+  if(!["cobrado","entregado"].includes(o.estado))o.estado="facturado";
+  hist("Factura emitida "+o.factura_numero);
+  await guardar(o);
+  return true;
+ }
+ async function abrirHojaFactura(){
+  try{if(!await emitirFacturaSiFalta())return;}catch(e){return aviso(e.message);}
+  const emailActual=(o.datos?.facturacion?.email||o.datos?.email||"").trim();
+  const fondo=abrirHoja({titulo:"🧾 Factura "+o.factura_numero,
+   sub:o.matricula+" · Total "+eur(o.total)+" con IVA. Elige cómo entregarla; nada se envía solo.",
+   html:`<div class="opciones">
+    ${opcionHTML("factura-wa","💬","WhatsApp",tel?"Factura y enlace listos, tú pulsas enviar":"Sin teléfono guardado","wa")}
+    ${opcionHTML("factura-correo","✉️","Correo",emailActual||"Te pedirá el correo del cliente")}
+    ${opcionHTML("factura-qr","▦","QR en persona","El cliente escanea y ve su factura")}
+    ${opcionHTML("factura-audio","🎙️","Audio para el cliente",audioValido(o.datos?.audio_cliente)?"Ya hay audio en su enlace":"Graba un mensaje corto para su enlace")}
+    ${opcionHTML("factura-copiar","🔗","Copiar enlace","Para pegarlo donde quieras")}
+   </div>`});
+  fondo.querySelector("#factura-wa").onclick=async()=>{
+   if(!tel)return aviso("Sin teléfono: usa correo o QR.");
+   window.open(urlWA(o,textoFacturaWhatsApp(o,config,link)),"_blank");
+   hist("Factura preparada por WhatsApp","Envío manual del taller");
+   try{await guardar(o);cerrarHoja();pintar();aviso("💬 WhatsApp abierto, pulsa enviar tú.",true);}catch(e){aviso(e.message);}
+  };
+  fondo.querySelector("#factura-correo").onclick=async()=>{
+   let email=emailActual;
+   if(!email){email=(prompt("Correo del cliente para enviar la factura:")||"").trim();
+    if(!email)return;if(!emailValido(email))return aviso("Ese correo no parece válido.");}
+   o.datos={...o.datos,email,facturacion:{...(o.datos?.facturacion||{}),email,correo_preparado_at:new Date().toISOString()}};
+   hist("Correo de factura preparado para "+email,"Envío manual del taller");
+   try{await guardar(o);}catch(e){return aviso(e.message);}
+   cerrarHoja();pintar();
+   const asunto="Factura "+o.factura_numero+" · "+o.matricula+" · "+config.nombre;
+   location.href="mailto:"+encodeURIComponent(email)+"?subject="+encodeURIComponent(asunto)+"&body="+encodeURIComponent(textoFacturaCorreo(o,config,link));
+   aviso("✉️ Correo abierto: revísalo y pulsa enviar tú.",true);
+  };
+  fondo.querySelector("#factura-qr").onclick=()=>abrirHojaQR("▦ QR de la factura","El cliente escanea y ve la factura "+o.factura_numero+" y su audio.");
+  fondo.querySelector("#factura-audio").onclick=()=>abrirHojaAudio();
+  fondo.querySelector("#factura-copiar").onclick=()=>copiar(link);
+ }
+
  // Barra fija de flujo: Hecho -> Avisado -> Cobrar -> Factura -> Cerrar
  let metodoCobro="efectivo";
  document.querySelectorAll(".flujo-metodo").forEach(b=>b.onclick=()=>{metodoCobro=b.dataset.metodo;
@@ -2090,14 +2365,7 @@ function pintarDetalle(){
   if(!["facturado","cobrado","entregado"].includes(o.estado))o.estado="listo";
   hist("Coche hecho","Listo para avisar y cobrar");
   await guardarY("✅ Coche hecho. Ahora avisa al cliente.");};
- document.getElementById("flujo-avisado").onclick=async()=>{
-  if(!flujo.hecho&&!confirm("El coche aún no está marcado hecho. ¿Avisar igualmente?"))return;
-  o.datos={...o.datos,avisado_at:new Date().toISOString(),avisado_por:tel?"WhatsApp":"En persona / llamada"};
-  hist("Cliente avisado",tel?"WhatsApp coche listo":"Sin WhatsApp: aviso en persona o llamada");
-  try{await guardar(o);}catch(e){return aviso(e.message);}
-  pintar();
-  if(tel)window.open(waListo,"_blank");
-  aviso(tel?"📣 Avisado: WhatsApp abierto, pulsa enviar tú.":"📣 Marcado como avisado en persona.",true);};
+ document.getElementById("flujo-avisado").onclick=()=>abrirHojaAvisar();
  document.getElementById("flujo-cobrar").onclick=()=>{
   if(flujo.cobrado)return aviso("Ya está cobrado del todo: "+eur(o.total),true);
   const panel=document.getElementById("flujo-cobro-panel");
@@ -2114,26 +2382,7 @@ function pintarDetalle(){
   if(completo&&o.estado!=="entregado")o.estado="cobrado";
   hist("Cobro "+eur(imp)+" · "+metodoCobro,completo?"Cobrado del todo":"Quedan "+eur(r2(o.total-pag-imp)));
   await guardarY(completo?"💶 Cobrado del todo con "+metodoCobro+".":"💶 Cobro guardado. Quedan "+eur(r2(o.total-pag-imp))+".");};
- document.getElementById("flujo-factura").onclick=async()=>{
-  try{
-   if(!o.factura_numero){
-    const b=bloqueo({...o,autorizacion:document.getElementById("autorizacion").checked});
-    if(b){const motivo=excepcionGerencial("Bloqueo: "+b+". Quieres facturar.");if(!motivo)return;hist("Factura con salto de bloqueo",motivo);}
-    o.factura_numero="F-"+new Date().getFullYear()+"-"+String(ordenes.filter(x=>x.factura_numero).length+1).padStart(4,"0");
-    o.datos={...o.datos,factura_at:new Date().toISOString()};
-    if(!["cobrado","entregado"].includes(o.estado))o.estado="facturado";
-    hist("Factura emitida "+o.factura_numero);}
-   let email=(facturacion.email||o.datos?.email||"").trim();
-   if(!email){email=(prompt("Correo del cliente para enviar la factura:")||"").trim();
-    if(email&&!emailValido(email))return aviso("Ese correo no parece válido.");}
-   if(email)o.datos={...o.datos,email,facturacion:{...(o.datos?.facturacion||{}),email,correo_preparado_at:new Date().toISOString()}};
-   hist(email?"Correo de factura preparado para "+email:"Factura lista sin correo","Envío manual del taller");
-   await guardar(o);pintar();
-   if(email){const asunto="Factura "+o.factura_numero+" · "+o.matricula+" · "+config.nombre;
-    location.href="mailto:"+encodeURIComponent(email)+"?subject="+encodeURIComponent(asunto)+"&body="+encodeURIComponent(textoFacturaCorreo(o,config,link));
-    aviso("✉️ Factura "+o.factura_numero+" lista. Correo abierto: revísalo y pulsa enviar tú.",true);}
-   else aviso("✉️ Factura "+o.factura_numero+" emitida. Sin correo: usa Imprimir / PDF abajo.",true);
-  }catch(e){aviso(e.message);}};
+ document.getElementById("flujo-factura").onclick=()=>abrirHojaFactura();
  document.getElementById("flujo-cerrar").onclick=async()=>{
   if(flujo.cerrado){exportarFacturaCSV(o.id);return;}
   const faltan=[];
@@ -2270,6 +2519,9 @@ function pintarDetalle(){
   document.getElementById("seg-cobrar-seguro").onclick=()=>segCobrar("aseguradora");
   document.getElementById("seg-cobrar-cliente").onclick=()=>segCobrar("cliente");
   document.getElementById("seg-factura").onclick=()=>document.getElementById("flujo-factura").click();
+ const btnQR=document.getElementById("abrir-qr-link");if(btnQR)btnQR.onclick=()=>abrirHojaQR("▦ QR del cliente","El cliente escanea y ve su coche, factura y audio.");
+ const btnAudio=document.getElementById("abrir-audio-cliente");if(btnAudio)btnAudio.onclick=()=>abrirHojaAudio();
+ const btnEnviarFactura=document.getElementById("enviar-factura");if(btnEnviarFactura)btnEnviarFactura.onclick=()=>abrirHojaFactura();
  }
  const guardarConsentimientoLlamada=async()=>{
   const acepta=document.getElementById("consentimiento-llamada").checked;
@@ -2647,6 +2899,9 @@ async function vistaCliente(tok){
   ${c.aseguradora?`<div><span>Paga la aseguradora</span><span>${eur(c.aseguradora)}</span></div>`:""}
   ${(c.aseguradora||c.franquicia)?`<div class="total"><span>Tu parte${c.franquicia?" (con franquicia "+eur(c.franquicia)+")":""}</span><span>${eur(tuParte)}</span></div>`:""}</div>
   ${o.seguro?.activo?`<div class="seguro-semaforo ${o.seguro.estado==="autorizado"?"verde":"rojo"}">${o.seguro.estado==="autorizado"?"🟢 Tu seguro ya autorizó la reparación.":"🔴 Esperando autorización de tu seguro: aún no se repara."}<br><span style="font-weight:650">${esc(o.seguro.aseguradora||"")}${o.seguro.parte?" · Parte "+esc(o.seguro.parte):""} · El seguro paga ${eur(c.aseguradora||0)} y tú ${eur(tuParte)}.</span></div>`:""}
+  ${o.audio?.data?`<section class="cliente-audio"><h3 style="margin-top:0">🎧 Audio de tu taller</h3>
+  <p class="sub" style="margin:0">Te han dejado un mensaje de voz sobre tu coche${o.audio.cuando?" · "+fecha(o.audio.cuando):""}.</p>
+  <audio controls preload="metadata" src="${esc(o.audio.data)}"></audio></section>`:""}
   <section class="correo-factura"><h3 style="margin-top:0">Recordatorios ITV y aceite</h3>
   <p class="sub">Si aceptas, el taller te avisará antes de la ITV y del cambio de aceite y tendrás un ${esc(o.descuento_recordatorios??10)}% de descuento en la próxima visita según sus condiciones. Puedes cambiarlo aquí cuando quieras.</p>
   <label class="check"><input type="checkbox" id="cliente-optin" ${o.recordatorios_optin?"checked":""}><span>Acepto recibir recordatorios ITV/aceite</span></label>

@@ -46,7 +46,15 @@ GitHub: push bloqueado (403) hasta que el dueño seleccione el repo `asentraeu-b
 ## Fase 5 (2026-12-20): talleres grandes, primera fase
 - WhatsApp manual mejorado, sin API de pago: mensaje ya escrito por tarea pendiente (concepto, precio sin IVA, total con IVA y link mágico directo a esa tarea con `&tarea=N`); la vista del cliente destaca esa tarea. También mensajes de coche listo y recordatorio de pago. El taller pulsa enviar en WhatsApp; nada se envía solo.
 - Recepción rápida: plantillas editables (aceite/filtros, frenos, pre-ITV, diagnóstico, neumáticos, aire acondicionado) y campo VIN/bastidor guardado en `datos.vin` y buscable.
-- Escaneo matrícula/VIN con la cámara del navegador (`BarcodeDetector`/`TextDetector` cuando el móvil lo soporta), sin API de pago; si el navegador no lo soporta, se escribe a mano. No probado con cámara real en esta fase.
+- Escaneo matrícula/VIN con la cámara del navegador (`BarcodeDetector`/`TextDetector` cuando el móvil lo soporta), sin API de pago. Sustituido el mismo día por la fase 6 (abajo), porque en el móvil del dueño salía «este móvil no soporta».
 - Sin cobertura básico: `sw.js` guarda la pantalla, la app guarda copia local de config/coches y encola cambios de órdenes en el móvil para enviarlos al volver la red (botón de envío en Hoy/Ajustes). Fichaje y login siguen necesitando red; si dos móviles editan el mismo coche sin red, manda el último envío.
 - Exportar gestor: CSV en Ajustes (facturas o todos los coches) y CSV por factura en la ficha, con fecha, factura, cliente, teléfono, matrícula, VIN, base, IVA, total, reparto, pagado y pendiente. Factura imprimible/PDF como antes. Sin Verifactu ni contabilidad.
-- Fase 2 pendiente: WhatsApp Business oficial automático, OCR matrícula fiable en todos los móviles, usuarios por empleado/multi-taller real, integraciones proveedor/pago y recordatorios ITV/mantenimiento.
+- Fase 2 pendiente: WhatsApp Business oficial automático, usuarios por empleado/multi-taller real, integraciones proveedor/pago y recordatorios ITV/mantenimiento.
+
+## Fase 6 (2026-12-20): OCR matrícula/VIN en cualquier móvil, sin API de pago
+- Dos botones en recepción: «Foto matrícula» y «Foto VIN / bastidor». Cámara en la web con marco guía y botón «Hacer foto y leer»; si el navegador no deja abrir la cámara, se abre la cámara del móvil para hacer la foto. Ya no sale «este móvil no soporta».
+- Lectura local con Tesseract.js en el propio móvil: la foto no se sube a ningún servicio. Solo la primera vez se descarga el lector OCR (librería + idioma, unos MB, gratis) y queda en la caché del navegador; el primer escaneo necesita conexión.
+- Se prueban varias versiones de la foto (original, blanco y negro, recorte central) y se corrigen confusiones típicas del OCR según la posición (O/0, I/1, B/8, S/5…). Matrícula española 4 dígitos + 3 letras y VIN de 17 caracteres; si el VIN sale a medias se rellena lo leído para completarlo a mano. Todo queda editable y se muestra el texto leído para revisar.
+- Si el móvil tiene lector nativo (`BarcodeDetector`/`TextDetector`), además lee en vivo sin hacer foto.
+- En la ficha, sección Piezas: matrícula y VIN visibles con botón «Copiar matrícula y VIN» para pegarlos al pedir piezas al proveedor.
+- Probado con imágenes sintéticas (matrícula con fondo y giro leve, pegatina VIN con otros datos) y casos de texto con errores OCR. Sin probar aún con la cámara real del móvil del dueño: foto de cerca, recta y sin brillo; VIN troquelado o con suciedad puede fallar y tocará corregirlo a mano.

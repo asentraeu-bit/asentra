@@ -58,3 +58,13 @@ GitHub: push bloqueado (403) hasta que el dueño seleccione el repo `asentraeu-b
 - Si el móvil tiene lector nativo (`BarcodeDetector`/`TextDetector`), además lee en vivo sin hacer foto.
 - En la ficha, sección Piezas: matrícula y VIN visibles con botón «Copiar matrícula y VIN» para pegarlos al pedir piezas al proveedor.
 - Probado con imágenes sintéticas (matrícula con fondo y giro leve, pegatina VIN con otros datos) y casos de texto con errores OCR. Sin probar aún con la cámara real del móvil del dueño: foto de cerca, recta y sin brillo; VIN troquelado o con suciedad puede fallar y tocará corregirlo a mano.
+
+## Fase 7 (2026-12-20): OCR que no inventa matrícula ni VIN
+- El dueño probó la fase 6 y la cámara leía mal números y letras, inventando: para un taller eso es un dolor de cabeza. Regla nueva: precisión antes que rellenar.
+- Sin correcciones silenciosas: fuera O->0, I->1, B->8 y demás; no se trunca un VIN largo a 17, no se completa uno corto y no se rellena parcial. Solo vale el candidato exacto: matrícula moderna 4 dígitos + 3 consonantes (sin vocales ni Q) y VIN de 17 caracteres sin I/O/Q. Placa antigua: se detecta y se escribe a mano.
+- Tesseract local sin diccionarios (`load_system_dawg`/`load_freq_dawg`/`load_unambig_dawg`/`load_number_dawg`/`load_punc_dawg` a 0 al crear el worker, que es cuando surte efecto), modos separados matrícula/VIN con lista blanca exacta de cada uno y una sola línea en el recorte.
+- Recorte del marco guía (lo que el taller metió en el marco) y foto completa, cada uno con dos preprocesados (blanco y negro duro y grises con contraste): 4 pasadas y consenso. No se queda con la primera lectura.
+- Nada se pone en el campo solo: se enseña la lectura en grande, cuántas pasadas coincidieron, los caracteres en duda resaltados si otra pasada leyó distinto, y botones «Es correcto, ponerlo» / usar la otra lectura / repetir foto / escribir a mano. Si no encaja exacto, dice qué salió y no rellena.
+- VIN automático solo de su foto o de su código de barras (pegatina puerta/parabrisas, también con confirmación). Nunca se deduce desde la matrícula. Fuera el lector de texto en vivo, que rellenaba solo.
+- Al crear el coche, una matrícula que no sea moderna pide confirmación explícita (placa antigua escrita a mano) o se corrige.
+- Probado: sintaxis completa, 25 casos de texto/errores (exactos, O/vocal/8/Q rechazados, no truncar ni completar, antigua a mano, consenso y dudas) e imágenes sintéticas con Tesseract real y los mismos parámetros (placa «4821 KLM» exacta en 2 pasadas; pegatina VIN leída exacta en la pasada de bloque y marcada duda a confirmar). Sin probar aún con la cámara real del dueño.

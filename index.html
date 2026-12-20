@@ -35,6 +35,9 @@ a.btn{display:inline-block;text-decoration:none;background:#25d366;color:#fff;bo
 #scanner{margin-top:12px}#scanner video{width:100%;border-radius:16px;background:#000;aspect-ratio:4/3;object-fit:cover}
 .marcoescaneo{position:relative}.guiaescaneo{position:absolute;left:4%;right:4%;top:32%;height:36%;border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none}
 #estadoescaneo{font-weight:700;color:var(--blue)}#textoescaneo{white-space:pre-wrap;word-break:break-all}
+.lectura{font-size:30px;font-weight:800;letter-spacing:3px;text-align:center;padding:14px 6px;background:#f5f5f7;border-radius:14px;word-break:break-all}
+.lectura .duda{background:#fff4e0;color:var(--orange);border-radius:6px;padding:0 2px}
+input.confirmado{border-color:var(--green);background:#e6f4ea}input.sindudar{border-color:var(--orange)}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav>
@@ -122,73 +125,72 @@ window.exportarFacturaCSV=id=>{const o=ordenes.find(x=>x.id===id);if(!o)return;
  const lineas=(o.lineas||[]).map(l=>[o.factura_numero||"",o.matricula,l.concepto,r2(l.precio),l.aprobada?"aprobada":"sin aprobar",l.estado_tarea||"pendiente"].map(csvCelda).join(";"));
  descargar("asentra-"+(o.factura_numero||o.matricula)+".csv",CABECERA_GESTOR+"\n"+filaGestor(o)+"\n\nFactura;Matricula;Concepto;Importe_sin_IVA;Aprobacion;Estado_tarea\n"+lineas.join("\n"));
  aviso("Factura CSV descargada.",true);};
-// --- Escaneo matrícula/VIN -------------------------------------------------
-// El OCR confunde caracteres parecidos (O/0, I/1, B/8, S/5, Z/2, G/6): al
-// buscar matrícula y VIN se corrige según la posición (dígito o letra).
-const LETRAS_MATRICULA="BCDFGHJKLMNPRSTVWXYZ";
-function aDigito(c){return {"O":"0","Q":"0","D":"0","I":"1","L":"1","Z":"2","S":"5","G":"6","T":"7","B":"8"}[c]||c;}
-function aLetra(c){return {"0":"O","1":"I","2":"Z","5":"S","6":"G","7":"T","8":"B"}[c]||c;}
+// --- Escaneo matrícula/VIN: precisión antes que inventar -------------------
+// Reglas (Gemini + dueño, 2026-12-20): el OCR NO corrige en silencio.
+// Nada de O->0, I->1, B->8, truncar un VIN largo a 17 ni rellenar parciales:
+// solo vale el candidato exacto (matrícula moderna 4 dígitos + 3 consonantes;
+// VIN 17 caracteres sin I/O/Q), leído en varias pasadas con consenso, y el
+// taller lo confirma mirándolo antes de que se ponga en el campo. Si duda,
+// se resalta y se escribe a mano. El VIN solo sale de su foto o de su código
+// de barras: nunca se deduce ni se inventa desde la matrícula.
+// OCR-INICIO (funciones puras, probables sin navegador)
+const LETRAS_MATRICULA="BCDFGHJKLMNPRSTVWXYZ"; // modernas: sin vocales ni Ñ/Q
+const RE_MATRICULA=/^\d{4}[BCDFGHJKLMNPRSTVWXYZ]{3}$/;
+const RE_VIN=/^[A-HJ-NPR-Z0-9]{17}$/; // sin I, O, Q
 function digitoControlVIN(vin){
  const valores={A:1,B:2,C:3,D:4,E:5,F:6,G:7,H:8,J:1,K:2,L:3,M:4,N:5,P:7,R:9,S:2,T:3,U:4,V:5,W:6,X:7,Y:8,Z:9};
  const pesos=[8,7,6,5,4,3,2,10,0,9,8,7,6,5,4,3,2];let suma=0;
  for(let i=0;i<17;i++){const c=vin[i];suma+=(/\d/.test(c)?Number(c):(valores[c]||0))*pesos[i];}
  const resto=suma%11;return (resto===10?"X":String(resto))===vin[8];
 }
-function buscarVIN(limpio){
- const compacto=limpio.replace(/ /g,"");
- // Dónde había espacios: un VIN leído de una pieza vale más que uno montado
- // pegando el final de una línea con el principio de la siguiente.
- const cortes=new Set();let pos=0;
- for(const t of limpio.split(" ")){pos+=t.length;cortes.add(pos);}
- let mejor="",mejorPuntos=-1;
- for(let i=0;i+17<=compacto.length;i++){
-  const bruto=compacto.slice(i,i+17);
-  const vin=[...bruto].map(c=>c==="I"?"1":(c==="O"||c==="Q")?"0":c).join("");
-  if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin))continue;
-  const letras=(vin.match(/[A-Z]/g)||[]).length,digitos=17-letras;
-  if(letras<3||digitos<3)continue; // un VIN real mezcla letras y dígitos
-  let puntos=0;
-  if(cortes.has(i+17)&&(i===0||cortes.has(i)))puntos+=8; // token exacto de 17
-  for(let j=i+1;j<i+17;j++)if(cortes.has(j))puntos-=3; // cruza líneas/palabras
-  if(digitoControlVIN(vin))puntos+=2;
-  if(/^[A-HJ-NPR-Z]{3}/.test(vin))puntos+=2; // fabricante: 3 letras al inicio
-  else if(/^[A-HJ-NPR-Z]{2}\d/.test(vin))puntos+=1; // p. ej. VF1, muy común en Europa
-  if(/\d{6}$/.test(vin))puntos+=2; // serie final numérica, muy habitual
-  puntos-=([...bruto].filter(c=>"IOQ".includes(c)).length); // penaliza correcciones
-  if(puntos>mejorPuntos){mejor=vin;mejorPuntos=puntos;}
- }
- return mejorPuntos>=0?mejor:"";
-}
-function buscarMatricula(compacto,vin){
- const texto=vin?compacto.replace(vin," "):compacto;
- let mejor="",mejorPuntos=-1;
- for(let i=0;i+7<=texto.length;i++){
-  const bruto=texto.slice(i,i+7);if(bruto.includes(" "))continue;
-  const digitos=[...bruto.slice(0,4)].map(aDigito).join("");
-  const letras=[...bruto.slice(4)].map(aLetra).join("");
-  if(!/^\d{4}$/.test(digitos))continue;
-  if(![...letras].every(c=>LETRAS_MATRICULA.includes(c)))continue;
-  let puntos=0;
-  if(/^\d{4}$/.test(bruto.slice(0,4)))puntos+=4;
-  if([...bruto.slice(4)].every(c=>LETRAS_MATRICULA.includes(c)))puntos+=3;
-  if(i===0||texto[i-1]===" ")puntos+=1;
-  if(i+7===texto.length||texto[i+7]===" ")puntos+=1;
-  if(puntos>mejorPuntos){mejor=digitos+letras;mejorPuntos=puntos;}
- }
- return mejorPuntos>=5?mejor:"";
-}
-function parseEscaneo(texto){
+// Candidatos EXACTOS de una lectura. Un token más largo no se recorta y uno
+// corto no se completa: si no encaja entero, no es candidato.
+function candidatosEscaneo(texto,modo){
  const limpio=String(texto||"").toUpperCase().replace(/[^A-Z0-9]/g," ").replace(/\s+/g," ").trim();
- const compacto=limpio.replace(/ /g,"");
- const vin=buscarVIN(limpio);
- let matricula=buscarMatricula(limpio,vin)||buscarMatricula(compacto,vin);
- if(vin&&matricula&&vin.includes(matricula))matricula=""; // trozo del VIN, no matrícula
- // Parcial útil para corregir a mano: token largo parecido a VIN (14-16).
- let vinParcial="";
- if(!vin){const m=limpio.split(" ").filter(t=>t.length>=14&&t.length<=16&&/[A-Z]/.test(t)&&/\d/.test(t))
-  .sort((a,b)=>b.length-a.length)[0];if(m)vinParcial=[...m].map(c=>c==="I"?"1":(c==="O"||c==="Q")?"0":c).join("");}
- return{vin,matricula,vinParcial,texto:limpio};
+ const tokens=limpio?limpio.split(" "):[];
+ const validos=new Set();let antigua=false;const casi=[];
+ if(modo==="matricula"){
+  for(let i=0;i<tokens.length;i++){
+   if(RE_MATRICULA.test(tokens[i]))validos.add(tokens[i]);
+   // "1234 ABC" en dos trozos exactos también vale, sin pegar nada más.
+   if(i+1<tokens.length&&/^\d{4}$/.test(tokens[i])&&/^[BCDFGHJKLMNPRSTVWXYZ]{3}$/.test(tokens[i+1]))
+    validos.add(tokens[i]+tokens[i+1]);
+   // Placa antigua (provincial): no se lee a máquina, se escribe a mano.
+   if(/^[A-Z]{1,2}\d{4}[A-Z]{0,2}$/.test(tokens[i])&&!RE_MATRICULA.test(tokens[i]))antigua=true;
+   if(/^[A-Z]{1,2}$/.test(tokens[i])&&/^\d{4}$/.test(tokens[i+1]||""))antigua=true;
+   if(/^[A-Z0-9]{6,8}$/.test(tokens[i])&&/\d/.test(tokens[i])&&/[A-Z]/.test(tokens[i])&&!RE_MATRICULA.test(tokens[i]))casi.push(tokens[i]);
+  }
+ }else{
+  for(const t of tokens){
+   if(RE_VIN.test(t)&&/[A-Z]/.test(t)&&/\d/.test(t))validos.add(t);
+   else if(t.length>=13&&/[A-Z]/.test(t)&&/\d/.test(t))casi.push(t); // 13-16 o 18+: duda, no se rellena
+  }
+ }
+ return{validos:[...validos],antigua,casi,texto:limpio};
 }
+// Consenso de varias pasadas: gana el candidato exacto más repetido; si hay
+// empate o solo una pasada lo vio, queda marcado como duda para confirmar.
+function consensoEscaneo(lecturas,modo){
+ const votos=new Map();let antigua=false;const textos=[];const casi=new Set();
+ for(const l of lecturas){
+  if(l.texto)textos.push(l.texto);
+  if(l.antigua)antigua=true;
+  (l.casi||[]).forEach(c=>casi.add(c));
+  for(const v of l.validos)votos.set(v,(votos.get(v)||0)+1);
+ }
+ const orden=[...votos.entries()].sort((a,b)=>b[1]-a[1]);
+ const total=lecturas.length;
+ const mejor=orden[0]?{valor:orden[0][0],votos:orden[0][1]}:null;
+ const rival=orden[1]?{valor:orden[1][0],votos:orden[1][1]}:null;
+ const seguro=!!mejor&&mejor.votos>=2&&(!rival||mejor.votos>rival.votos);
+ return{mejor,rival,seguro,antigua,casi:[...casi],textos,total};
+}
+// Posiciones donde el rival discrepa: esas letras/números se resaltan.
+function posicionesDuda(valor,rival){
+ if(!rival||rival.length!==valor.length)return[];
+ const d=[];for(let i=0;i<valor.length;i++)if(valor[i]!==rival[i])d.push(i);return d;
+}
+// OCR-FIN
 // OCR local en el navegador (Tesseract.js, gratis, sin API de pago): la foto
 // NO sale del móvil. Solo la primera vez se descarga el lector (unos MB) y
 // queda en la caché del navegador; por eso el primer escaneo necesita red.
@@ -204,58 +206,95 @@ function cargarOCR(alProgreso){
      document.head.appendChild(s);
     });
    }
+   // Sin diccionarios desde el arranque: load_* solo se puede fijar al crear
+   // el worker, no después. Así no "arregla" matrícula/VIN como palabras.
    const worker=await Tesseract.createWorker("eng",1,{
     langPath:"https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int",
     logger:m=>{if(alProgreso&&m.status==="recognizing text")alProgreso(Math.round((m.progress||0)*100));}
-   });
-   await worker.setParameters({tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ",
-    tessedit_pageseg_mode:Tesseract.PSM.SINGLE_BLOCK});
+   },{load_system_dawg:"0",load_freq_dawg:"0",load_unambig_dawg:"0",
+      load_number_dawg:"0",load_punc_dawg:"0"});
    return worker;
   })().catch(e=>{promesaOCR=null;throw e;});
  }
  return promesaOCR;
 }
-function lienzoDeImagen(fuente,anchoMax=1800){
+// Parámetros por modo, sin diccionarios: que no "arregle" la lectura como si
+// fuera una palabra. Lista blanca exacta de cada modo y una sola línea en el
+// recorte del marco.
+async function parametrosOCR(worker,modo,unaLinea){
+ await worker.setParameters({
+  tessedit_char_whitelist:modo==="vin"?"ABCDEFGHJKLMNPRSTUVWXYZ0123456789":"0123456789"+LETRAS_MATRICULA,
+  tessedit_pageseg_mode:unaLinea?Tesseract.PSM.SINGLE_LINE:Tesseract.PSM.SINGLE_BLOCK,
+  tessedit_enable_dict_correction:"0",preserve_interword_spaces:"1"
+ });
+}
+function lienzoDeImagen(fuente,anchoMax=1920){
  const w0=fuente.videoWidth||fuente.naturalWidth||fuente.width,h0=fuente.videoHeight||fuente.naturalHeight||fuente.height;
  const escala=Math.min(1,anchoMax/Math.max(w0,1));
  const c=document.createElement("canvas");c.width=Math.max(1,Math.round(w0*escala));c.height=Math.max(1,Math.round(h0*escala));
  c.getContext("2d").drawImage(fuente,0,0,c.width,c.height);return c;
 }
-function recorteCentral(c,desde=0.22,hasta=0.78){
- const y=Math.round(c.height*desde),h=Math.max(1,Math.round(c.height*(hasta-desde)));
- const r=document.createElement("canvas");r.width=c.width;r.height=h;
- r.getContext("2d").drawImage(c,0,y,c.width,h,0,0,c.width,h);return r;
+// Recorte del marco guía que se ve en pantalla (4%-96% x 32%-68%): se lee
+// solo lo que el taller metió en el marco, no toda la foto.
+function recorteMarco(c){
+ const x=Math.round(c.width*0.04),y=Math.round(c.height*0.32);
+ const w=Math.max(1,Math.round(c.width*0.92)),h=Math.max(1,Math.round(c.height*0.36));
+ const r=document.createElement("canvas");r.width=w;r.height=h;
+ r.getContext("2d").drawImage(c,x,y,w,h,0,0,w,h);return r;
 }
-function binarizar(c){
+function grises(c){
  const r=document.createElement("canvas");r.width=c.width;r.height=c.height;
  const ctx=r.getContext("2d");ctx.drawImage(c,0,0);
  const img=ctx.getImageData(0,0,r.width,r.height),d=img.data;
- const grises=new Uint8Array(r.width*r.height);let suma=0;
- for(let i=0,j=0;i<d.length;i+=4,j++){const g=Math.round(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]);grises[j]=g;suma+=g;}
- const media=suma/grises.length;let varianza=0;
- for(const g of grises)varianza+=(g-media)*(g-media);
- const umbral=Math.max(60,Math.min(210,media-Math.sqrt(varianza/grises.length)*0.35));
- for(let i=0,j=0;i<d.length;i+=4,j++){const v=grises[j]<umbral?0:255;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255;}
+ const g=new Uint8Array(r.width*r.height);
+ for(let i=0,j=0;i<d.length;i+=4,j++)g[j]=Math.round(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]);
+ return{r,ctx,img,g};
+}
+// Preprocesado 1: blanco y negro duro (umbral según la foto).
+function binarizar(c){
+ const{r,ctx,img,g}=grises(c);let suma=0;for(const v of g)suma+=v;
+ const media=suma/g.length;let varianza=0;for(const v of g)varianza+=(v-media)*(v-media);
+ const umbral=Math.max(60,Math.min(210,media-Math.sqrt(varianza/g.length)*0.35));
+ const d=img.data;
+ for(let i=0,j=0;i<d.length;i+=4,j++){const v=g[j]<umbral?0:255;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255;}
  ctx.putImageData(img,0,0);return r;
 }
-// Lee una foto (canvas) buscando matrícula y/o VIN. Prueba varias versiones
-// de la imagen y se queda con la primera que da el dato pedido.
+// Preprocesado 2: grises con contraste estirado y ampliación si es pequeña.
+function contraste(c){
+ const{r,ctx,img,g}=grises(c);
+ const orden=[...g].sort((a,b)=>a-b);
+ const bajo=orden[Math.floor(orden.length*0.02)]||0,alto=orden[Math.floor(orden.length*0.98)]||255;
+ const rango=Math.max(1,alto-bajo),d=img.data;
+ for(let i=0,j=0;i<d.length;i+=4,j++){
+  const v=Math.max(0,Math.min(255,Math.round((g[j]-bajo)*255/rango)));
+  d[i]=d[i+1]=d[i+2]=v;d[i+3]=255;
+ }
+ ctx.putImageData(img,0,0);
+ if(r.width>=900)return r;
+ const grande=document.createElement("canvas");
+ grande.width=r.width*2;grande.height=r.height*2;
+ const gctx=grande.getContext("2d");gctx.imageSmoothingEnabled=true;
+ gctx.drawImage(r,0,0,grande.width,grande.height);return grande;
+}
+// Cuatro pasadas (marco/completa x blanco-negro/contraste) y consenso: no se
+// queda con la primera que salga, porque esa puede venir inventada.
 async function leerFotoOCR(lienzo,modo,alProgreso){
  const worker=await cargarOCR(alProgreso);
- const variantes=[lienzo,binarizar(lienzo),binarizar(recorteCentral(lienzo)),recorteCentral(lienzo)];
- let mejor={vin:"",matricula:"",vinParcial:"",texto:""};
- for(const v of variantes){
-  const {data}=await worker.recognize(v);
-  const leido=parseEscaneo(data&&data.text);
-  if(leido.texto.length>mejor.texto.length)mejor={...mejor,texto:leido.texto};
-  if(leido.vin&&!mejor.vin)mejor.vin=leido.vin;
-  if(leido.matricula&&!mejor.matricula)mejor.matricula=leido.matricula;
-  if(leido.vinParcial&&leido.vinParcial.length>(mejor.vinParcial||"").length)mejor.vinParcial=leido.vinParcial;
-  if(modo==="matricula"&&mejor.matricula)break;
-  if(modo==="vin"&&mejor.vin)break;
-  if(modo==="ambos"&&mejor.vin&&mejor.matricula)break;
+ const marco=recorteMarco(lienzo);
+ const pasadas=[
+  {img:binarizar(marco),unaLinea:true},
+  {img:contraste(marco),unaLinea:true},
+  {img:binarizar(lienzo),unaLinea:false},
+  {img:contraste(lienzo),unaLinea:false}
+ ];
+ const lecturas=[];
+ for(let i=0;i<pasadas.length;i++){
+  await parametrosOCR(worker,modo,pasadas[i].unaLinea);
+  const{data}=await worker.recognize(pasadas[i].img);
+  lecturas.push(candidatosEscaneo(data&&data.text,modo));
+  if(alProgreso)alProgreso(Math.round(((i+1)/pasadas.length)*100));
  }
- return mejor;
+ return consensoEscaneo(lecturas,modo);
 }
 const ESTADOS={recepcion:"Recepción",presupuesto_listo:"Presupuesto listo",aprobado:"Aprobado",en_reparacion:"En reparación",esperando_pieza:"Esperando pieza",listo:"Listo para entregar",facturado:"Facturado",cobrado:"Cobrado",entregado:"Entregado"};
 const paramsCliente=new URLSearchParams(location.search);const tokenCliente=paramsCliente.get("t");const tareaCliente=paramsCliente.get("tarea");
@@ -468,7 +507,7 @@ function pintarNueva(){
  <div class="acciones"><button class="small" id="escanearmatricula" type="button">📷 Foto matrícula</button><button class="small" id="escanearvin" type="button">📷 Foto VIN / bastidor</button></div>
  <input id="fotoescaneo" type="file" accept="image/*" capture="environment" style="display:none">
  <div id="scanner"></div>
- <p class="sub">Haz la foto de cerca y recta: la lectura se hace en tu móvil, la foto no se sube a ningún sitio. La primera vez se descarga el lector (necesita conexión); después queda guardado. Revisa siempre lo leído y corrígelo a mano si hace falta.</p>
+ <p class="sub">Haz la foto de cerca y recta, con la matrícula o el VIN dentro del marco. La lectura se hace en tu móvil y no se inventa nada: te enseña lo leído y tú lo confirmas antes de ponerlo. El VIN solo sale de su foto o código de barras, nunca de la matrícula. Placa antigua: escríbela a mano.</p>
  <label>Plantilla rápida (precios editables)</label><div class="chips" id="plantillas">${PLANTILLAS.map((pl,i)=>`<button class="chip" type="button" data-plantilla="${i}">${esc(pl.nombre)}</button>`).join("")}</div>
  <div class="row"><div><label>Teléfono WhatsApp</label><input id="telefono" inputmode="tel" placeholder="600 000 000"></div><div><label>Km</label><input id="km" inputmode="numeric" placeholder="120000"></div></div>
  <label>Avería / trabajo</label><textarea id="averia" rows="2" placeholder="Frenos delanteros"></textarea>
@@ -495,23 +534,58 @@ function pintarNueva(){
  let streamEscaneo=null,timerEscaneo=null,modoEscaneo="matricula";
  const pararEscaneo=()=>{clearInterval(timerEscaneo);if(streamEscaneo)streamEscaneo.getTracks().forEach(t=>t.stop());streamEscaneo=null;const sc=document.getElementById("scanner");if(sc)sc.innerHTML="";};
  const estadoEscaneo=t=>{const el=document.getElementById("estadoescaneo");if(el)el.textContent=t;};
- function aplicarLectura(leido){
-  let puesto=[];
-  if(leido.matricula){document.getElementById("matricula").value=leido.matricula;puesto.push("matrícula "+leido.matricula);}
-  if(leido.vin){document.getElementById("vin").value=leido.vin;puesto.push("VIN "+leido.vin);}
-  else if(leido.vinParcial&&modoEscaneo==="vin"){document.getElementById("vin").value=leido.vinParcial;
-   puesto.push("VIN a medias ("+leido.vinParcial.length+"/17): complétalo a mano");}
-  const caja=document.getElementById("textoescaneo");
-  if(caja)caja.textContent=leido.texto?("Texto leído: "+leido.texto):"";
-  if(puesto.length){aviso("Leído: "+puesto.join(" · ")+". Revísalo antes de crear.",true);return true;}
-  aviso("No se leyó "+(modoEscaneo==="vin"?"el VIN":"la matrícula")+". Acerca más, que se vea recta y sin brillo, y repite la foto. O escríbelo a mano.");
-  return false;
+ const pintarLectura=(valor,rival)=>{
+  const dudas=posicionesDuda(valor,rival?rival.valor:"");
+  return [...valor].map((c,i)=>dudas.includes(i)?'<span class="duda">'+esc(c)+'</span>':esc(c)).join("");
+ };
+ // Nada se pone en el campo sin que el taller lo mire y pulse «Es correcto».
+ function mostrarConfirmacion(res,origen){
+  const sc=document.getElementById("scanner");
+  const esVin=modoEscaneo==="vin";
+  const campo=document.getElementById(esVin?"vin":"matricula");
+  const poner=valor=>{
+   campo.value=valor;campo.classList.add("confirmado");campo.classList.remove("sindudar");
+   pararEscaneo();aviso((esVin?"VIN ":"Matrícula ")+valor+" confirmado por ti. Revísalo antes de crear.",true);
+  };
+  const manual=()=>{pararEscaneo();campo.focus();campo.classList.add("sindudar");
+   aviso("Escríbelo a mano mirando el coche. Mejor a mano que inventado.");};
+  if(!res.mejor){
+   const motivo=res.antigua?"Parece una placa antigua: esa se escribe a mano, la cámara no la adivina."
+    :(res.casi.length?"Salió «"+res.casi[0]+"» ("+res.casi[0].length+" caracteres) y no encaja exacto, así que no lo relleno ni lo completo."
+    :"No salió una lectura exacta.");
+   sc.innerHTML='<p class="sub" id="estadoescaneo">'+esc(motivo)+'</p>'
+    +'<p class="sub" id="textoescaneo">'+esc(res.textos.length?("Texto leído: "+res.textos.join(" | ")):"")+'</p>'
+    +'<div class="acciones"><button class="small" id="repetirfoto" type="button">📸 Repetir foto</button>'
+    +'<button class="small" id="escribirmano" type="button">✍️ Escribir a mano</button></div>';
+   document.getElementById("repetirfoto").onclick=()=>abrirEscaneo(modoEscaneo);
+   document.getElementById("escribirmano").onclick=manual;
+   return false;
+  }
+  const m=res.mejor;
+  const avisoVotos=origen==="codigo"?"Leído del código de barras del VIN."
+   :(res.seguro?("Leído igual en "+m.votos+" de "+res.total+" pasadas.")
+   :("⚠️ Duda: solo "+m.votos+" de "+res.total+" pasadas lo leyeron así"
+     +(res.rival?(" y otra leyó «"+res.rival.valor+"»"):"")+". Mira los caracteres resaltados y compáralo con el coche."));
+  sc.innerHTML='<p class="sub" id="estadoescaneo">¿Es este '+(esVin?"VIN":"matrícula")+'? Compáralo con el coche antes de ponerlo.</p>'
+   +'<div class="lectura">'+pintarLectura(m.valor,res.rival)+'</div>'
+   +'<p class="sub">'+esc(avisoVotos)+'</p>'
+   +'<p class="sub" id="textoescaneo">'+esc(res.textos.length?("Texto leído: "+res.textos.join(" | ")):"")+'</p>'
+   +'<div class="acciones"><button class="small" id="confirmarlectura" type="button">✓ Es correcto, ponerlo</button>'
+   +(res.rival?'<button class="small" id="usarrival" type="button">Es «'+esc(res.rival.valor)+'»</button>':"")
+   +'<button class="small" id="repetirfoto" type="button">📸 Repetir foto</button>'
+   +'<button class="small" id="escribirmano" type="button">✍️ Escribir a mano</button></div>';
+  document.getElementById("confirmarlectura").onclick=()=>poner(m.valor);
+  const br=document.getElementById("usarrival");if(br)br.onclick=()=>poner(res.rival.valor);
+  document.getElementById("repetirfoto").onclick=()=>abrirEscaneo(modoEscaneo);
+  document.getElementById("escribirmano").onclick=manual;
+  return true;
  }
  async function procesarFotoEscaneo(lienzo){
-  estadoEscaneo("Leyendo la foto en tu móvil… la primera vez tarda un poco.");
+  estadoEscaneo("Leyendo la foto en tu móvil, varias pasadas… la primera vez tarda un poco.");
   try{
-   const leido=await leerFotoOCR(lienzo,modoEscaneo,p=>estadoEscaneo("Leyendo la foto en tu móvil… "+p+"%"));
-   if(aplicarLectura(leido))pararEscaneo();else estadoEscaneo("No se leyó. Repite la foto o escríbelo a mano.");
+   const res=await leerFotoOCR(lienzo,modoEscaneo,p=>estadoEscaneo("Leyendo la foto en tu móvil… "+p+"%"));
+   if(streamEscaneo){const st=streamEscaneo;streamEscaneo=null;clearInterval(timerEscaneo);st.getTracks().forEach(t=>t.stop());}
+   mostrarConfirmacion(res,"foto");
   }catch(e){estadoEscaneo("");aviso(e.message||"No se pudo leer la foto. Escríbelo a mano.");}
  }
  async function abrirEscaneo(modo){
@@ -532,20 +606,22 @@ function pintarNueva(){
    document.getElementById("pararescaneo").onclick=pararEscaneo;
    document.getElementById("fotoconcamara").onclick=()=>{pararEscaneo();document.getElementById("fotoescaneo").click();};
    document.getElementById("fotoyleer").onclick=()=>procesarFotoEscaneo(lienzoDeImagen(video));
-   // Bonus: si el móvil sí tiene lector nativo, lee en vivo sin foto.
-   if("BarcodeDetector" in window||"TextDetector" in window){
-    const detector=("BarcodeDetector" in window)?new BarcodeDetector({formats:["code_39","code_128","qr_code","data_matrix"]}):null;
-    const texto=("TextDetector" in window)?new TextDetector():null;
+   // Código de barras del VIN (pegatina puerta/parabrisas): lectura exacta,
+   // pero también se confirma mirándola. Sin lector de texto en vivo: ese
+   // rellenaba solo y podía inventar.
+   if(modoEscaneo==="vin"&&"BarcodeDetector" in window){
+    const detector=new BarcodeDetector({formats:["code_39","code_128","qr_code","data_matrix"]});
     timerEscaneo=setInterval(async()=>{
      try{
-      let bruto="";
-      if(detector){const codigos=await detector.detect(video);bruto=codigos[0]?.rawValue||"";}
-      if(!bruto&&texto){const textos=await texto.detect(video);bruto=textos.map(t=>t.rawValue).join(" ");}
+      const codigos=await detector.detect(video);
+      const bruto=(codigos[0]?.rawValue||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
       if(!bruto)return;
-      const leido=parseEscaneo(bruto);
-      if((modoEscaneo==="matricula"&&leido.matricula)||(modoEscaneo==="vin"&&leido.vin)){
-       if(aplicarLectura(leido))pararEscaneo();
-      }
+      const lecturas=[candidatosEscaneo(bruto,"vin")];
+      if(!lecturas[0].validos.length)return;
+      clearInterval(timerEscaneo);
+      const res=consensoEscaneo(lecturas,"vin");res.seguro=true;
+      if(streamEscaneo){const st=streamEscaneo;streamEscaneo=null;st.getTracks().forEach(t=>t.stop());}
+      mostrarConfirmacion(res,"codigo");
      }catch(e){}
     },700);
    }
@@ -573,7 +649,8 @@ function pintarNueva(){
  firmaCanvas(document.getElementById("firma"),v=>firmaNueva=v);
  document.getElementById("borrarfirma").onclick=()=>{const c=document.getElementById("firma");c.getContext("2d").clearRect(0,0,c.width,c.height);firmaNueva="";};
  document.getElementById("crear").onclick=async()=>{try{
-  const matricula=document.getElementById("matricula").value.trim().toUpperCase();if(!matricula)throw new Error("Pon la matrícula");
+  const matricula=document.getElementById("matricula").value.trim().toUpperCase().replace(/\s+/g,"");if(!matricula)throw new Error("Pon la matrícula");
+  if(!RE_MATRICULA.test(matricula)&&!confirm("«"+matricula+"» no es una matrícula moderna (4 dígitos + 3 consonantes). Si es placa antigua y la has escrito a mano mirando el coche, acepta. Si no, cancela y corrígela."))throw new Error("Matrícula sin confirmar: corrígela mirando el coche");
   const vin=document.getElementById("vin").value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
   if(vin&&!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin))throw new Error("El VIN debe tener 17 caracteres válidos o dejarse vacío");
   const tel=document.getElementById("telefono").value.replace(/\D/g,"");

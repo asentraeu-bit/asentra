@@ -109,3 +109,9 @@ GitHub: push bloqueado (403) hasta que el dueño seleccione el repo `asentraeu-b
 - Asignación por tarea: en recepción se elige mecánico para todas las líneas y en la ficha se puede cambiar tarea a tarea (`lineas[i].asignado_id/nombre`, nombre puesto por servidor). Pantalla mecánico y fichaje muestran solo sus tareas; el fichaje usa el nombre de su sesión.
 - Caché y cola sin cobertura separadas por usuario en el mismo móvil. El mecánico necesita cobertura para actuar (no encola órdenes saneadas).
 - Límites: sigue un solo taller (sin multi-taller aislado), PIN de 4-8 dígitos con bloqueo tras 5 intentos para todo el taller, sesión de 12 h en el navegador. No es seguridad bancaria: PIN cortos y móvil compartido exigen cerrar sesión.
+
+## Fase 2026-12-20: diseño profesional y cambio rápido de usuario
+- Rediseño limpio estilo Apple, móvil primero: cabecera con identidad del usuario, tarjetas con más aire y jerarquía, navegación inferior flotante, botones/inputs con foco claro, estados vacíos legibles y titulares sin ruido visual. Sin cambiar el flujo ni las reglas de tareas.
+- Cambio rápido de usuario desde la cabecera y desde la pantalla mecánico: hoja inferior con ventajas y límites de jefe, recepción y mecánico; se pone el PIN de la otra persona y solo se sustituye la sesión si el PIN es correcto. Si falla, se mantiene la sesión actual y se explica el error.
+- Ventajas claras por rol en entrada, cambio de usuario y Equipo. El mecánico sigue sin ver precios, teléfonos, link del cliente, Equipo, Ajustes ni rentabilidad; los permisos continúan validados en servidor y `panel_listar` sanea sus datos.
+- Probado en simulación: sintaxis, navegación por rol, aceite aprobado avanzando con frenos bloqueados, frenos desbloqueados al aprobar, total 410,00 €, cambio a mecánico con PIN correcto y conservación de sesión con PIN incorrecto. Caché `asentra-v10`.

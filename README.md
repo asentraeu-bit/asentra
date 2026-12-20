@@ -42,3 +42,11 @@ GitHub: push bloqueado (403) hasta que el dueño seleccione el repo `asentraeu-b
 - Piezas ligadas a una tarea bloquean solo esa tarea; pieza general (y las antiguas sin ligar) bloquea todo, como antes.
 - Fichaje por tarea: solo se ficha la tarea desbloqueada; la bloqueada sigue pidiendo excepción escrita del encargado. Facturar/cobrar sigue frenado si queda alguna tarea bloqueada.
 - Sin tablas nuevas: `aprobada`/`estado_tarea` viven en `ordenes.lineas` (JSON) y `tarea` en `ordenes.piezas`.
+
+## Fase 5 (2026-12-20): talleres grandes, primera fase
+- WhatsApp manual mejorado, sin API de pago: mensaje ya escrito por tarea pendiente (concepto, precio sin IVA, total con IVA y link mágico directo a esa tarea con `&tarea=N`); la vista del cliente destaca esa tarea. También mensajes de coche listo y recordatorio de pago. El taller pulsa enviar en WhatsApp; nada se envía solo.
+- Recepción rápida: plantillas editables (aceite/filtros, frenos, pre-ITV, diagnóstico, neumáticos, aire acondicionado) y campo VIN/bastidor guardado en `datos.vin` y buscable.
+- Escaneo matrícula/VIN con la cámara del navegador (`BarcodeDetector`/`TextDetector` cuando el móvil lo soporta), sin API de pago; si el navegador no lo soporta, se escribe a mano. No probado con cámara real en esta fase.
+- Sin cobertura básico: `sw.js` guarda la pantalla, la app guarda copia local de config/coches y encola cambios de órdenes en el móvil para enviarlos al volver la red (botón de envío en Hoy/Ajustes). Fichaje y login siguen necesitando red; si dos móviles editan el mismo coche sin red, manda el último envío.
+- Exportar gestor: CSV en Ajustes (facturas o todos los coches) y CSV por factura en la ficha, con fecha, factura, cliente, teléfono, matrícula, VIN, base, IVA, total, reparto, pagado y pendiente. Factura imprimible/PDF como antes. Sin Verifactu ni contabilidad.
+- Fase 2 pendiente: WhatsApp Business oficial automático, OCR matrícula fiable en todos los móviles, usuarios por empleado/multi-taller real, integraciones proveedor/pago y recordatorios ITV/mantenimiento.

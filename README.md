@@ -115,3 +115,8 @@ GitHub: push bloqueado (403) hasta que el dueño seleccione el repo `asentraeu-b
 - Cambio rápido de usuario desde la cabecera y desde la pantalla mecánico: hoja inferior con ventajas y límites de jefe, recepción y mecánico; se pone el PIN de la otra persona y solo se sustituye la sesión si el PIN es correcto. Si falla, se mantiene la sesión actual y se explica el error.
 - Ventajas claras por rol en entrada, cambio de usuario y Equipo. El mecánico sigue sin ver precios, teléfonos, link del cliente, Equipo, Ajustes ni rentabilidad; los permisos continúan validados en servidor y `panel_listar` sanea sus datos.
 - Probado en simulación: sintaxis, navegación por rol, aceite aprobado avanzando con frenos bloqueados, frenos desbloqueados al aprobar, total 410,00 €, cambio a mecánico con PIN correcto y conservación de sesión con PIN incorrecto. Caché `asentra-v10`.
+
+## Fase 2026-12-20: Autoref en servidor
+- Botón «Buscar datos del coche» en recepción. La clave Autoref vive solo como variable sensible de Vercel y la llamada pasa por `api/vehiculo.js`, con sesión del taller y sin mecánicos.
+- Caché en Supabase (`vehiculos_cache`) por matrícula/VIN y tope conservador de 45 consultas/mes en Asentra (prueba Autoref: 50/mes; después 29,99 €/mes por 5.000 según docs).
+- Límite honesto: la API pública de Autoref documenta VIN -> marca/modelo/motor, no matrícula -> VIN. Si la matrícula ya estuvo en Asentra, rellena el VIN guardado; si no, hay que escanear el VIN una vez y queda recordado para esa matrícula. Fallback manual siempre.

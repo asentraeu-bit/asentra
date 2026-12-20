@@ -835,3 +835,79 @@ begin
  end if;
  return v;
 end $$;
+
+-- ===== Autoref (2026-12-20): caché vehículo + límite consultas =====
+create table if not exists public.vehiculos_cache(
+ matricula text primary key,
+ vin text,
+ datos jsonb not null default '{}'::jsonb,
+ fuente text not null default 'autoref',
+ updated_at timestamptz not null default now());
+create index if not exists vehiculos_cache_vin_idx on public.vehiculos_cache(vin) where vin is not null;
+create table if not exists public.autoref_uso(
+ mes text primary key,
+ consultas int not null default 0,
+ updated_at timestamptz not null default now());
+alter table public.vehiculos_cache enable row level security;
+alter table public.autoref_uso enable row level security;
+revoke all on public.vehiculos_cache,public.autoref_uso from anon,authenticated;
+
+create or replace function public.panel_vehiculo_cache(p_sesion text,p_matricula text default '',p_vin text default '')
+returns jsonb language plpgsql security definer set search_path=public,extensions as $$
+declare u record; v public.vehiculos_cache; o public.ordenes;
+begin
+ select * into u from sesion_usuario(p_sesion);
+ if not found then raise exception 'Sesión caducada'; end if;
+ if u.rol='mecanico' then raise exception 'Sin permiso'; end if;
+ select * into v from vehiculos_cache
+  where (nullif(upper(regexp_replace(coalesce(p_matricula,''),'[^A-Za-z0-9]','','g')),'') is not null
+         and matricula=upper(regexp_replace(p_matricula,'[^A-Za-z0-9]','','g')))
+     or (nullif(upper(regexp_replace(coalesce(p_vin,''),'[^A-Za-z0-9]','','g')),'') is not null
+         and vin=upper(regexp_replace(p_vin,'[^A-Za-z0-9]','','g')))
+  order by updated_at desc limit 1;
+ if found then return jsonb_build_object('encontrado',true,'matricula',v.matricula,'vin',v.vin,'datos',v.datos,'fuente',v.fuente); end if;
+ select * into o from ordenes
+  where nullif(upper(regexp_replace(coalesce(p_matricula,''),'[^A-Za-z0-9]','','g')),'') is not null
+    and upper(regexp_replace(matricula,'[^A-Za-z0-9]','','g'))=upper(regexp_replace(p_matricula,'[^A-Za-z0-9]','','g'))
+    and coalesce(datos->>'vin','')<>''
+  order by updated_at desc limit 1;
+ if found then return jsonb_build_object('encontrado',true,'matricula',upper(regexp_replace(o.matricula,'[^A-Za-z0-9]','','g')),
+   'vin',upper(o.datos->>'vin'),'datos',coalesce(o.datos->'vehiculo','{}'::jsonb),'fuente','asentra'); end if;
+ return jsonb_build_object('encontrado',false);
+end $$;
+
+create or replace function public.panel_autoref_reservar(p_sesion text)
+returns jsonb language plpgsql security definer set search_path=public,extensions as $$
+declare u record; v_mes text:=to_char(now(),'YYYY-MM'); v_n int;
+begin
+ select * into u from sesion_usuario(p_sesion);
+ if not found then raise exception 'Sesión caducada'; end if;
+ if u.rol='mecanico' then raise exception 'Sin permiso'; end if;
+ insert into autoref_uso(mes,consultas) values(v_mes,0) on conflict(mes) do nothing;
+ update autoref_uso set consultas=consultas+1,updated_at=now()
+  where mes=v_mes and consultas<45 returning consultas into v_n;
+ if v_n is null then
+   select consultas into v_n from autoref_uso where mes=v_mes;
+   return jsonb_build_object('permitido',false,'usadas',v_n,'limite',45);
+ end if;
+ return jsonb_build_object('permitido',true,'usadas',v_n,'limite',45);
+end $$;
+
+create or replace function public.panel_vehiculo_guardar(p_sesion text,p_matricula text,p_vin text,p_datos jsonb)
+returns jsonb language plpgsql security definer set search_path=public,extensions as $$
+declare u record; v_mat text:=upper(regexp_replace(coalesce(p_matricula,''),'[^A-Za-z0-9]','','g'));
+ v_vin text:=nullif(upper(regexp_replace(coalesce(p_vin,''),'[^A-Za-z0-9]','','g')),'');
+begin
+ select * into u from sesion_usuario(p_sesion);
+ if not found then raise exception 'Sesión caducada'; end if;
+ if u.rol='mecanico' then raise exception 'Sin permiso'; end if;
+ if v_mat='' then raise exception 'Pon la matrícula'; end if;
+ insert into vehiculos_cache(matricula,vin,datos,fuente,updated_at)
+ values(v_mat,v_vin,coalesce(p_datos,'{}'::jsonb),'autoref',now())
+ on conflict(matricula) do update set vin=coalesce(excluded.vin,vehiculos_cache.vin),
+  datos=excluded.datos,fuente='autoref',updated_at=now();
+ return jsonb_build_object('ok',true);
+end $$;
+grant execute on function public.panel_vehiculo_cache(text,text,text),
+ public.panel_autoref_reservar(text),public.panel_vehiculo_guardar(text,text,text,jsonb)
+ to anon,authenticated;

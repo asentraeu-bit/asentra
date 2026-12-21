@@ -245,6 +245,7 @@ body.con-hoja{overflow:hidden}
 .qr-caja{display:inline-grid;place-items:center;background:#fff;border:1px solid var(--line);border-radius:22px;padding:16px;box-shadow:var(--shadow);min-width:248px;min-height:248px}
 .qr-caja canvas{width:216px;height:216px;image-rendering:pixelated}
 .qr-link{word-break:break-all;color:var(--muted);font-size:12.5px;margin:12px 4px}
+.qr-confirmar{width:100%;min-height:60px;border:0;border-radius:18px;background:var(--blue);color:#fff;font-size:17px;font-weight:850;box-shadow:0 12px 26px rgba(0,113,227,.28);margin:4px 0 12px}.qr-confirmar:active{transform:scale(.99)}.qr-confirmar[disabled]{opacity:.55}
 .audio-caja{border:1px solid var(--line);border-radius:19px;background:#fbfbfd;padding:15px;margin-top:12px}
 .audio-caja audio{width:100%;margin-top:10px}
 .audio-estado{font-weight:800;color:var(--red);margin-top:10px;display:none}.audio-estado.on{display:block}
@@ -2184,12 +2185,19 @@ function pintarDetalle(){
   hist("Cliente avisado",via);
   await guardar(o);pintar();
  };
- function abrirHojaQR(titulo,sub){
+ function abrirHojaQR(titulo,sub,opciones={}){
   const fondo=abrirHoja({titulo,sub,html:`<div class="qr-zona"><div class="qr-caja"><canvas id="qr-canvas" aria-label="Código QR del enlace del cliente"></canvas></div>
    <p class="qr-link">${esc(link)}</p>
+   ${opciones.marcarAvisadoQR?'<button type="button" class="qr-confirmar" id="qr-ya-escaneado">✅ Ya lo ha escaneado</button>':""}
    <div class="opciones">${opcionHTML("qr-copiar","🔗","Copiar enlace","Por si el cliente no puede escanear")}
    ${opcionHTML("qr-audio","🎙️","Audio para el cliente",audioValido(o.datos?.audio_cliente)?"Ya hay audio: se escucha en su enlace":"Graba un mensaje corto y lo escucha en su enlace")}</div></div>`});
   pintarQR(fondo.querySelector("#qr-canvas"),link).catch(e=>{fondo.querySelector(".qr-caja").innerHTML=`<p class="sub">${esc(e.message)}</p>`;});
+  const btnEscaneado=fondo.querySelector("#qr-ya-escaneado");
+  if(btnEscaneado)btnEscaneado.onclick=async()=>{
+   btnEscaneado.disabled=true;btnEscaneado.textContent="Guardando…";
+   try{await marcarAvisado("QR");cerrarHoja();aviso("✅ Cliente avisado por QR.",true);}
+   catch(e){btnEscaneado.disabled=false;btnEscaneado.textContent="✅ Ya lo ha escaneado";aviso(e.message);}
+  };
   fondo.querySelector("#qr-copiar").onclick=()=>copiar(link);
   fondo.querySelector("#qr-audio").onclick=()=>abrirHojaAudio();
  }
@@ -2302,7 +2310,7 @@ function pintarDetalle(){
   fondo.querySelector("#avisar-persona").onclick=async()=>{
    try{await marcarAvisado("En persona");cerrarHoja();aviso("🙋 Marcado como avisado en persona.",true);}catch(e){aviso(e.message);}
   };
-  fondo.querySelector("#avisar-qr").onclick=()=>abrirHojaQR("▦ QR del cliente","El cliente escanea y ve su coche, factura y audio.");
+  fondo.querySelector("#avisar-qr").onclick=()=>abrirHojaQR("▦ QR del cliente","El cliente escanea y ve su coche, factura y audio. Cuando lo escanee, pulsa «Ya lo ha escaneado».",{marcarAvisadoQR:true});
   fondo.querySelector("#avisar-audio").onclick=()=>abrirHojaAudio();
  }
  async function emitirFacturaSiFalta(){

@@ -173,3 +173,8 @@ GitHub: push bloqueado (403) hasta que el dueño seleccione el repo `asentraeu-b
 - Una matrícula real nunca se manda a InfoCoche en este modo ni gasta consulta: la pantalla lo dice y pide escanear el VIN. Autoref sigue haciendo VIN -> marca/modelo/motor para coches reales.
 - Caché de servidor de 24 h por matrícula de prueba y límite de 30 llamadas/hora por instancia; además InfoCoche repite la misma matrícula en 24 h sin descontar. Los ejemplos de error y bastidor corto se explican sin inventar un VIN válido.
 - Sin producción, sin pago y sin datos de facturación/DNI. Pasar a consultas reales exige decisión aparte del dueño. Caché `asentra-v23`.
+
+## Corrección 2026-12-21: Avisado por QR
+- Bug: desde el paso Avisado, abrir el QR solo enseñaba el código y no marcaba el paso como hecho; la ficha podía seguir en el paso 2 aunque Cobrar ya estuviera verde.
+- Ahora el QR abierto desde Avisar lleva botón grande «✅ Ya lo ha escaneado»: al pulsarlo guarda `avisado_at`/`avisado_por="QR"`, historial «Cliente avisado · QR», cierra la hoja y la ficha avanza. Abrir el QR sin pulsar el botón no marca nada.
+- El QR de factura y el QR del link en la ficha no marcan avisado. Caché `asentra-v24`.

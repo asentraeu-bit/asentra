@@ -978,6 +978,9 @@ language sql security definer set search_path=public,extensions as $$
   'foto_url',o.foto_url,'lineas',o.lineas,'base',o.base,'iva',o.iva,'total',o.total,
   'estado',o.estado,'aprobado_cliente',o.aprobado_cliente,'aprobado_at',o.aprobado_at,
   'factura_numero',o.factura_numero,
+  'factura_at',o.datos->>'factura_at',
+  'pagado',coalesce((select sum(round((p->>'importe')::numeric,2))
+    from jsonb_array_elements(coalesce(o.pagos,'[]'::jsonb)) p),0),
   'fotos',coalesce(o.datos->'fotos','[]'::jsonb),
   'cobro',coalesce(o.datos->'cobro','{}'::jsonb),
   'recordatorios_optin',coalesce((o.datos->'facturacion'->>'recordatorios_optin')::boolean,false),
@@ -1265,6 +1268,40 @@ language sql security definer set search_path=public,extensions as $$
   'foto_url',o.foto_url,'lineas',o.lineas,'base',o.base,'iva',o.iva,'total',o.total,
   'estado',o.estado,'aprobado_cliente',o.aprobado_cliente,'aprobado_at',o.aprobado_at,
   'factura_numero',o.factura_numero,
+  'fotos',coalesce(o.datos->'fotos','[]'::jsonb),
+  'cobro',coalesce(o.datos->'cobro','{}'::jsonb),
+  'audio',case
+    when coalesce(o.datos->'audio_cliente'->>'data','') like 'data:audio/%;base64,%'
+     and length(o.datos->'audio_cliente'->>'data')<=1200000
+    then jsonb_build_object(
+      'data',o.datos->'audio_cliente'->>'data',
+      'duracion',coalesce((o.datos->'audio_cliente'->>'duracion')::numeric,0),
+      'cuando',o.datos->'audio_cliente'->>'cuando')
+    else null end,
+  'seguro',case when coalesce((o.datos->'seguro'->>'activo')::boolean,false)
+    then jsonb_build_object('activo',true,
+      'aseguradora',coalesce(o.datos->'seguro'->>'aseguradora',''),
+      'parte',coalesce(o.datos->'seguro'->>'parte',''),
+      'estado',coalesce(o.datos->'seguro'->>'estado','sin_enviar'))
+    else jsonb_build_object('activo',false) end,
+  'recordatorios_optin',coalesce((o.datos->'facturacion'->>'recordatorios_optin')::boolean,false),
+  'descuento_recordatorios',coalesce((c.modulos->'comercial'->>'descuento_recordatorios')::numeric,10))
+ from ordenes o cross join taller_config c
+ where o.token=p_token and c.id=1;
+$$;
+
+-- 2026-12-21 v26: si hay factura emitida, el link del cliente enseña FACTURA
+-- (número, fecha y pagado) en vez del presupuesto de aprobación.
+create or replace function public.cliente_ver(p_token text) returns jsonb
+language sql security definer set search_path=public,extensions as $$
+ select jsonb_build_object(
+  'matricula',o.matricula,'cliente',o.cliente,'averia',o.averia,'taller',o.taller,
+  'foto_url',o.foto_url,'lineas',o.lineas,'base',o.base,'iva',o.iva,'total',o.total,
+  'estado',o.estado,'aprobado_cliente',o.aprobado_cliente,'aprobado_at',o.aprobado_at,
+  'factura_numero',o.factura_numero,
+  'factura_at',o.datos->>'factura_at',
+  'pagado',coalesce((select sum(round((p->>'importe')::numeric,2))
+    from jsonb_array_elements(coalesce(o.pagos,'[]'::jsonb)) p),0),
   'fotos',coalesce(o.datos->'fotos','[]'::jsonb),
   'cobro',coalesce(o.datos->'cobro','{}'::jsonb),
   'audio',case

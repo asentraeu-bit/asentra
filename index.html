@@ -254,6 +254,8 @@ body.con-hoja{overflow:hidden}
 .grabar{background:var(--red);color:#fff}.guardar-audio{background:var(--blue);color:#fff}
 .cliente-audio{background:linear-gradient(145deg,#fbfbfd,#eef6ff);border:1px solid rgba(0,113,227,.18);border-radius:20px;padding:16px;margin:14px 0}
 .cliente-audio audio{width:100%;margin-top:10px}
+.factura-cliente{padding:22px 18px}.factura-cliente h2{font-size:34px;letter-spacing:.04em;margin:0 0 4px}.factura-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:16px 0;padding:14px;border:1px solid var(--line);border-radius:18px;background:#fbfbfd}.factura-meta span{display:block;color:var(--muted);font-size:12px;font-weight:750;text-transform:uppercase;letter-spacing:.04em}.factura-meta b{display:block;margin-top:2px;overflow-wrap:anywhere}.factura-linea{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}.factura-linea b{text-align:right;white-space:nowrap}.factura-estado{margin-top:14px;padding:13px 15px;border-radius:16px;font-weight:850;text-align:center}.factura-estado.pagada{background:#e6f4ea;color:#137333}.factura-estado.pendiente{background:#fff4e5;color:#8a4b00}
+@media(max-width:430px){.factura-meta{grid-template-columns:1fr}.factura-cliente h2{font-size:30px}}
 @media(max-width:640px){.hoja{border-radius:25px;padding:20px 15px calc(16px + env(safe-area-inset-bottom))}.audio-botones{grid-template-columns:1fr}}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
@@ -2915,16 +2917,25 @@ async function vistaCliente(tok){
   const o=await rpc("cliente_ver",{p_token:tok});
   if(!o){app.innerHTML=`<section class="card"><h2>Enlace no encontrado</h2><p class="sub">Pide al taller que te lo reenvíe.</p></section>`;return;}
   const c=o.cobro||{};const tuParte=r2((c.cliente||0)+(c.franquicia||0));
-  app.innerHTML=`<section class="card"><h2>Presupuesto de tu coche ${esc(o.matricula)}</h2>
-  <p class="sub">${esc(o.taller||"Tu taller")} · ${esc(o.averia||"")} · Estado: ${esc(ESTADOS[o.estado]||o.estado)}</p>
+  const esFactura=!!o.factura_numero;
+  const pagadoFactura=r2(o.pagado||0);
+  const pendienteFactura=r2(Math.max(0,Number(o.total||0)-pagadoFactura));
+  const fechaFactura=o.factura_at?fecha(o.factura_at):"";
+  app.innerHTML=`<section class="card ${esFactura?"factura-cliente":""}">${esFactura?`<h2>FACTURA</h2>
+  <p class="sub">${esc(o.taller||"Tu taller")}${o.averia?" · "+esc(o.averia):""}</p>
+  <div class="factura-meta"><div><span>Número</span><b>${esc(o.factura_numero)}</b></div><div><span>Fecha</span><b>${esc(fechaFactura||"—")}</b></div><div><span>Cliente</span><b>${esc(o.cliente||"—")}</b></div><div><span>Matrícula</span><b>${esc(o.matricula||"—")}</b></div></div>`
+  :`<h2>Presupuesto de tu coche ${esc(o.matricula)}</h2>
+  <p class="sub">${esc(o.taller||"Tu taller")} · ${esc(o.averia||"")} · Estado: ${esc(ESTADOS[o.estado]||o.estado)}</p>`}
   ${(o.fotos||[]).length?`<div class="fotos">${o.fotos.map(f=>`<img src="${f}">`).join("")}</div>`:o.foto_url?`<img class="foto" src="${esc(o.foto_url)}">`:""}
-  ${(o.lineas||[]).map((l,i)=>{const aprobada=!!(l.aprobada||o.aprobado_cliente);const destacada=String(i)===String(tareaCliente);return`<div class="tarea ${destacada?"destacada":""}" id="tarea-${i}"><b>${esc(l.concepto)}</b> · ${eur(l.precio)} sin IVA
+  ${(o.lineas||[]).map((l,i)=>{if(esFactura)return`<div class="factura-linea"><span>${esc(l.concepto)}</span><b>${eur(l.precio)}<br><small>sin IVA</small></b></div>`;const aprobada=!!(l.aprobada||o.aprobado_cliente);const destacada=String(i)===String(tareaCliente);return`<div class="tarea ${destacada?"destacada":""}" id="tarea-${i}"><b>${esc(l.concepto)}</b> · ${eur(l.precio)} sin IVA
   <span class="badge ${aprobada?"ok":""}">${aprobada?"Aprobada":"Pendiente de tu aprobación"}</span>${destacada&&!aprobada?' <span class="badge blue">Te piden aprobar esta</span>':""}
   ${!aprobada&&!["facturado","cobrado","entregado"].includes(o.estado)?`<div class="acciones"><button class="small aprobar-tarea" data-i="${i}">Aprobar solo esta tarea</button></div>`:""}</div>`;}).join("")}
   <div class="totales"><div><span>Base</span><span>${eur(o.base)}</span></div><div><span>IVA 21%</span><span>${eur(o.iva)}</span></div>
   <div class="total"><span>Total</span><span>${eur(o.total)}</span></div>
   ${c.aseguradora?`<div><span>Paga la aseguradora</span><span>${eur(c.aseguradora)}</span></div>`:""}
-  ${(c.aseguradora||c.franquicia)?`<div class="total"><span>Tu parte${c.franquicia?" (con franquicia "+eur(c.franquicia)+")":""}</span><span>${eur(tuParte)}</span></div>`:""}</div>
+  ${(c.aseguradora||c.franquicia)?`<div class="total"><span>Tu parte${c.franquicia?" (con franquicia "+eur(c.franquicia)+")":""}</span><span>${eur(tuParte)}</span></div>`:""}
+  ${esFactura?`<div><span>Pagado</span><span>${eur(pagadoFactura)}</span></div><div><span>Pendiente</span><span>${eur(pendienteFactura)}</span></div>`:""}</div>
+  ${esFactura?`<div class="factura-estado ${pendienteFactura>0?"pendiente":"pagada"}">${pendienteFactura>0?"Pendiente de pago: "+eur(pendienteFactura):"✅ Factura pagada"}</div>`:""}
   ${o.seguro?.activo?`<div class="seguro-semaforo ${o.seguro.estado==="autorizado"?"verde":"rojo"}">${o.seguro.estado==="autorizado"?"🟢 Tu seguro ya autorizó la reparación.":"🔴 Esperando autorización de tu seguro: aún no se repara."}<br><span style="font-weight:650">${esc(o.seguro.aseguradora||"")}${o.seguro.parte?" · Parte "+esc(o.seguro.parte):""} · El seguro paga ${eur(c.aseguradora||0)} y tú ${eur(tuParte)}.</span></div>`:""}
   ${o.audio?.data?`<section class="cliente-audio"><h3 style="margin-top:0">🎧 Audio de tu taller</h3>
   <p class="sub" style="margin:0">Te han dejado un mensaje de voz sobre tu coche${o.audio.cuando?" · "+fecha(o.audio.cuando):""}.</p>
@@ -2933,7 +2944,7 @@ async function vistaCliente(tok){
   <p class="sub">Si aceptas, el taller te avisará antes de la ITV y del cambio de aceite y tendrás un ${esc(o.descuento_recordatorios??10)}% de descuento en la próxima visita según sus condiciones. Puedes cambiarlo aquí cuando quieras.</p>
   <label class="check"><input type="checkbox" id="cliente-optin" ${o.recordatorios_optin?"checked":""}><span>Acepto recibir recordatorios ITV/aceite</span></label>
   <div class="acciones"><button class="small" id="guardar-cliente-optin" type="button">Guardar mi elección</button></div></section>
-  ${o.aprobado_cliente?`<p><span class="badge ok">Presupuesto aprobado</span></p><p class="sub">Gracias. El taller ya lo sabe${o.aprobado_at?" · "+fecha(o.aprobado_at):""}.</p>`
+  ${esFactura?"":o.aprobado_cliente?`<p><span class="badge ok">Presupuesto aprobado</span></p><p class="sub">Gracias. El taller ya lo sabe${o.aprobado_at?" · "+fecha(o.aprobado_at):""}.</p>`
   :`<p><button class="green" id="aprobar">Aprobar todo el presupuesto</button></p>
   <p><button class="danger" style="width:100%" id="rechazar">No lo apruebo</button></p>
   <p class="sub">Puedes aprobar una sola tarea arriba o todo el presupuesto. El taller lo sabe al momento.</p>`}

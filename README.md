@@ -183,3 +183,8 @@ GitHub: push bloqueado (403) hasta que el dueño seleccione el repo `asentraeu-b
 - Bug: al buscar datos con una matrícula acabada en I, Asentra solo decía «Pon una matrícula española moderna válida», sin decir qué letra fallaba.
 - Ahora el error nombra el carácter exacto y dónde está («La I no existe en matrículas modernas. Revisa la última letra: puede ser T o L.»), también vocal/Ñ/Q, dígito entre las letras, letra entre los números y longitud, con formato de ejemplo 1234BCD. Sin corregir ni adivinar la matrícula.
 - Mismo mensaje en Datos coche (pantalla y `/api/vehiculo`), lectura de cámara que no encaja y confirmación al crear coche; la placa antigua escrita a mano se sigue pudiendo confirmar. Caché `asentra-v25`.
+
+## Corrección 2026-12-21: factura en el link del cliente
+- Bug: al pasarle la factura al cliente por WhatsApp/correo/QR, su enlace seguía enseñando el presupuesto del principio con botones de aprobar.
+- Ahora, si hay `factura_numero`, el link muestra FACTURA grande con número, fecha, taller, cliente, matrícula, conceptos, base, IVA, total, pagado y pendiente; sin presupuesto ni botones de aprobar/rechazar. Audio y reparto seguro/franquicia se mantienen si aplican.
+- Sin factura, el flujo de presupuesto/aprobación queda igual. `cliente_ver` expone además `factura_at` y `pagado` (suma de pagos). Caché `asentra-v26`.

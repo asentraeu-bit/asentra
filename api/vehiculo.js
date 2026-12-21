@@ -27,6 +27,23 @@ async function rpc(nombre, args) {
   return d;
 }
 const limpio = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+// Mismo error claro que en pantalla: nombra el carácter malo, sin corregir.
+export function errorMatriculaModerna(valor) {
+  const m = String(valor || "").toUpperCase().replace(/[\s-]/g, "");
+  if (!m) return "Pon la matrícula: son 4 números y 3 consonantes, tipo 1234BCD.";
+  if (/^[0-9]{4}[BCDFGHJKLMNPRSTVWXYZ]{3}$/.test(m)) return "";
+  if (m.length !== 7) return `Son 4 números y 3 consonantes, tipo 1234BCD. Has puesto ${m.length} caracteres.`;
+  const donde = ["la primera de las 3 letras", "la letra del medio", "la última letra"];
+  for (let i = 0; i < 4; i++)
+    if (!/\d/.test(m[i])) return `La «${m[i]}» está entre los 4 primeros caracteres, y ahí van números. Revisa la posición ${i + 1} mirando el coche.`;
+  for (let i = 4; i < 7; i++) {
+    const c = m[i];
+    if (/\d/.test(c)) return `El «${c}» está entre las 3 últimas, y ahí van consonantes. Revisa ${donde[i - 4]} mirando el coche.`;
+    if (!"BCDFGHJKLMNPRSTVWXYZ".includes(c))
+      return `La ${c} no existe en matrículas modernas. Revisa ${donde[i - 4]}${c === "I" ? ": puede ser T o L." : " mirando el coche."}`;
+  }
+  return "Son 4 números y 3 consonantes, tipo 1234BCD.";
+}
 export const esMatriculaPruebaInfoCoche = (matricula) => /^001[0-9]BBB$/.test(limpio(matricula));
 
 export function mapearInfoCoche(matricula, respuesta) {
@@ -136,8 +153,8 @@ export default async function handler(req, res) {
   const { sesion, matricula, vin } = req.body || {};
   const mat = limpio(matricula), v = limpio(vin);
   if (!sesion) return res.status(401).json({ error: "Sesión caducada" });
-  if (!/^[0-9]{4}[BCDFGHJKLMNPRSTVWXYZ]{3}$/.test(mat))
-    return res.status(400).json({ error: "Pon una matrícula española moderna válida" });
+  const errorMat = errorMatriculaModerna(matricula);
+  if (errorMat) return res.status(400).json({ error: errorMat });
   try {
     const ses = await rpc("panel_sesion", { p_sesion: sesion });
     if (ses?.usuario?.rol === "mecanico") return res.status(403).json({ error: "Sin permiso" });

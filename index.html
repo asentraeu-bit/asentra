@@ -419,6 +419,22 @@ window.exportarFacturaCSV=id=>{const o=ordenes.find(x=>x.id===id);if(!o)return;
 const LETRAS_MATRICULA="BCDFGHJKLMNPRSTVWXYZ"; // modernas: sin vocales ni Ñ/Q
 const RE_MATRICULA=/^\d{4}[BCDFGHJKLMNPRSTVWXYZ]{3}$/;
 const RE_VIN=/^[A-HJ-NPR-Z0-9]{17}$/; // sin I, O, Q
+// Error claro de matrícula moderna: nombra el carácter malo y dónde está.
+// Nunca corrige ni adivina la matrícula; solo guía para mirarla en el coche.
+function errorMatriculaModerna(valor){
+ const m=String(valor||"").toUpperCase().replace(/[\s-]/g,"");
+ if(!m)return "Pon la matrícula: son 4 números y 3 consonantes, tipo 1234BCD.";
+ if(RE_MATRICULA.test(m))return "";
+ if(m.length!==7)return "Son 4 números y 3 consonantes, tipo 1234BCD. Has puesto "+m.length+" caracteres.";
+ const donde=["la primera de las 3 letras","la letra del medio","la última letra"];
+ for(let i=0;i<4;i++)if(!/\d/.test(m[i]))return "La «"+m[i]+"» está entre los 4 primeros caracteres, y ahí van números. Revisa la posición "+(i+1)+" mirando el coche.";
+ for(let i=4;i<7;i++){
+  const c=m[i];
+  if(/\d/.test(c))return "El «"+c+"» está entre las 3 últimas, y ahí van consonantes. Revisa "+donde[i-4]+" mirando el coche.";
+  if(!LETRAS_MATRICULA.includes(c))return "La "+c+" no existe en matrículas modernas. Revisa "+donde[i-4]+(c==="I"?": puede ser T o L.":" mirando el coche.");
+ }
+ return "Son 4 números y 3 consonantes, tipo 1234BCD.";
+}
 function digitoControlVIN(vin){
  const valores={A:1,B:2,C:3,D:4,E:5,F:6,G:7,H:8,J:1,K:2,L:3,M:4,N:5,P:7,R:9,S:2,T:3,U:4,V:5,W:6,X:7,Y:8,Z:9};
  const pesos=[8,7,6,5,4,3,2,10,0,9,8,7,6,5,4,3,2];let suma=0;
@@ -1528,7 +1544,7 @@ function pintarNueva(){
    aviso("Escríbelo a mano mirando el coche. Mejor a mano que inventado.");};
   if(!res.mejor){
    const motivo=res.antigua?"Parece una placa antigua: esa se escribe a mano, la cámara no la adivina."
-    :(res.casi.length?"Salió «"+res.casi[0]+"» ("+res.casi[0].length+" caracteres) y no encaja exacto, así que no lo relleno ni lo completo."
+    :(res.casi.length?("Salió «"+res.casi[0]+"» y no encaja exacto, así que no lo relleno ni lo completo."+(!esVin&&errorMatriculaModerna(res.casi[0])?" "+errorMatriculaModerna(res.casi[0]):""))
     :"No salió una lectura exacta.");
    sc.innerHTML='<p class="sub" id="estadoescaneo">'+esc(motivo)+' Acércate más, que '+(esVin?"el VIN":"la matrícula")+' ocupe todo el ancho del marco y recta, sin brillo.</p>'
     +(res.recorte?'<img class="recorteescaneo" alt="Foto recortada del marco" src="'+res.recorte+'">':"")
@@ -1808,6 +1824,8 @@ function pintarNueva(){
  };
  let vehiculoDatos=null;
  document.getElementById("buscarvehiculo").onclick=async()=>{const b=document.getElementById("buscarvehiculo"),sal=document.getElementById("datosvehiculo");
+  const errorMat=errorMatriculaModerna(document.getElementById("matricula").value);
+  if(errorMat){sal.textContent="⚠️ "+errorMat;return;}
   b.disabled=true;b.textContent="Buscando…";
   try{const r=await fetch("/api/vehiculo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sesion,matricula:document.getElementById("matricula").value,vin:document.getElementById("vin").value})});
    const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"No se pudo buscar");
@@ -1819,7 +1837,7 @@ function pintarNueva(){
   }catch(e){sal.textContent="⚠️ "+e.message;}finally{b.disabled=false;b.textContent="🔎 Datos coche";}};
  document.getElementById("crear").onclick=async()=>{try{
   const matricula=document.getElementById("matricula").value.trim().toUpperCase().replace(/\s+/g,"");if(!matricula)throw new Error("Pon la matrícula");
-  if(!RE_MATRICULA.test(matricula)&&!confirm("«"+matricula+"» no es una matrícula moderna (4 dígitos + 3 consonantes). Si es placa antigua y la has escrito a mano mirando el coche, acepta. Si no, cancela y corrígela."))throw new Error("Matrícula sin confirmar: corrígela mirando el coche");
+  if(!RE_MATRICULA.test(matricula)&&!confirm("«"+matricula+"»: "+errorMatriculaModerna(matricula)+" Si es placa antigua y la has escrito a mano mirando el coche, acepta. Si no, cancela y corrígela."))throw new Error("Matrícula sin confirmar: corrígela mirando el coche");
   const vin=document.getElementById("vin").value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
   if(vin&&!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin))throw new Error("El VIN debe tener 17 caracteres válidos o dejarse vacío");
   const tel=document.getElementById("telefono").value.replace(/\D/g,"");

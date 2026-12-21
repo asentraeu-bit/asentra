@@ -178,3 +178,8 @@ GitHub: push bloqueado (403) hasta que el dueño seleccione el repo `asentraeu-b
 - Bug: desde el paso Avisado, abrir el QR solo enseñaba el código y no marcaba el paso como hecho; la ficha podía seguir en el paso 2 aunque Cobrar ya estuviera verde.
 - Ahora el QR abierto desde Avisar lleva botón grande «✅ Ya lo ha escaneado»: al pulsarlo guarda `avisado_at`/`avisado_por="QR"`, historial «Cliente avisado · QR», cierra la hoja y la ficha avanza. Abrir el QR sin pulsar el botón no marca nada.
 - El QR de factura y el QR del link en la ficha no marcan avisado. Caché `asentra-v24`.
+
+## Corrección 2026-12-21: error de matrícula claro
+- Bug: al buscar datos con una matrícula acabada en I, Asentra solo decía «Pon una matrícula española moderna válida», sin decir qué letra fallaba.
+- Ahora el error nombra el carácter exacto y dónde está («La I no existe en matrículas modernas. Revisa la última letra: puede ser T o L.»), también vocal/Ñ/Q, dígito entre las letras, letra entre los números y longitud, con formato de ejemplo 1234BCD. Sin corregir ni adivinar la matrícula.
+- Mismo mensaje en Datos coche (pantalla y `/api/vehiculo`), lectura de cámara que no encaja y confirmación al crear coche; la placa antigua escrita a mano se sigue pudiendo confirmar. Caché `asentra-v25`.

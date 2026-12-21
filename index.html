@@ -1470,7 +1470,7 @@ function pintarNueva(){
  document.getElementById("app").innerHTML=`<section class="card"><h2>Recepción en 60 segundos <span class="badge blue" id="crono">0:00</span></h2><p class="sub">Matrícula, fotos, firma y presupuesto.</p>
  <div class="row"><div><label>Matrícula *</label><input id="matricula" placeholder="1234 ABC"></div><div><label>Cliente</label><input id="cliente" placeholder="Nombre"></div></div>
  <label>VIN / bastidor (opcional)</label><input id="vin" placeholder="17 caracteres" maxlength="17" style="text-transform:uppercase">
- <div class="scan-grid"><button class="small" id="escanearmatricula" type="button">📷 Matrícula</button><button class="small" id="escanearvin" type="button">📷 VIN</button><button class="small" id="galeriaescaneo" type="button">🖼️ Galería</button><button class="small" id="buscarvehiculo" type="button">🔎 Datos coche</button></div><div id="datosvehiculo" class="sub"></div>
+ <div class="scan-grid"><button class="small" id="escanearmatricula" type="button">📷 Matrícula</button><button class="small" id="escanearvin" type="button">📷 VIN</button><button class="small" id="galeriaescaneo" type="button">🖼️ Galería</button><button class="small" id="buscarvehiculo" type="button">🔎 Datos coche</button></div><div id="datosvehiculo" class="sub">InfoCoche en pruebas: prueba 0010BBB-0019BBB. Una matrícula real no se envía ni gasta consulta.</div>
  <input id="fotoescaneo" type="file" accept="image/*" capture="environment" style="display:none">
  <input id="fotoescaneogaleria" type="file" accept="image/*" style="display:none">
  <div id="scanner"></div>
@@ -1810,9 +1810,10 @@ function pintarNueva(){
   b.disabled=true;b.textContent="Buscando…";
   try{const r=await fetch("/api/vehiculo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sesion,matricula:document.getElementById("matricula").value,vin:document.getElementById("vin").value})});
    const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"No se pudo buscar");
-   if(d.encontrado){if(d.vin)document.getElementById("vin").value=d.vin;vehiculoDatos=d.datos||null;
-    sal.textContent="✅ "+[d.datos?.modelo||d.datos?.marca,d.datos?.motor,d.datos?.ano,d.datos?.variante,d.datos?.version,d.datos?.carroceria,d.datos?.caja,d.datos?.traccion].filter(Boolean).join(" · ")+(d.cache?" (guardado, sin gastar consulta)":"")+" · Km: escríbelos del cuadro";
-    aviso("Datos del coche puestos. Revísalos antes de crear.",true);}
+   if(d.encontrado){if(/^[A-HJ-NPR-Z0-9]{17}$/.test(d.vin||""))document.getElementById("vin").value=d.vin;vehiculoDatos=d.datos||null;
+    const nombre=[d.datos?.marca,d.datos?.modelo].filter(Boolean).join(" ");
+    sal.textContent="✅ "+[nombre,d.datos?.motor,d.datos?.combustible,d.datos?.ano,d.datos?.variante,d.datos?.version,d.datos?.carroceria,d.datos?.caja,d.datos?.traccion].filter(Boolean).join(" · ")+(d.prueba?" · InfoCoche en pruebas, VIN de ejemplo":"")+(d.cache?" (guardado, sin gastar consulta)":"")+" · Km: escríbelos del cuadro";
+    aviso(d.prueba?"VIN de ejemplo puesto. Es solo una prueba.":"Datos del coche puestos. Revísalos antes de crear.",true);}
    else{sal.textContent="⚠️ "+(d.mensaje||"Sin datos. Escanea el VIN o escribe a mano.");}
   }catch(e){sal.textContent="⚠️ "+e.message;}finally{b.disabled=false;b.textContent="🔎 Datos coche";}};
  document.getElementById("crear").onclick=async()=>{try{

@@ -257,6 +257,115 @@ body.con-hoja{overflow:hidden}
 .factura-cliente{padding:22px 18px}.factura-cliente h2{font-size:34px;letter-spacing:.04em;margin:0 0 4px}.factura-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:16px 0;padding:14px;border:1px solid var(--line);border-radius:18px;background:#fbfbfd}.factura-meta span{display:block;color:var(--muted);font-size:12px;font-weight:750;text-transform:uppercase;letter-spacing:.04em}.factura-meta b{display:block;margin-top:2px;overflow-wrap:anywhere}.factura-linea{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}.factura-linea b{text-align:right;white-space:nowrap}.factura-estado{margin-top:14px;padding:13px 15px;border-radius:16px;font-weight:850;text-align:center}.factura-estado.pagada{background:#e6f4ea;color:#137333}.factura-estado.pendiente{background:#fff4e5;color:#8a4b00}
 @media(max-width:430px){.factura-meta{grid-template-columns:1fr}.factura-cliente h2{font-size:30px}}
 @media(max-width:640px){.hoja{border-radius:25px;padding:20px 15px calc(16px + env(safe-area-inset-bottom))}.audio-botones{grid-template-columns:1fr}}
+
+/* ===== v29 HIG Apple: contenido primero, cromo mínimo =====
+   Jerarquía por tamaño/peso (no negrita en todo), grouped lists sobre
+   #f2f2f7, hairlines, un solo acento, tab bar y sheets nativos. */
+:root{--bg:#f2f2f7;--card:#fff;--text:#000;--muted:#6e6e73;--blue:#007aff;--blue-soft:#e8f1fe;--green:#248a3d;--red:#d70015;--orange:#b25000;--line:rgba(60,60,67,.18);--r:12px;--shadow:none}
+body{background:var(--bg);letter-spacing:0;font-size:16px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;padding:16px 16px calc(84px + env(safe-area-inset-bottom))}
+header{gap:12px;margin:8px 0 20px;align-items:center}
+.logo{width:44px;height:44px;border-radius:10px;background:#000;box-shadow:none;font-size:22px;font-weight:600}
+h1{font-size:28px;font-weight:700;letter-spacing:-.02em}h2{font-size:22px;font-weight:700;letter-spacing:-.015em;margin-bottom:6px}
+h3{font-size:17px;font-weight:600;letter-spacing:0;margin:24px 0 8px}
+.sub{font-size:15px;line-height:1.4;color:var(--muted)}
+.card,.ficha-det{background:#fff;border:0;border-radius:12px;box-shadow:none;padding:16px;margin-bottom:20px}
+.ficha-det{padding:0;margin-bottom:12px;overflow:hidden}
+.ficha-det>summary{min-height:52px;padding:8px 16px;font-size:17px;font-weight:400;letter-spacing:0}
+.ficha-det>summary span{font-size:15px;font-weight:400}
+.ficha-det-cuerpo{padding:4px 16px 16px;border-top:.5px solid var(--line)}
+label{font-size:15px;font-weight:400;color:var(--text);margin:16px 0 6px}
+input,textarea,select{border:0;border-radius:10px;padding:12px 14px;background:#e9e9eb;font-size:16px}
+.card input,.card textarea,.card select,.hoja input,.hoja textarea,.hoja select{background:#f2f2f7}
+input:focus,textarea:focus,select:focus{background:#fff;box-shadow:0 0 0 2px var(--blue)}
+button{border-radius:12px;padding:12px 16px;font-size:17px;font-weight:600;min-height:50px;background:#e9e9eb;color:var(--blue)}
+button:active{transform:none;opacity:.7}
+.primary,.green,.ficha-principal,.qr-confirmar,.firma-aceptar,.seguro-botones .ancho,.guardar-audio{background:var(--blue);color:#fff;box-shadow:none}
+.green,.seguro-botones .verde{background:var(--green)}
+.small{min-height:44px;padding:8px 14px;font-size:15px;background:#e9e9eb;color:var(--blue);box-shadow:none}
+a.btn{background:#e9e9eb;color:var(--blue);border-radius:12px;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+.eyebrow{color:var(--muted);font-weight:600;letter-spacing:.06em}
+.badge{font-weight:600;background:#fff4e0}
+.orden{border:0;border-top:.5px solid var(--line);border-radius:0;padding:14px 0;margin-top:0;background:transparent}
+.orden:first-of-type{border-top:0}.orden b{font-weight:600}
+.kpi,.rent-kpi,.seguro-cifra{background:#f2f2f7;border:0;border-radius:10px;padding:12px}
+.kpi b,.rent-kpi b{font-weight:700}
+.msg,.conexion{border-radius:12px;font-weight:400}
+.chip{background:#e9e9eb;color:var(--text);font-weight:500;box-shadow:none}
+.chip.act{background:var(--blue);color:#fff;box-shadow:none}
+.usuario-identidad{background:transparent;border:0;box-shadow:none;padding:0}
+.avatar{width:32px;height:32px;background:#e9e9eb;color:var(--text);font-weight:600}
+.usuario-nombre{font-weight:600}.cambiar-usuario{background:transparent;border:0;box-shadow:none;color:var(--blue)}
+.vacio{background:transparent;border:0}.vacio b{font-weight:600}
+.rol-card,.oferta,.presencial,.correo-factura,.llamada-plus,.ayuda,.audio-caja,.factura-meta{background:#f2f2f7;border:0;border-radius:12px}
+.rol-card.actual{border:0;background:var(--blue-soft);box-shadow:inset 0 0 0 2px var(--blue)}
+.guion{background:#fff;border:0;border-radius:10px}
+.totales .total{font-weight:700}td:last-child{font-weight:600}
+.check{border-top:.5px solid var(--line)}
+/* Tab bar nativa: pegada abajo, blur, hairline, icono+etiqueta 10px.
+   11 módulos no caben en 5 tabs HIG: fila deslizable con fundido en
+   bordes para que se vea que sigue, sin cortar a mitad de palabra. */
+nav{left:0;right:0;transform:none;bottom:0;width:100%;border:0;border-top:.5px solid var(--line);border-radius:0;background:rgba(249,249,249,.94);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);box-shadow:none;padding:6px 8px calc(6px + env(safe-area-inset-bottom));gap:0;display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:1 0 64px;min-width:64px;min-height:49px;padding:4px 2px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:transparent;color:#8e8e93;font-size:10px;font-weight:500;line-height:1.1;white-space:nowrap;border-radius:0}
+nav button svg{width:24px;height:24px;flex:none}
+nav button.act{background:transparent;color:var(--blue);box-shadow:none}
+/* Ficha: una pantalla, pasos discretos, una acción */
+body.en-ficha .wrap{padding-top:8px}body.en-ficha .logo{width:36px;height:36px;border-radius:9px;font-size:18px}
+body.en-ficha h1{font-size:20px;font-weight:600}
+.ficha{padding:16px;margin-bottom:12px}
+.ficha-volver{width:36px;height:36px;min-height:36px;background:#e9e9eb;color:var(--blue);font-size:17px}
+.ficha-matricula{font-size:28px;font-weight:700;letter-spacing:-.01em}
+.ficha-cliente{font-size:15px;font-weight:400}
+.ficha-total b{font-size:20px;font-weight:700}.ficha-total span{font-weight:400;font-size:13px}
+.ficha-pasos{margin:20px 0 2px}.ficha-pasos:before{top:14px;height:2px;background:var(--line)}
+.ficha-pasos .circulo{width:28px;height:28px;background:#e9e9eb;font-weight:600;font-size:14px;border:2px solid #fff;box-shadow:none}
+.ficha-pasos li.actual .circulo{background:var(--blue);box-shadow:none}
+.ficha-pasos .etiqueta{font-size:12px;font-weight:400;margin-top:5px}
+.ficha-pasos li.actual .etiqueta{color:var(--blue);font-weight:600}
+.ficha-ahora{font-weight:400;font-size:13px;margin-top:12px}
+.ficha-principal{min-height:52px;margin-top:8px;border-radius:12px;font-size:17px;font-weight:600}
+.ficha-principal.cerrada{background:#e6f4ea;color:var(--green)}
+.ficha-ayuda{font-size:13px}
+.flujo-metodos button{border-radius:10px;font-weight:500}
+.flujo-metodos button.act{background:var(--blue);color:#fff}
+.ficha-otras summary{font-weight:400;font-size:15px}
+.ficha-otras-botones button{background:#e9e9eb;color:var(--blue);border-radius:10px;font-weight:500;font-size:15px}
+.seguro-plus{padding:0;margin-bottom:12px}
+.seguro-resumen{min-height:56px;padding:8px 16px}
+.seguro-icono{width:29px;height:29px;border-radius:7px;background:#e9e9eb;color:var(--text)}
+.seguro-icono svg{width:18px;height:18px}
+.seguro-resumen-texto b{font-size:17px;font-weight:400}
+.seguro-resumen-texto span{font-weight:400;font-size:13px}
+.seguro-activar{font-weight:400;font-size:15px}
+.seguro-cuerpo{border-top:.5px solid var(--line);padding:4px 16px 16px}
+.seguro-semaforo{font-weight:600;border-radius:10px}
+.firma-cta{background:#f2f2f7;border:0;border-radius:12px}
+.firma-cta b{font-weight:600}.firma-cta span{font-weight:400}
+.firma-cta .firma-icono{background:#e9e9eb;color:var(--text)}
+.firma-cta.hecha{background:#e6f4ea}.firma-cta.hecha .firma-icono{background:var(--green);color:#fff}
+/* Sheets nativos: grabber, fondo grouped, filas con hairline inset */
+.hoja-fondo,.cambio-fondo{background:rgba(0,0,0,.4);backdrop-filter:none;padding:0;align-items:flex-end}
+.hoja,.cambio-hoja{width:min(620px,100%);background:#f2f2f7;border-radius:16px 16px 0 0;box-shadow:none;padding:10px 16px calc(16px + env(safe-area-inset-bottom));max-height:94dvh}
+.hoja:before,.cambio-hoja:before{content:"";display:block;width:36px;height:5px;border-radius:3px;background:#c7c7cc;margin:2px auto 14px}
+.hoja-cab h2,.cambio-cabecera h2{font-size:20px}
+.cerrar-hoja{width:32px;height:32px;min-height:32px;border-radius:50%;background:#e3e3e8;color:#636366;font-size:15px;font-weight:600}
+.hoja-sub{font-size:14px;margin:4px 0 16px}
+.opciones{display:block;background:#fff;border-radius:12px;overflow:hidden}
+.opcion{position:relative;background:#fff;border:0;border-radius:0;padding:10px 16px;min-height:60px;gap:12px;font-weight:400}
+.opcion+.opcion:before{content:"";position:absolute;left:57px;right:0;top:0;height:.5px;background:var(--line)}
+.opcion .icono{width:29px;height:29px;border-radius:7px;background:#e9e9eb;color:var(--text);font-size:16px}
+.opcion .icono svg{width:18px;height:18px;display:block}
+.opcion.wa .icono{background:#e6f4ea;color:var(--green)}
+.opcion b{font-size:17px;font-weight:400}
+.opcion span span,.opcion>span>span{font-size:13px;font-weight:400}
+.opcion .flecha{color:#c7c7cc;font-size:20px}
+.qr-caja{border:0;border-radius:12px;box-shadow:none}
+.qr-confirmar{min-height:52px;border-radius:12px;font-size:17px;font-weight:600}
+.cliente-audio{background:#f2f2f7;border:0;border-radius:12px}
+.factura-estado{font-weight:600;border-radius:10px}
+.mec-botones button{border-radius:14px;box-shadow:none;font-weight:600}
+@media(max-width:640px){.wrap{padding:12px 16px calc(84px + env(safe-area-inset-bottom))!important}.card{padding:16px;border-radius:12px}h2{font-size:22px}.hoja{border-radius:16px 16px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom))}}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -1253,7 +1362,8 @@ function pintar(){
  if(vista==="rentabilidad"&&(!esJefe()||!config.modulos?.rentabilidad))vista="hoy";
  const tabs=modulosVisibles(usuarioActual?.rol,config);
  nav.style.display=vista==="mecanico"&&!detalleId?"none":"";
- nav.innerHTML=tabs.map(([k,t])=>`<button class="${vista===k?"act":""}" data-v="${k}">${t}</button>`).join("");
+ const ICONOS_NAV={hoy:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/>',nueva:'<path d="M12 5v14M5 12h14"/>',ordenes:'<path d="M5 7l1.5-3h11L19 7M4 7h16v10H4z"/><circle cx="7.5" cy="17" r="1.6"/><circle cx="16.5" cy="17" r="1.6"/>',mecanico:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5L3 17.6V21h3.4l6.3-6.3a4 4 0 0 0 5-5.4l-2.9 2.9-2.4-.7-.7-2.4z"/>',piezas:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>',avisos:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15zM10 21a2 2 0 0 0 4 0"/>',agenda:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',fichaje:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',rentabilidad:'<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.6-1-1.7-1.5-3-1.5-1.9 0-3.2 1.3-3.2 4s1.3 4 3.2 4c1.3 0 2.4-.5 3-1.5M7 10.5h5M7 13.5h5"/>',equipo:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.8-3 3-4.5 6-4.5s5.2 1.5 6 4.5M16 5.5a3.5 3.5 0 0 1 0 6M18.5 15.7c1.3.7 2.2 2 2.6 4.3"/>',ajustes:'<circle cx="12" cy="12" r="3"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>'};
+ nav.innerHTML=tabs.map(([k,t])=>`<button class="${vista===k?"act":""}" data-v="${k}" aria-label="${t}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONOS_NAV[k]||""}</svg><span>${t}</span></button>`).join("");
  nav.querySelectorAll("button").forEach(b=>b.onclick=async()=>{vista=b.dataset.v;detalleId=null;try{await cargar();}catch(e){}pintar();});
  document.body.classList.toggle("en-ficha",!!detalleId);
  if(detalleId)return pintarDetalle();
@@ -1916,6 +2026,16 @@ function abrirFirmaPantalla({titulo="Firma del cliente",resumen="",texto=""}={})
 }
 
 
+const ICONOS_SF={
+ "💬":'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg>',
+ "📞":'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>',
+ "🤖":'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M5 10a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><circle cx="9" cy="14" r=".6" fill="currentColor"/><circle cx="15" cy="14" r=".6" fill="currentColor"/></svg>',
+ "🙋":'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-3.2 3.8-5 7-5s5.8 1.8 7 5"/></svg>',
+ "▦":'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 17v3h-3"/></svg>',
+ "🎙️":'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+ "🔗":'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7L12.5 19"/></svg>',
+ "🛡️":'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/></svg>'};
+const iconoSF=e=>ICONOS_SF[e]||e;
 // Hojas inferiores premium: Factura / Avisar sin bajar por la ficha.
 function abrirHoja({titulo,sub="",html=""}={}){
  cerrarHoja();
@@ -1979,7 +2099,7 @@ function pintarDetalle(){
  const flujo={hecho:!!o.datos?.hecho_at||["listo","facturado","cobrado","entregado"].includes(o.estado),
   avisado:!!o.datos?.avisado_at,cobrado:faltaCobro<=0&&aCent(o.total)>0,
   factura:!!o.factura_numero,cerrado:o.estado==="entregado"||!!o.datos?.cerrado_at};
- const pasosFlujo=[["hecho","Hecho","flujo-hecho","✅ Marcar coche hecho"],["avisado","Avisado","flujo-avisado","📣 Avisar al cliente"],["cobrado","Cobrar","flujo-cobrar","💶 Cobrar "+eur(faltaCobro)],["factura","Factura","flujo-factura","🧾 Factura: enviar"],["cerrado","Cerrar","flujo-cerrar","🔒 Cerrar y guardar"]];
+ const pasosFlujo=[["hecho","Hecho","flujo-hecho","Marcar coche hecho"],["avisado","Avisado","flujo-avisado","Avisar al cliente"],["cobrado","Cobrar","flujo-cobrar","Cobrar "+eur(faltaCobro)],["factura","Factura","flujo-factura","Factura: enviar"],["cerrado","Cerrar","flujo-cerrar","Cerrar y guardar"]];
  const idxPaso=flujo.cerrado?4:pasosFlujo.findIndex(p=>!flujo[p[0]]);
  const pasoActual=pasosFlujo[idxPaso<0?4:idxPaso];
  const ayudaPaso=flujo.cerrado?"Guardado en el historial fiscal para Hacienda/gestor."
@@ -1999,14 +2119,14 @@ function pintarDetalle(){
  ${pasosFlujo.map((p,i)=>`<li class="${flujo[p[0]]?"ok":i===idxPaso?"actual":""}"><span class="circulo">${flujo[p[0]]?"✓":i+1}</span><span class="etiqueta">${p[1]}</span></li>`).join("")}
  </ol>
  <p class="ficha-ahora">${flujo.cerrado?"Coche cerrado":`Paso ${idxPaso+1} de 5 · ${pasoActual[1]}`}</p>
- <button type="button" id="${pasoActual[2]}" class="ficha-principal ${flujo.cerrado?"cerrada":""}">${flujo.cerrado?"🔒 Cerrado · Descargar CSV":pasoActual[3]}</button>
+ <button type="button" id="${pasoActual[2]}" class="ficha-principal ${flujo.cerrado?"cerrada":""}">${flujo.cerrado?"Cerrado · Descargar CSV":pasoActual[3]}</button>
  <p class="ficha-ayuda">${esc(ayudaPaso)}${o.factura_numero?" Factura "+esc(o.factura_numero)+".":""}</p>
  <div class="flujo-cobro" id="flujo-cobro-panel" style="display:none">
    <b>Cobrar ${eur(faltaCobro)}</b> <span class="sub">Total ${eur(o.total)} · pagado ${eur(pag)}</span>
    <div class="flujo-metodos">
-    <button type="button" class="flujo-metodo act" data-metodo="efectivo">💵 Efectivo</button>
-    <button type="button" class="flujo-metodo" data-metodo="tarjeta">💳 Tarjeta</button>
-    <button type="button" class="flujo-metodo" data-metodo="Bizum">📱 Bizum</button>
+    <button type="button" class="flujo-metodo act" data-metodo="efectivo">Efectivo</button>
+    <button type="button" class="flujo-metodo" data-metodo="tarjeta">Tarjeta</button>
+    <button type="button" class="flujo-metodo" data-metodo="Bizum">Bizum</button>
    </div>
    <label>Importe €</label><input id="flujo-importe" inputmode="decimal" value="${faltaCobro||""}">
    <div class="acciones"><button type="button" class="small" id="flujo-confirmar-cobro">Confirmar cobro</button></div>
@@ -2018,7 +2138,7 @@ function pintarDetalle(){
  </details>
  </section>
  ${config.modulos?.seguros?`<details class="card seguro-plus" id="seguros-plus" ${rs.activo?"open":""}>
- <summary class="seguro-resumen"><span class="seguro-icono">🛡️</span>
+ <summary class="seguro-resumen"><span class="seguro-icono">${iconoSF("🛡️")}</span>
   <span class="seguro-resumen-texto"><b>Seguros Plus</b><span>${rs.activo?esc(ESTADOS_SEGURO[rs.estado]||rs.estado)+(seg.aseguradora?" · "+esc(seg.aseguradora):""):"Solo si es un golpe con seguro"}</span></span>
   ${rs.activo?`<span class="badge ${rs.autorizado?"ok":"bad"}">${rs.autorizado?"🟢 Autorizado":"🔴 No reparar"}</span>`:`<span class="seguro-activar">Activar ›</span>`}
  </summary>
@@ -2056,7 +2176,7 @@ function pintarDetalle(){
  </div>
  </div>
  </details>`:""}
- <details class="ficha-det"><summary>👤 Cliente y avisos<span>${esc(o.cliente||"Sin nombre")}</span></summary><div class="ficha-det-cuerpo">
+ <details class="ficha-det"><summary>Cliente y avisos<span>${esc(o.cliente||"Sin nombre")}</span></summary><div class="ficha-det-cuerpo">
  <p class="sub">${esc(o.cliente||"")} · ${esc(o.telefono||"")} · ${esc(o.averia||"")}<br>${o.datos?.vehiculo?.modelo?esc([o.datos.vehiculo.modelo,o.datos.vehiculo.motor,o.datos.vehiculo.ano,o.datos.vehiculo.variante,o.datos.vehiculo.version,o.datos.vehiculo.carroceria,o.datos.vehiculo.caja,o.datos.vehiculo.traccion].filter(Boolean).join(" · "))+"<br>":""}${o.datos?.vin?"VIN "+esc(o.datos.vin)+" · ":""}${o.datos?.km?esc(o.datos.km)+" km · ":""}${esc(o.datos?.combustible||"")} ${o.datos?.elevador?"· "+esc(o.datos.elevador):""} ${o.datos?.cita?"· Cita "+fecha(o.datos.cita):""}</p>
  ${(o.datos?.fotos||[]).length?`<div class="fotos">${o.datos.fotos.map(f=>`<img src="${f}">`).join("")}</div>`:""}
  ${o.datos?.firma?`<h3>Firma de recepción</h3><img class="foto" style="aspect-ratio:auto;object-fit:contain;background:#fff" src="${o.datos.firma}">`:""}
@@ -2080,16 +2200,16 @@ function pintarDetalle(){
  <p class="sub">Guion:</p><div class="guion">${esc(estadoLlamada.guion)}</div>
  <p class="sub">${estadoLlamada.lista?"Listo: al pulsar, Sinfonai llama al cliente y dice el guion.":"Falta: "+esc(estadoLlamada.faltan.join(", "))+"."}${llamada.estado?" Estado guardado: "+esc(llamada.estado)+".":""}</p>
  <div class="acciones"><button class="small" id="guardar-consentimiento-llamada" type="button">Guardar permiso</button>
- <button class="small" id="preparar-llamada-plus" type="button">📞 Llamar coche listo</button></div></section>
+ <button class="small" id="preparar-llamada-plus" type="button">Llamar coche listo</button></div></section>
 
  </div></details>
- <details class="ficha-det"><summary>⚙️ Estado manual<span>${esc(ESTADOS[o.estado]||o.estado)}</span></summary><div class="ficha-det-cuerpo">
+ <details class="ficha-det"><summary>Estado manual<span>${esc(ESTADOS[o.estado]||o.estado)}</span></summary><div class="ficha-det-cuerpo">
  <h3>Estado del coche</h3><div class="row"><select id="estado">${Object.entries(ESTADOS).map(([k,v])=>`<option value="${k}" ${o.estado===k?"selected":""}>${v}</option>`).join("")}</select>
  <button id="guardarestado">Guardar estado</button></div>
  <label class="check"><input type="checkbox" id="autorizacion" ${o.autorizacion?"checked":""}><span>Autorización registrada</span></label>
 
  </div></details>
- <details class="ficha-det"><summary>🔧 Tareas y presupuesto<span>${rt.hechas.length}/${rt.ts.length} hechas · ${eur(o.total)}</span></summary><div class="ficha-det-cuerpo">
+ <details class="ficha-det"><summary>Tareas y presupuesto<span>${rt.hechas.length}/${rt.ts.length} hechas · ${eur(o.total)}</span></summary><div class="ficha-det-cuerpo">
  <h3>Presupuesto por tareas</h3>
  <p class="sub">Cada tarea se aprueba y avanza por separado: si falta el permiso de frenos, el aceite aprobado sigue.</p>
  ${rt.ts.map(t=>`<div class="tarea">${t.estado==="hecha"?"✅":t.puede?"🟢":"🔴"} <b>${esc(t.concepto)}</b> · ${eur(t.precio)} sin IVA
@@ -2198,7 +2318,8 @@ function pintarDetalle(){
  const hist=(que,porque="")=>o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que,porque}];
 
  const guardarY=async(msg)=>{try{o.autorizacion=document.getElementById("autorizacion").checked;await guardar(o);pintar();aviso(msg,true);}catch(e){aviso(e.message);}};
- const opcionHTML=(id,icono,titulo,sub,clase="")=>`<button type="button" class="opcion ${clase}" id="${id}"><span class="icono">${icono}</span><span><b>${titulo}</b><span>${sub}</span></span><span class="flecha">›</span></button>`;
+
+ const opcionHTML=(id,icono,titulo,sub,clase="")=>`<button type="button" class="opcion ${clase}" id="${id}"><span class="icono">${iconoSF(icono)}</span><span><b>${titulo}</b><span>${sub}</span></span><span class="flecha">›</span></button>`;
  const marcarAvisado=async(via)=>{
   o.datos={...o.datos,avisado_at:new Date().toISOString(),avisado_por:via};
   hist("Cliente avisado",via);
@@ -2222,7 +2343,7 @@ function pintarDetalle(){
  }
  function abrirHojaAudio(){
   const actual=o.datos?.audio_cliente;
-  const fondo=abrirHoja({titulo:"🎙️ Audio para el cliente",
+  const fondo=abrirHoja({titulo:"Audio para el cliente",
    sub:"Graba un mensaje corto (máx. 60 s). El cliente lo escucha en su link mágico. Nada se envía solo.",
    html:`<div class="audio-caja">
     ${audioValido(actual)?`<b>Audio guardado</b> <span class="sub">${esc(actual.quien||"")}${actual.cuando?" · "+fecha(actual.cuando):""}${actual.duracion?" · "+duracionAudio(actual.duracion):""}</span><audio controls preload="metadata" src="${actual.data}"></audio>`:'<p class="sub" style="margin:0">Todavía no hay audio para este coche.</p>'}
@@ -2307,7 +2428,7 @@ function pintarDetalle(){
  }
  async function abrirHojaAvisar(){
   if(!flujo.hecho&&!confirm("El coche aún no está marcado hecho. ¿Avisar igualmente?"))return;
-  const fondo=abrirHoja({titulo:"📣 Avisar al cliente",
+  const fondo=abrirHoja({titulo:"Avisar al cliente",
    sub:o.matricula+" · "+(o.cliente||"Sin nombre")+" · Total "+eur(o.total)+". Nada se envía solo.",
    html:`<div class="opciones">
     ${tel?opcionHTML("avisar-wa","💬","WhatsApp","Mensaje listo, tú pulsas enviar","wa"):opcionHTML("avisar-wa","💬","WhatsApp","Sin teléfono guardado")}
@@ -2352,7 +2473,7 @@ function pintarDetalle(){
  async function abrirHojaFactura(){
   try{if(!await emitirFacturaSiFalta())return;}catch(e){return aviso(e.message);}
   const emailActual=(o.datos?.facturacion?.email||o.datos?.email||"").trim();
-  const fondo=abrirHoja({titulo:"🧾 Factura "+o.factura_numero,
+  const fondo=abrirHoja({titulo:"Factura "+o.factura_numero,
    sub:o.matricula+" · Total "+eur(o.total)+" con IVA. Elige cómo entregarla; nada se envía solo.",
    html:`<div class="opciones">
     ${opcionHTML("factura-wa","💬","WhatsApp",tel?"Factura y enlace listos, tú pulsas enviar":"Sin teléfono guardado","wa")}
@@ -2793,7 +2914,7 @@ function pintarRentabilidad(){
   if(a.r.calculable&&b.r.calculable)return a.r.beneficioCent-b.r.beneficioCent;
   if(a.r.calculable!==b.r.calculable)return a.r.calculable?-1:1;
   return String(a.o.matricula).localeCompare(String(b.o.matricula));});
- document.getElementById("app").innerHTML=`<section class="card"><div class="eyebrow">Solo jefe</div><h2>💶 Rentabilidad por coche</h2>
+ document.getElementById("app").innerHTML=`<section class="card"><div class="eyebrow">Solo jefe</div><h2>Rentabilidad por coche</h2>
  <p class="sub">Beneficio estimado sin IVA: cobrado sin IVA − piezas − horas de mecánico. Antes de alquiler, luz y demás gastos del taller. Si falta un coste, Asentra no inventa el beneficio.</p>
  <div class="rent-grid">
   <div class="rent-kpi"><span>Cobrado</span><b>${eur(deCent(res.cobradoCent))}</b><small>con IVA</small></div>
@@ -2963,7 +3084,7 @@ async function vistaCliente(tok){
   ${esFactura?`<div><span>Pagado</span><span>${eur(pagadoFactura)}</span></div><div><span>Pendiente</span><span>${eur(pendienteFactura)}</span></div>`:""}</div>
   ${esFactura?`<div class="factura-estado ${pendienteFactura>0?"pendiente":"pagada"}">${pendienteFactura>0?"Pendiente de pago: "+eur(pendienteFactura):"✅ Factura pagada"}</div>`:""}
   ${o.seguro?.activo?`<div class="seguro-semaforo ${o.seguro.estado==="autorizado"?"verde":"rojo"}">${o.seguro.estado==="autorizado"?"🟢 Tu seguro ya autorizó la reparación.":"🔴 Esperando autorización de tu seguro: aún no se repara."}<br><span style="font-weight:650">${esc(o.seguro.aseguradora||"")}${o.seguro.parte?" · Parte "+esc(o.seguro.parte):""} · El seguro paga ${eur(c.aseguradora||0)} y tú ${eur(tuParte)}.</span></div>`:""}
-  ${o.audio?.data?`<section class="cliente-audio"><h3 style="margin-top:0">🎧 Audio de tu taller</h3>
+  ${o.audio?.data?`<section class="cliente-audio"><h3 style="margin-top:0">Audio de tu taller</h3>
   <p class="sub" style="margin:0">Te han dejado un mensaje de voz sobre tu coche${o.audio.cuando?" · "+fecha(o.audio.cuando):""}.</p>
   <audio controls preload="metadata" src="${esc(o.audio.data)}"></audio></section>`:""}
   <section class="correo-factura"><h3 style="margin-top:0">Recordatorios ITV y aceite</h3>

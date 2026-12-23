@@ -2076,12 +2076,12 @@ function pintarDetalle(){
  <img class="firma-previa" id="presencial-firma-previa" alt="Firma presencial del cliente" style="display:none">
  <div class="acciones"><button class="small" id="aprobar-presencial" type="button">Aprobar marcadas y guardar firma</button></div>`:""}
  </section>
- <section class="llamada-plus"><div class="modulo-cabecera"><div><h3 style="margin-top:0">Llamada coche listo · Plan Plus</h3><p class="sub">Botón preparado para proveedor de llamadas. No llama sin Plan Plus, proveedor configurado y permiso del cliente.</p></div><span class="badge ${estadoLlamada.lista?"ok":""}">${estadoLlamada.lista?"Preparada":"Plus"}</span></div>
+ <section class="llamada-plus"><div class="modulo-cabecera"><div><h3 style="margin-top:0">Llamada coche listo · Plan Plus</h3><p class="sub">Sinfonai llama al cliente desde el servidor. No llama sin Plan Plus, Sinfonai en Ajustes y permiso del cliente.</p></div><span class="badge ${estadoLlamada.lista?"ok":""}">${estadoLlamada.lista?"Preparada":"Plus"}</span></div>
  <label class="check"><input type="checkbox" id="consentimiento-llamada" ${llamada.consentimiento?"checked":""}><span>El cliente acepta llamada automática cuando el coche esté listo</span></label>
  <p class="sub">Guion:</p><div class="guion">${esc(estadoLlamada.guion)}</div>
- <p class="sub">${estadoLlamada.lista?"Lista para enviar al proveedor "+esc(estadoLlamada.proveedor)+" cuando el taller pulse preparar. Todavía no hay llamada real conectada.":"Falta: "+esc(estadoLlamada.faltan.join(", "))+"."}${llamada.estado?" Estado guardado: "+esc(llamada.estado)+".":""}</p>
+ <p class="sub">${estadoLlamada.lista?"Listo: al pulsar, Sinfonai llama al cliente y dice el guion.":"Falta: "+esc(estadoLlamada.faltan.join(", "))+"."}${llamada.estado?" Estado guardado: "+esc(llamada.estado)+".":""}</p>
  <div class="acciones"><button class="small" id="guardar-consentimiento-llamada" type="button">Guardar permiso</button>
- <button class="small" id="preparar-llamada-plus" type="button">Preparar llamada Plus</button></div></section>
+ <button class="small" id="preparar-llamada-plus" type="button">📞 Llamar coche listo</button></div></section>
 
  </div></details>
  <details class="ficha-det"><summary>⚙️ Estado manual<span>${esc(ESTADOS[o.estado]||o.estado)}</span></summary><div class="ficha-det-cuerpo">
@@ -2560,14 +2560,20 @@ function pintarDetalle(){
   hist(acepta?"Permiso de llamada automática guardado":"Permiso de llamada automática retirado");
  };
  document.getElementById("guardar-consentimiento-llamada").onclick=async()=>{await guardarConsentimientoLlamada();await guardarY("Permiso de llamada guardado.");};
- document.getElementById("preparar-llamada-plus").onclick=async()=>{
+ document.getElementById("preparar-llamada-plus").onclick=async()=>{try{
   await guardarConsentimientoLlamada();
   const estado=estadoLlamadaPlus(o,config);
-  if(!estado.lista){await guardarY("Llamada no preparada. Falta: "+estado.faltan.join(", ")+".");return;}
-  o.datos={...o.datos,llamada:{...(o.datos?.llamada||{}),estado:"preparada_para_proveedor",proveedor:estado.proveedor,guion:estado.guion,preparada_at:new Date().toISOString(),preparada_por:nombreUsuario()}};
-  hist("Llamada coche listo preparada para "+estado.proveedor,"Sin llamada real: falta conectar proveedor");
-  await guardarY("Llamada preparada para "+estado.proveedor+". No se ha llamado todavía.");
- };
+  if(!estado.lista){await guardarY("No se ha llamado. Falta: "+estado.faltan.join(", ")+".");return;}
+  if(!confirm("¿Llamar ahora a "+(o.cliente||"el cliente")+" para decirle que el coche está listo?")){await guardarY("Permiso guardado. No se ha llamado.");return;}
+  await guardar(o);
+  const r=await fetch("/api/llamada",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sesion,orden_id:o.id})});
+  const d=await r.json().catch(()=>null);
+  if(!r.ok)throw new Error(d?.error||"Sinfonai no pudo llamar");
+  o.datos={...o.datos,llamada:{...(o.datos?.llamada||{}),estado:"llamada_solicitada",proveedor:"Sinfonai",guion:estado.guion,ultima_at:new Date().toISOString(),call_id:d.call_id||null,por:nombreUsuario()},
+   avisado_at:new Date().toISOString(),avisado_por:"Llamada Sinfonai"};
+  hist("Llamada coche listo solicitada a Sinfonai",d.call_id?"ID "+d.call_id:"Sin ID devuelto");
+  await guardarY("📞 Llamada solicitada a Sinfonai.");
+ }catch(e){aviso(e.message);}};
  const guardarCorreoOptin=async()=>{
   const email=document.getElementById("email-factura").value.trim();
   if(email&&!emailValido(email))throw new Error("Ese correo no parece válido.");
@@ -2883,7 +2889,7 @@ function pintarAjustes(){
  <div><label>Proveedor de llamadas Plus</label>
  <input id="proveedor-llamadas" value="${esc(configComercial(config).proveedor_llamadas)}" placeholder="Ej.: Sinfonai"></div></div>
  <label class="check"><input type="checkbox" id="plan-plus-llamadas" ${configComercial(config).plan_plus_llamadas?"checked":""}><span>Plan Plus de llamadas activado para este taller</span></label>
- <p class="sub">Esto solo prepara el botón y el guion. La llamada real necesita conectar el proveedor y permiso del cliente en cada coche.</p>
+ <p class="sub">Proveedor: Sinfonai. La clave vive solo en el servidor, nunca aquí. Cada coche necesita permiso del cliente.</p>
  <p><button class="primary" id="guardar">Guardar ajustes</button></p>
  <h3>Exportar para el gestor</h3>
  <p class="sub">CSV limpio con fecha, factura, cliente, matrícula, VIN, base, IVA, total, reparto, pagado y pendiente. Se abre en Excel.</p>

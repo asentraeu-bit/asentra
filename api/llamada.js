@@ -1,0 +1,122 @@
+// Llamada «coche listo» con Sinfonai. La clave vive SOLO en Vercel
+// (SINFONAI_API_KEY): nunca en el navegador, el código ni el chat.
+// Sin esa variable el botón responde 503 y no se llama a nadie.
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SUPABASE_ANON = process.env.SUPABASE_ANON_KEY;
+const SINFONAI_KEY = String(process.env.SINFONAI_API_KEY || "").trim();
+const MCP_URL = "https://mcp.sinfonai.co/mcp";
+
+export function telefonoE164(valor) {
+  let t = String(valor || "").replace(/\D/g, "");
+  if (t.startsWith("0034")) t = t.slice(4);
+  if (t.startsWith("34") && t.length === 11) t = t.slice(2);
+  return /^[6789]\d{8}$/.test(t) ? "+34" + t : "";
+}
+export function horaMadrid(fecha = new Date()) {
+  return Number(new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", hour: "numeric", hour12: false }).format(fecha));
+}
+export function guionCocheListo(o, taller) {
+  const total = Number(o?.total || 0).toLocaleString("es-ES", { style: "currency", currency: "EUR" });
+  return `Hola ${o?.cliente || ""}, te llamamos de ${taller || "tu taller"}. Tu coche ${o?.matricula || ""} ya está listo para recoger. El total es ${total}. Gracias.`;
+}
+export function validarLlamada(o, config, ahora = new Date()) {
+  const comercial = config?.modulos?.comercial || {};
+  if (!o) return "Coche no encontrado";
+  if (o.estado !== "listo") return "Marca el coche como listo antes de llamar";
+  if (!telefonoE164(o.telefono)) return "Falta un teléfono español válido del cliente";
+  if (!o.datos?.llamada?.consentimiento) return "Falta el permiso del cliente para la llamada automática";
+  if (!comercial.plan_plus_llamadas) return "Activa Plan Plus de llamadas en Ajustes";
+  if (!/sinfonai/i.test(String(comercial.proveedor_llamadas || ""))) return "Pon Sinfonai como proveedor de llamadas en Ajustes";
+  const h = horaMadrid(ahora);
+  if (h < 8 || h >= 22) return "Sinfonai solo llama de 8:00 a 22:00";
+  const ultima = Date.parse(o.datos?.llamada?.ultima_at || "");
+  if (ultima && ahora - ultima < 10 * 60 * 1000) return "Ya se pidió una llamada hace menos de 10 minutos";
+  return "";
+}
+
+async function rpc(nombre, args) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${nombre}`, {
+    method: "POST",
+    headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${SUPABASE_ANON}`, "Content-Type": "application/json" },
+    body: JSON.stringify(args),
+  });
+  const t = await r.text(); let d = null;
+  try { d = t ? JSON.parse(t) : null; } catch {}
+  if (!r.ok) throw new Error((d && (d.message || d.hint)) || `Error ${r.status}`);
+  return d;
+}
+
+function leerMcp(texto, id) {
+  const lineas = texto.split(/\r?\n/).filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trim());
+  const candidatos = lineas.length ? lineas : [texto];
+  for (const c of candidatos) {
+    try { const m = JSON.parse(c); if (m.id === id) return m; } catch {}
+  }
+  return null;
+}
+async function mcp(id, method, params, session, protocol) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 45000);
+  try {
+    const r = await fetch(MCP_URL, {
+      method: "POST", redirect: "manual", signal: ctrl.signal,
+      headers: {
+        Authorization: `Bearer ${SINFONAI_KEY}`, "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream", "MCP-Protocol-Version": protocol || "2025-11-25",
+        ...(session ? { "Mcp-Session-Id": session } : {}),
+      },
+      body: JSON.stringify(id ? { jsonrpc: "2.0", id, method, params } : { jsonrpc: "2.0", method, params }),
+    });
+    const texto = await r.text();
+    if (!id) return { session: r.headers.get("mcp-session-id") || session, protocol };
+    const msg = leerMcp(texto, id);
+    if (!r.ok || !msg || msg.error) throw new Error(`Sinfonai respondió ${r.status}. No se reintentó la llamada.`);
+    return { result: msg.result, session: r.headers.get("mcp-session-id") || session };
+  } finally { clearTimeout(timer); }
+}
+async function llamarSinfonai(o, taller) {
+  const ini = await mcp(1, "initialize", {
+    protocolVersion: "2025-11-25", capabilities: {},
+    clientInfo: { name: "asentra", version: "1" },
+  });
+  const protocol = ini.result?.protocolVersion || "2025-11-25";
+  await mcp(0, "notifications/initialized", {}, ini.session, protocol);
+  const r = await mcp(2, "tools/call", {
+    name: "make_call",
+    arguments: {
+      contact_name: String(o.cliente || "Cliente"),
+      to: telefonoE164(o.telefono),
+      recipient_type: "person",
+      on_behalf_of: String(taller || "tu taller"),
+      instructions: `Llama en español y di exactamente esto, sin añadir compromisos: «${guionCocheListo(o, taller)}» Si pregunta algo que no sabes, dile que el taller le atenderá al recoger el coche.`,
+    },
+  }, ini.session, protocol);
+  if (r.result?.isError) throw new Error("Sinfonai rechazó la llamada. No se reintentó.");
+  const texto = (r.result?.content || []).map((c) => c.text || "").join(" ");
+  let callId = r.result?.structuredContent?.call_id || "";
+  if (!callId) { try { callId = JSON.parse(texto)?.call_id || ""; } catch {} }
+  return { call_id: callId || null };
+}
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") return res.status(405).json({ error: "Método no válido" });
+  if (!SUPABASE_URL || !SUPABASE_ANON) return res.status(503).json({ error: "Llamadas no configuradas en servidor" });
+  const { sesion, orden_id } = req.body || {};
+  if (!sesion || !orden_id) return res.status(400).json({ error: "Falta sesión o coche" });
+  try {
+    const ses = await rpc("panel_sesion", { p_sesion: sesion });
+    if (ses?.usuario?.rol === "mecanico") return res.status(403).json({ error: "Sin permiso" });
+    const ordenes = await rpc("panel_listar", { p_sesion: sesion });
+    const o = (ordenes || []).find((x) => String(x.id) === String(orden_id));
+    const error = validarLlamada(o, ses?.taller);
+    if (error) return res.status(400).json({ error });
+    if (!SINFONAI_KEY) return res.status(503).json({
+      error: "Falta guardar la clave de Sinfonai en el servidor de Asentra (Vercel). No se ha llamado a nadie.",
+      falta_clave_servidor: true,
+    });
+    const llamada = await llamarSinfonai(o, ses?.taller?.nombre);
+    return res.status(200).json({ ok: true, estado: "llamada_solicitada", ...llamada });
+  } catch (e) {
+    return res.status(502).json({ error: e?.name === "AbortError" ? "Sinfonai tardó demasiado. Comprueba antes de reintentar." : (e.message || "Error de llamada") });
+  }
+}

@@ -17,7 +17,7 @@ export function horaMadrid(fecha = new Date()) {
 }
 export function guionCocheListo(o, taller) {
   const total = Number(o?.total || 0).toLocaleString("es-ES", { style: "currency", currency: "EUR" });
-  return `Hola ${o?.cliente || ""}, te llamamos de ${taller || "tu taller"}. Tu coche ${o?.matricula || ""} ya está listo para recoger. El total es ${total}. Gracias.`;
+  return `Hola ${o?.cliente || ""}, soy el asistente automático de ${taller || "tu taller"}. Tu coche ${o?.matricula || ""} ya está listo para recoger. El total es ${total}. Gracias.`;
 }
 export function validarLlamada(o, config, ahora = new Date()) {
   const comercial = config?.modulos?.comercial || {};
@@ -26,7 +26,6 @@ export function validarLlamada(o, config, ahora = new Date()) {
   if (!telefonoE164(o.telefono)) return "Falta un teléfono español válido del cliente";
   if (!o.datos?.llamada?.consentimiento) return "Falta el permiso del cliente para la llamada automática";
   if (!comercial.plan_plus_llamadas) return "Activa Plan Plus de llamadas en Ajustes";
-  if (!/sinfonai/i.test(String(comercial.proveedor_llamadas || ""))) return "Pon Sinfonai como proveedor de llamadas en Ajustes";
   const h = horaMadrid(ahora);
   if (h < 8 || h >= 22) return "Sinfonai solo llama de 8:00 a 22:00";
   const ultima = Date.parse(o.datos?.llamada?.ultima_at || "");
@@ -99,6 +98,7 @@ async function llamarSinfonai(o, taller) {
 }
 
 export default async function handler(req, res) {
+  if (req.method === "GET") return res.status(200).json({ proveedor: "Sinfonai", configurado: !!SINFONAI_KEY });
   if (req.method !== "POST") return res.status(405).json({ error: "Método no válido" });
   if (!SUPABASE_URL || !SUPABASE_ANON) return res.status(503).json({ error: "Llamadas no configuradas en servidor" });
   const { sesion, orden_id } = req.body || {};

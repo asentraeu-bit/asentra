@@ -921,7 +921,7 @@ function configComercial(configuracion){
  const descuento=Math.min(50,Math.max(0,Number(String(c.descuento_recordatorios??10).replace(",","."))||0));
  return{descuento_recordatorios:descuento,
   plan_plus_llamadas:!!c.plan_plus_llamadas,
-  proveedor_llamadas:String(c.proveedor_llamadas||"").trim()};
+  proveedor_llamadas:String(c.proveedor_llamadas||"Sinfonai").trim()||"Sinfonai"};
 }
 function validarAprobacionPresencial(indices,firma){
  if(!Array.isArray(indices)||!indices.length)return"Marca al menos una tarea para aprobar.";
@@ -958,9 +958,8 @@ function estadoLlamadaPlus(o,configuracion){
  if(!tel)faltan.push("teléfono del cliente");
  if(!consentimiento)faltan.push("permiso del cliente para llamada automática");
  if(!c.plan_plus_llamadas)faltan.push("activar Plan Plus en Ajustes");
- if(!c.proveedor_llamadas)faltan.push("configurar proveedor de llamadas");
  return{lista:!faltan.length,faltan,proveedor:c.proveedor_llamadas,
-  guion:"Hola "+(o?.cliente||"")+", te llamamos de "+(configuracion?.nombre||"tu taller")+". Tu coche "+(o?.matricula||"")+" ya está listo para recoger. El total es "+eur(o?.total||0)+". Gracias."};
+  guion:"Hola "+(o?.cliente||"")+", soy el asistente automático de "+(configuracion?.nombre||"tu taller")+". Tu coche "+(o?.matricula||"")+" ya está listo para recoger. El total es "+eur(o?.total||0)+". Gracias."};
 }
 // FASES-FIN
 
@@ -2076,7 +2075,7 @@ function pintarDetalle(){
  <img class="firma-previa" id="presencial-firma-previa" alt="Firma presencial del cliente" style="display:none">
  <div class="acciones"><button class="small" id="aprobar-presencial" type="button">Aprobar marcadas y guardar firma</button></div>`:""}
  </section>
- <section class="llamada-plus"><div class="modulo-cabecera"><div><h3 style="margin-top:0">Llamada coche listo · Plan Plus</h3><p class="sub">Sinfonai llama al cliente desde el servidor. No llama sin Plan Plus, Sinfonai en Ajustes y permiso del cliente.</p></div><span class="badge ${estadoLlamada.lista?"ok":""}">${estadoLlamada.lista?"Preparada":"Plus"}</span></div>
+ <section class="llamada-plus"><div class="modulo-cabecera"><div><h3 style="margin-top:0">Llamada coche listo · Plan Plus</h3><p class="sub">Sinfonai llama al cliente desde el servidor. No llama sin Plan Plus y permiso del cliente.</p></div><span class="badge ${estadoLlamada.lista?"ok":""}">${estadoLlamada.lista?"Preparada":"Plus"}</span></div>
  <label class="check"><input type="checkbox" id="consentimiento-llamada" ${llamada.consentimiento?"checked":""}><span>El cliente acepta llamada automática cuando el coche esté listo</span></label>
  <p class="sub">Guion:</p><div class="guion">${esc(estadoLlamada.guion)}</div>
  <p class="sub">${estadoLlamada.lista?"Listo: al pulsar, Sinfonai llama al cliente y dice el guion.":"Falta: "+esc(estadoLlamada.faltan.join(", "))+"."}${llamada.estado?" Estado guardado: "+esc(llamada.estado)+".":""}</p>
@@ -2313,6 +2312,7 @@ function pintarDetalle(){
    html:`<div class="opciones">
     ${tel?opcionHTML("avisar-wa","💬","WhatsApp","Mensaje listo, tú pulsas enviar","wa"):opcionHTML("avisar-wa","💬","WhatsApp","Sin teléfono guardado")}
     ${tel?opcionHTML("avisar-llamada","📞","Llamar ahora","Llamada normal desde este móvil"):opcionHTML("avisar-llamada","📞","Llamar","Sin teléfono guardado")}
+    ${opcionHTML("avisar-llamada-ia","🤖","Llamada IA coche listo",estadoLlamada.lista?"Sinfonai llama y dice que el coche está listo":"Falta: "+estadoLlamada.faltan.join(", "))}
     ${opcionHTML("avisar-persona","🙋","Ya está avisado","Está esperando en el taller o apareció")}
     ${opcionHTML("avisar-qr","▦","QR de su enlace","Que lo escanee aquí mismo")}
     ${opcionHTML("avisar-audio","🎙️","Grabar audio",audioValido(o.datos?.audio_cliente)?"Ya hay audio en su enlace":"Lo escucha en su link mágico")}
@@ -2326,6 +2326,11 @@ function pintarDetalle(){
    if(!tel)return aviso("Sin teléfono guardado.");
    location.href="tel:+"+tel;
    try{await marcarAvisado("Llamada");cerrarHoja();}catch(e){aviso(e.message);}
+  };
+  fondo.querySelector("#avisar-llamada-ia").onclick=async(ev)=>{
+   const btn=ev.currentTarget;btn.disabled=true;
+   try{if(await ejecutarLlamadaIA())cerrarHoja();}catch(e){aviso(e.message);}
+   btn.disabled=false;
   };
   fondo.querySelector("#avisar-persona").onclick=async()=>{
    try{await marcarAvisado("En persona");cerrarHoja();aviso("🙋 Marcado como avisado en persona.",true);}catch(e){aviso(e.message);}
@@ -2560,20 +2565,31 @@ function pintarDetalle(){
   hist(acepta?"Permiso de llamada automática guardado":"Permiso de llamada automática retirado");
  };
  document.getElementById("guardar-consentimiento-llamada").onclick=async()=>{await guardarConsentimientoLlamada();await guardarY("Permiso de llamada guardado.");};
- document.getElementById("preparar-llamada-plus").onclick=async()=>{try{
-  await guardarConsentimientoLlamada();
-  const estado=estadoLlamadaPlus(o,config);
-  if(!estado.lista){await guardarY("No se ha llamado. Falta: "+estado.faltan.join(", ")+".");return;}
-  if(!confirm("¿Llamar ahora a "+(o.cliente||"el cliente")+" para decirle que el coche está listo?")){await guardarY("Permiso guardado. No se ha llamado.");return;}
+ async function ejecutarLlamadaIA(){
+  const casilla=document.getElementById("consentimiento-llamada");
+  if(casilla&&casilla.checked)await guardarConsentimientoLlamada();
+  let estado=estadoLlamadaPlus(o,config);
+  const faltanSinPermiso=estado.faltan.filter(f=>!f.startsWith("permiso del cliente"));
+  if(faltanSinPermiso.length){await guardarY("No se ha llamado. Falta: "+faltanSinPermiso.join(", ")+".");return false;}
+  if(!o.datos?.llamada?.consentimiento){
+   if(!confirm("¿El cliente aceptó recibir la llamada automática de coche listo?")){aviso("Sin permiso del cliente no se llama.");return false;}
+   if(casilla)casilla.checked=true;
+   o.datos={...o.datos,llamada:{...(o.datos?.llamada||{}),consentimiento:true,consentimiento_at:new Date().toISOString(),estado:"permiso_guardado"}};
+   hist("Permiso de llamada automática guardado","Confirmado al avisar");
+   estado=estadoLlamadaPlus(o,config);
+  }
+  if(!confirm("¿Llamada IA ahora a "+(o.cliente||"el cliente")+"? Dirá: «"+estado.guion+"»")){await guardarY("Permiso guardado. No se ha llamado.");return false;}
   await guardar(o);
   const r=await fetch("/api/llamada",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sesion,orden_id:o.id})});
   const d=await r.json().catch(()=>null);
   if(!r.ok)throw new Error(d?.error||"Sinfonai no pudo llamar");
   o.datos={...o.datos,llamada:{...(o.datos?.llamada||{}),estado:"llamada_solicitada",proveedor:"Sinfonai",guion:estado.guion,ultima_at:new Date().toISOString(),call_id:d.call_id||null,por:nombreUsuario()},
-   avisado_at:new Date().toISOString(),avisado_por:"Llamada Sinfonai"};
+   avisado_at:new Date().toISOString(),avisado_por:"Llamada IA Sinfonai"};
   hist("Llamada coche listo solicitada a Sinfonai",d.call_id?"ID "+d.call_id:"Sin ID devuelto");
-  await guardarY("📞 Llamada solicitada a Sinfonai.");
- }catch(e){aviso(e.message);}};
+  await guardarY("🤖 Llamada IA solicitada a Sinfonai.");
+  return true;
+ }
+ document.getElementById("preparar-llamada-plus").onclick=async()=>{try{await ejecutarLlamadaIA();}catch(e){aviso(e.message);}};
  const guardarCorreoOptin=async()=>{
   const email=document.getElementById("email-factura").value.trim();
   if(email&&!emailValido(email))throw new Error("Ese correo no parece válido.");
@@ -2887,9 +2903,9 @@ function pintarAjustes(){
  <div class="row"><div><label>Descuento por aceptar recordatorios ITV/aceite (%)</label>
  <input id="descuento-recordatorios" inputmode="decimal" value="${configComercial(config).descuento_recordatorios}"></div>
  <div><label>Proveedor de llamadas Plus</label>
- <input id="proveedor-llamadas" value="${esc(configComercial(config).proveedor_llamadas)}" placeholder="Ej.: Sinfonai"></div></div>
+ <input id="proveedor-llamadas" value="Sinfonai" readonly aria-readonly="true"></div></div>
  <label class="check"><input type="checkbox" id="plan-plus-llamadas" ${configComercial(config).plan_plus_llamadas?"checked":""}><span>Plan Plus de llamadas activado para este taller</span></label>
- <p class="sub">Proveedor: Sinfonai. La clave vive solo en el servidor, nunca aquí. Cada coche necesita permiso del cliente.</p>
+ <p class="sub">Proveedor: Sinfonai. <span id="estado-sinfonai">Comprobando servidor…</span> La clave vive solo en el servidor, nunca aquí. Cada coche necesita permiso del cliente.</p>
  <p><button class="primary" id="guardar">Guardar ajustes</button></p>
  <h3>Exportar para el gestor</h3>
  <p class="sub">CSV limpio con fecha, factura, cliente, matrícula, VIN, base, IVA, total, reparto, pagado y pendiente. Se abre en Excel.</p>
@@ -2906,7 +2922,7 @@ function pintarAjustes(){
   const modulos={...(config.modulos||{})};["agenda","fichaje","rentabilidad","seguros"].forEach(k=>modulos[k]=document.getElementById("mod-"+k).checked);
   modulos.comercial={descuento_recordatorios:descuento,
    plan_plus_llamadas:document.getElementById("plan-plus-llamadas").checked,
-   proveedor_llamadas:document.getElementById("proveedor-llamadas").value.trim()};
+   proveedor_llamadas:"Sinfonai"};
   config=await rpc("panel_guardar_config",{p_sesion:sesion,p_nombre:document.getElementById("nombre").value.trim(),p_modulos:modulos});
   document.getElementById("subtitulo").textContent=config.nombre+" · fácil y rápido";pintar();aviso("Ajustes guardados.",true);
  }catch(e){aviso(e.message);}};
@@ -2916,6 +2932,10 @@ function pintarAjustes(){
    else await rpc("taller_cambiar_pin",{p_sesion:sesion,p_pin:pin});
    aviso("PIN cambiado.",true);}catch(e){aviso(e.message);}};
  document.getElementById("salir").onclick=()=>cerrarSesion();
+ fetch("/api/llamada").then(r=>r.json()).then(d=>{
+  const el=document.getElementById("estado-sinfonai");if(!el)return;
+  el.textContent=d?.configurado?"✅ Configurado en el servidor.":"⚠️ Falta la clave en el servidor (Vercel).";
+ }).catch(()=>{const el=document.getElementById("estado-sinfonai");if(el)el.textContent="No se pudo comprobar el servidor.";});
 }
 async function vistaCliente(tok){
  const app=document.getElementById("app");

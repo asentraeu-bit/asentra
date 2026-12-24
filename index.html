@@ -1798,9 +1798,13 @@ function pintarHoy(){
  <div class="hoy-mision"><div class="hoy-mision-top"><b>Tu día, en orden</b><span>${cerradosHoy} de ${totalDia} cerrados hoy</span></div>
  <div class="barra-dia" role="progressbar" aria-valuenow="${pctDia}" aria-valuemin="0" aria-valuemax="100" aria-label="Coches cerrados hoy"><i style="width:${pctDia}%"></i></div>
  <p>${fraseDia}</p></div>
+ <h3 style="margin:14px 0 4px">Siguiente acción</h3>
+ ${bandeja.map((o,i)=>tarjetaBandeja(o,i===0)).join("")||'<div class="vacio limpio"><div class="check-grande">✓</div><b>Día limpio</b>Ningún coche necesita acción. Buen trabajo.<p><button class="primary" onclick="vista=\'nueva\';pintar()">Nueva recepción</button></p></div>'}
+ </section>
+ <section class="card"><h2>Resumen del día</h2>
  <div class="kpis"><div class="kpi"><b>${activos.length}</b><span>coches en taller</span></div>
  <div class="kpi"><b>${conBloqueo.length}</b><span>con tareas bloqueadas</span></div><div class="kpi"><b>${eur(pendiente)}</b><span>por cobrar</span></div></div>
- <p class="sub">${tareasPueden===1?"1 tarea puede avanzar":tareasPueden+" tareas pueden avanzar"} · ${tareasBloqueadas===1?"1 bloqueada":tareasBloqueadas+" bloqueadas"}. ${listos.length?(listos.length===1?"1 coche listo para entregar. ":listos.length+" coches listos para entregar. "):""}${citas.length?(citas.length===1?"1 cita hoy.":citas.length+" citas hoy."):"Sin citas hoy."}</p>
+ <p class="sub">${citas.length?(citas.length===1?"1 cita hoy.":citas.length+" citas hoy."):"Sin citas hoy."}</p>
  <button class="primary" onclick="vista='nueva';pintar()">Nueva recepción</button>
  <div class="hoy-lista">
   <button class="hoy-fila" onclick="vista='mecanico';pintar()"><span>Mecánico</span><i>›</i></button>
@@ -1808,14 +1812,11 @@ function pintarHoy(){
   <button class="hoy-fila" onclick="vista='piezas';pintar()"><span>Piezas pendientes</span><b>${todasPiezas().filter(x=>piezaBloquea(x.p)).length||""}${todasPiezas().some(x=>piezaRetrasada(x.p))?" · "+todasPiezas().filter(x=>piezaRetrasada(x.p)).length+" con retraso":""}</b><i>›</i></button>
   <button class="hoy-fila" id="refrescarhoy"><span>Actualizar</span><i>›</i></button>
   ${colaPendientes().length?`<button class="hoy-fila" onclick="sincronizarPendientes(true)"><span>Enviar cambios pendientes</span><b>${colaPendientes().length}</b><i>›</i></button>`:""}
- </div></section>
- <section class="card"><h2>Siguiente acción</h2>
- <p class="sub">Lo más urgente primero. Una tarea bloqueada no frena las demás del mismo coche.</p>
- ${bandeja.map((o,i)=>tarjetaBandeja(o,i===0)).join("")||'<div class="vacio limpio"><div class="check-grande">✓</div><b>Día limpio</b>Ningún coche necesita acción. Buen trabajo.</div>'}</section>`;
+ </div></section>`;
  document.getElementById("refrescarhoy").onclick=async()=>{try{await cargar();pintarHoy();aviso("Hoy actualizado.",true);}catch(e){aviso(e.message);}};
 }
 function pintarOrdenes(){document.getElementById("app").innerHTML=`<section class="card"><h2>Coches</h2>
- <input id="buscar" placeholder="Buscar matrícula, VIN, cliente o referencia de pieza" style="margin-bottom:8px"><div id="lista">${ordenes.map(tarjetaOrden).join("")||'<div class="vacio"><b>Aún no hay coches</b>Crea la primera recepción en menos de un minuto.</div>'}</div></section>`;
+ <input id="buscar" placeholder="Buscar matrícula, VIN, cliente o referencia de pieza" style="margin-bottom:8px"><div id="lista">${ordenes.map(tarjetaOrden).join("")||'<div class="vacio"><b>Aún no hay coches</b>Matrícula, teléfono y precio. Lo demás, luego.<p><button class="primary" onclick="vista=\'nueva\';pintar()">Nueva recepción</button></p></div>'}</div></section>`;
  document.getElementById("buscar").oninput=e=>{const q=e.target.value;
   const f=ordenes.filter(o=>coincidePieza(o,{nombre:"",referencia:""},q)||(o.piezas||[]).some(p=>coincidePieza(o,p,q)));
   document.getElementById("lista").innerHTML=f.map(tarjetaOrden).join("")||'<div class="vacio"><b>Sin resultados</b>Prueba con otra matrícula, cliente o referencia.</div>';};}
@@ -1823,10 +1824,10 @@ let fotosNuevas=[],firmaNueva="";
 let cronoTimer=null,cronoInicio=0;
 function pintarNueva(){
  fotosNuevas=[];firmaNueva="";cronoInicio=Date.now();clearInterval(cronoTimer);
- document.getElementById("app").innerHTML=`<section class="card"><h2>Recepción en 60 segundos <span class="badge blue" id="crono">0:00</span></h2><p class="sub">Matrícula, fotos, firma y presupuesto.</p>
+ document.getElementById("app").innerHTML=`<section class="card"><h2>Recepción en 60 segundos <span class="badge blue" id="crono">0:00</span></h2><p class="sub">Matrícula, teléfono, trabajo y precio. Lo demás, solo si hace falta.</p>
  <div class="row"><div><label>Matrícula *</label><input id="matricula" placeholder="1234 ABC"></div><div><label>Cliente</label><input id="cliente" placeholder="Nombre"></div></div>
  <label>VIN / bastidor (opcional)</label><input id="vin" placeholder="17 caracteres" maxlength="17" style="text-transform:uppercase">
- <div class="scan-grid"><button class="small" id="escanearmatricula" type="button">Matrícula</button><button class="small" id="escanearvin" type="button">VIN</button><button class="small" id="galeriaescaneo" type="button">Galería</button><button class="small" id="buscarvehiculo" type="button">Datos coche</button></div><div id="datosvehiculo" class="sub">Datos del coche en pruebas: una matrícula real no se envía ni gasta consulta.</div>
+ <div class="scan-grid"><button class="small" id="escanearmatricula" type="button">Matrícula</button><button class="small" id="escanearvin" type="button">VIN</button><button class="small" id="galeriaescaneo" type="button">Galería</button><button class="small" id="buscarvehiculo" type="button">Datos coche</button></div><div id="datosvehiculo" class="sub">Datos coche busca marca y modelo si están disponibles.</div>
  <input id="fotoescaneo" type="file" accept="image/*" capture="environment" style="display:none">
  <input id="fotoescaneogaleria" type="file" accept="image/*" style="display:none">
  <div id="scanner"></div>
@@ -1853,8 +1854,8 @@ function pintarNueva(){
  const lineasEl=document.getElementById("lineas");
  const leer=()=>[...lineasEl.children].map(d=>{const[a,b]=d.querySelectorAll("input");return{concepto:a.value.trim(),precio:importe(b.value)};}).filter(l=>l.concepto||l.precio);
  const pintarT=()=>{const t=totales(leer());document.getElementById("totales").innerHTML=`<div><span>Base</span><span>${eur(t.base)}</span></div><div><span>IVA 21%</span><span>${eur(t.iva)}</span></div><div class="total"><span>Total</span><span>${eur(t.total)}</span></div>`;};
- const fila=(c="",p="")=>{const d=document.createElement("div");d.className="linea";d.innerHTML=`<input placeholder="Concepto" value="${esc(c)}"><input placeholder="€ sin IVA" inputmode="decimal" value="${esc(p)}">`;d.querySelectorAll("input").forEach(i=>i.oninput=pintarT);lineasEl.appendChild(d);pintarT();};
- document.getElementById("add").onclick=()=>fila();fila("Mano de obra y piezas",800);
+ const fila=(c="",p="")=>{const d=document.createElement("div");d.className="linea";d.innerHTML=`<input placeholder="Concepto" value="${esc(c)}"><input placeholder="€ sin IVA, ej. 180" inputmode="decimal" value="${esc(p)}">`;d.querySelectorAll("input").forEach(i=>i.oninput=pintarT);lineasEl.appendChild(d);pintarT();};
+ document.getElementById("add").onclick=()=>fila();fila("Mano de obra y piezas","");
  document.querySelectorAll("[data-plantilla]").forEach(b=>b.onclick=()=>{
   const pl=PLANTILLAS[Number(b.dataset.plantilla)];document.getElementById("averia").value=pl.averia;lineasEl.innerHTML="";
   pl.lineas.forEach(c=>fila(c,""));pintarT();aviso("Plantilla "+pl.nombre+" puesta. Revisa los precios antes de crear.",true);
@@ -2194,7 +2195,7 @@ function pintarNueva(){
     throw new Error("Solapa con "+conflicto.matricula+" ("+(conflicto.datos.elevador||"Sin elevador")+(conflicto.datos.mecanico?", "+conflicto.datos.mecanico:"")+") a las "+fecha(conflicto.datos.cita)+". No se crea. Te he puesto la siguiente hora libre: "+fecha(libre.toISOString())+". Revisa y pulsa crear otra vez.");}}
   const lineas=leer().filter(l=>l.concepto&&l.precio>0).map(l=>({...l,aprobada:document.getElementById("autorizacion").checked,estado_tarea:"pendiente",
    ...(mecSel?{asignado_id:mecSel.id,asignado_nombre:mecSel.nombre}:{})}));
-  if(!lineas.length)throw new Error("Pon al menos una línea con precio mayor que 0");
+  if(!lineas.length)throw new Error("Falta el precio: pon el importe sin IVA de al menos una línea, por ejemplo 180");
   const t=totales(lineas),tok=crypto.randomUUID().replaceAll("-","")+crypto.randomUUID().replaceAll("-","");
   const o={token:tok,taller:config.nombre,matricula,cliente:document.getElementById("cliente").value.trim(),telefono:document.getElementById("telefono").value.trim(),
    averia:document.getElementById("averia").value.trim(),lineas,...t,estado:"presupuesto_listo",autorizacion:document.getElementById("autorizacion").checked,
@@ -2547,7 +2548,7 @@ function pintarDetalle(){
  </div></details>`;
  const hist=(que,porque="")=>o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que,porque}];
 
- const guardarY=async(msg)=>{try{o.autorizacion=document.getElementById("autorizacion").checked;await guardar(o);pintar();aviso(msg,true);}catch(e){aviso(e.message);}};
+ const guardarY=async(msg)=>{try{o.autorizacion=document.getElementById("autorizacion").checked;await guardar(o);pintar();aviso(msg+(modoOffline?" Sin cobertura: queda pendiente de enviar a Asentra.":""),true);}catch(e){aviso(e.message);}};
 
  const opcionHTML=(id,icono,titulo,sub,clase="")=>`<button type="button" class="opcion ${clase}" id="${id}"><span class="icono">${iconoSF(icono)}</span><span><b>${titulo}</b><span>${sub}</span></span><span class="flecha">›</span></button>`;
  const marcarAvisado=async(via)=>{
@@ -2668,15 +2669,21 @@ function pintarDetalle(){
     ${opcionHTML("avisar-qr",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg>',"QR de su enlace","Que lo escanee aquí mismo")}
     ${opcionHTML("avisar-audio",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',"Grabar audio",audioValido(o.datos?.audio_cliente)?"Ya hay audio en su enlace":"Lo escucha en su enlace")}
    </div>`});
-  fondo.querySelector("#avisar-wa").onclick=async()=>{
+  const confirmarAvisoManual=(via,pregunta,si)=>{
+   const zona=fondo.querySelector(".opciones");if(!zona)return;
+   zona.innerHTML=`<div class="vacio"><b>${pregunta}</b>El paso Avisado no se marca hasta que lo confirmes aquí.<p><button type="button" class="primary" id="aviso-confirmar-si">${si}</button></p><button type="button" class="small" id="aviso-confirmar-no">Todavía no</button></div>`;
+   zona.querySelector("#aviso-confirmar-si").onclick=async(ev)=>{ev.currentTarget.disabled=true;try{await marcarAvisado(via);cerrarHoja();aviso("Cliente avisado por "+via+"."+(modoOffline?" Sin cobertura: pendiente de enviar.":""),true);}catch(e){aviso(e.message);}};
+   zona.querySelector("#aviso-confirmar-no").onclick=()=>{cerrarHoja();aviso("No se ha marcado como avisado.");};
+  };
+  fondo.querySelector("#avisar-wa").onclick=()=>{
    if(!tel)return aviso("Sin teléfono: usa QR o avísale en persona.");
    window.open(urlWA(o,textoCocheListo(o,config,link)),"_blank");
-   try{await marcarAvisado("WhatsApp");cerrarHoja();aviso("WhatsApp abierto, pulsa enviar tú.",true);}catch(e){aviso(e.message);}
+   confirmarAvisoManual("WhatsApp","¿Ya pulsaste enviar en WhatsApp?","Sí, ya lo envié");
   };
-  fondo.querySelector("#avisar-llamada").onclick=async()=>{
+  fondo.querySelector("#avisar-llamada").onclick=()=>{
    if(!tel)return aviso("Sin teléfono guardado.");
+   confirmarAvisoManual("Llamada","¿Hablaste con el cliente?","Sí, ya hablé con él");
    location.href="tel:+"+tel;
-   try{await marcarAvisado("Llamada");cerrarHoja();}catch(e){aviso(e.message);}
   };
   fondo.querySelector("#avisar-llamada-ia").onclick=async(ev)=>{
    const btn=ev.currentTarget;btn.disabled=true;
@@ -2756,17 +2763,21 @@ function pintarDetalle(){
   const panel=document.getElementById("flujo-cobro-panel");
   panel.style.display=panel.style.display==="none"?"block":"none";
   if(panel.style.display==="block")document.getElementById("flujo-importe").focus();};
- document.getElementById("flujo-confirmar-cobro").onclick=async()=>{
+ document.getElementById("flujo-confirmar-cobro").onclick=async(ev)=>{
+  const btn=ev.currentTarget;if(btn.disabled)return;btn.disabled=true;btn.textContent="Guardando cobro…";
+  try{
   const imp=deCent(aCent(document.getElementById("flujo-importe").value));
+  const pagAhora=pagado(o),faltaAhora=deCent(Math.max(0,aCent(o.total)-aCent(pagAhora)));
   if(imp<=0)return aviso("Pon un importe.");
-  if(r2(pag+imp)>r2(o.total))return aviso("Ese cobro pasa del total. Falta "+eur(faltaCobro));
+  if(r2(pagAhora+imp)>r2(o.total))return aviso("Ese cobro pasa del total. Falta "+eur(faltaAhora));
   const b=bloqueo({...o,autorizacion:document.getElementById("autorizacion").checked});
   if(b){const motivo=excepcionGerencial("Bloqueo: "+b+". Quieres cobrar.");if(!motivo)return;hist("Cobro con salto de bloqueo",motivo);}
   o.pagos=[...(o.pagos||[]),{de:"cliente",metodo:metodoCobro,importe:imp,cuando:new Date().toISOString()}];
-  const completo=r2(pag+imp)===r2(o.total);
+  const completo=r2(pagAhora+imp)===r2(o.total);
   if(completo&&o.estado!=="entregado")o.estado="cobrado";
-  hist("Cobro "+eur(imp)+" · "+metodoCobro,completo?"Cobrado del todo":"Quedan "+eur(r2(o.total-pag-imp)));
-  await guardarY(completo?"Cobrado del todo con "+metodoCobro+".":"Cobro guardado. Quedan "+eur(r2(o.total-pag-imp))+".");};
+  hist("Cobro "+eur(imp)+" · "+metodoCobro,completo?"Cobrado del todo":"Quedan "+eur(r2(o.total-pagAhora-imp)));
+  await guardarY(completo?"Cobrado del todo con "+metodoCobro+".":"Cobro guardado. Quedan "+eur(r2(o.total-pagAhora-imp))+".");
+  }finally{btn.disabled=false;btn.textContent="Confirmar cobro";}};
  document.getElementById("flujo-factura").onclick=()=>abrirHojaFactura();
  document.getElementById("flujo-cerrar").onclick=async()=>{
   if(flujo.cerrado){exportarFacturaCSV(o.id);return;}

@@ -22,6 +22,12 @@ async function rpc(nombre, args) {
 }
 
 const norm = (s) => String(s || "").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Z0-9]/g, "");
+const sinAcentos = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+// Filtro automoción coche estricto: un taller de coches nunca debe ver
+// piezas de bici/moto/patinete/juguete (caso real: "Kit antipinchazos"
+// devolvía un kit de bicicleta Muc-Off). Se mira título y enlace.
+const NO_COCHE = /\b(bicicleta|bicicletas|bici|ciclismo|ciclista|bike|biking|cycling|fahrrad|velo|mtb|e-?bike|moto|motos|motocicleta|motorcycle|motorrad|motocross|scooter|patinete|juguete|juguetes|toy|toys|infantil|nino|ninos|kids|quad|atv|muc-?off|tubeless)\b/;
+const esDeCoche = (p) => !NO_COCHE.test(sinAcentos(`${p?.titulo || ""} ${p?.url || ""}`));
 const texto = (html) => String(html || "")
   .replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ")
   .replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&")
@@ -97,6 +103,7 @@ function enlacesCandidatos(html, base, refNorm, consulta) {
     let url;
     try { url = new URL(m[1].replace(/&amp;/g, "&"), base); } catch { continue; }
     if (!/^https?:$/.test(url.protocol)) continue;
+    if (NO_COCHE.test(sinAcentos(url.pathname + " " + texto(m[2])))) continue;
     const clave = url.origin + url.pathname;
     if (vistos.has(clave)) continue;
     const hay = norm(url.pathname + " " + texto(m[2]));
@@ -127,7 +134,7 @@ const FUENTES = [
   { id: "recambioscoches", nombre: "Recambioscoches.es", pais: "ES", pais_nombre: "España", tipo_fuente: "Tienda pública", buscar: (q) => `https://www.recambioscoches.es/search?keyword=${encodeURIComponent(q)}` },
 ];
 
-async function fuentePublica(f, consulta, refNorm) {
+async function fuentePublica(f, consulta, refNorm, consultaEnlaces) {
   const ahora = new Date().toISOString();
   try {
     const busq = await bajar(f.buscar(consulta));
@@ -136,11 +143,11 @@ async function fuentePublica(f, consulta, refNorm) {
     if (!busq.ok) return { fuente: f.nombre, estado: "sin_respuesta", ofertas: [] };
 
     // Exacta solo si el título lleva la referencia; la URL puede engañar.
-    const esExacta = (p) => refNorm.length < 4 || norm(p.titulo).includes(refNorm);
+    const esExacta = (p) => refNorm.length >= 4 && norm(p.titulo).includes(refNorm);
     const ofertas = [];
     // Exactas primero; el resto de la búsqueda son equivalentes/parecidos
     // reales de la fuente, etiquetados, nunca como si fueran la referencia.
-    const directas = productosJsonLd(busq.cuerpo, busq.url)
+    const directas = productosJsonLd(busq.cuerpo, busq.url).filter(esDeCoche)
       .sort((a, b) => (esExacta(b) - esExacta(a)) || a.precio - b.precio);
     for (const p of directas.slice(0, 4))
       ofertas.push({ proveedor: f.nombre, ...p, exacta: esExacta(p), pais: f.pais || "ES", pais_nombre: f.pais_nombre || "España", tipo_fuente: f.tipo_fuente || "Comparador", oficial: false,
@@ -148,12 +155,12 @@ async function fuentePublica(f, consulta, refNorm) {
         fuente: f.nombre, consultada_at: ahora, publico: true });
 
     if (!ofertas.some((o) => o.exacta)) {
-      for (const enlace of enlacesCandidatos(busq.cuerpo, busq.url, refNorm, consulta)) {
+      for (const enlace of enlacesCandidatos(busq.cuerpo, busq.url, refNorm, consultaEnlaces || consulta)) {
         const prod = await bajar(enlace, 5000).catch(() => null);
         if (!prod || !prod.ok) continue;
         if (refNorm.length >= 4 && !norm(texto(prod.cuerpo)).includes(refNorm)) continue;
-        for (const p of productosJsonLd(prod.cuerpo, prod.url).slice(0, 2))
-          ofertas.push({ proveedor: f.nombre, ...p, exacta: true, pais: f.pais || "ES", pais_nombre: f.pais_nombre || "España", tipo_fuente: f.tipo_fuente || "Comparador", oficial: false,
+        for (const p of productosJsonLd(prod.cuerpo, prod.url).filter(esDeCoche).slice(0, 2))
+          ofertas.push({ proveedor: f.nombre, ...p, exacta: refNorm.length >= 4, pais: f.pais || "ES", pais_nombre: f.pais_nombre || "España", tipo_fuente: f.tipo_fuente || "Comparador", oficial: false,
             total: Math.round((p.precio + (p.envio || 0)) * 100) / 100,
             url: p.url || prod.url, fuente: f.nombre, consultada_at: ahora, publico: true });
         if (ofertas.some((o) => o.exacta)) break;
@@ -192,7 +199,20 @@ export default async function handler(req, res) {
   if (!sesion) return res.status(401).json({ error: "Sesión caducada" });
   const ref = String(referencia || "").trim().slice(0, 60);
   const refLimpia = extraerReferencia(ref);
-  const consulta = (refLimpia || ref || [pieza, coche].filter(Boolean).join(" ")).trim().slice(0, 120);
+  const cocheTxt = String(coche || "").trim().slice(0, 60);
+  const vinTxt = /^[A-HJ-NPR-Z0-9]{17}$/.test(String(req.body?.vin || "").trim().toUpperCase())
+    ? String(req.body.vin).trim().toUpperCase() : "";
+  // Sin referencia exacta se busca con contexto coche + marca-modelo (o VIN
+  // si consta y no hay marca-modelo): "Kit antipinchazos" a secas trae bici.
+  const baseGenerica = (ref || String(pieza || "")).trim();
+  const conContexto = (extra) => {
+    const partes = [baseGenerica];
+    if (!/\bcoche\b/i.test(sinAcentos(baseGenerica))) partes.push("coche");
+    if (extra) partes.push(extra);
+    return partes.filter(Boolean).join(" ").trim().slice(0, 120);
+  };
+  const consulta = refLimpia || conContexto(cocheTxt || vinTxt);
+  const consultaReserva = !refLimpia && (cocheTxt || vinTxt) ? conContexto("") : "";
   if (consulta.length < 3)
     return res.status(400).json({ error: "Pon la referencia de la pieza o pieza + coche para buscar precios." });
   try {
@@ -200,7 +220,7 @@ export default async function handler(req, res) {
     if (!ses?.usuario) return res.status(401).json({ error: "Sesión caducada" });
     if (ses.usuario.rol === "mecanico") return res.status(403).json({ error: "Sin permiso" });
 
-    const clave = ambito + ":" + norm(consulta);
+    const clave = "v42:" + ambito + ":" + norm(consulta);
     const guardado = cache.get(clave);
     if (guardado && Date.now() - guardado.cuando < CACHE_MS)
       return res.status(200).json({ ...guardado.body, cache: true });
@@ -211,10 +231,19 @@ export default async function handler(req, res) {
       return res.status(429).json({ error: "Muchas búsquedas esta hora. Reintenta más tarde o pide precio a tu distribuidor." });
     llamadas.push(ahora);
 
-    const refNorm = norm(refLimpia || ref);
+    const refNorm = refLimpia ? norm(refLimpia) : "";
     const fuentesAmbito = ambito === "espana" ? FUENTES.filter((f) => (f.pais || "ES") === "ES") : FUENTES;
-    const resultados = await Promise.all(fuentesAmbito.map((f) => fuentePublica(f, consulta, refNorm)));
-    const todas = resultados.flatMap((r) => r.ofertas);
+    let resultados = await Promise.all(fuentesAmbito.map((f) => fuentePublica(f, consulta, refNorm, baseGenerica)));
+    // Si marca-modelo/VIN estrecha demasiado y no sale nada, reserva con
+    // solo "pieza + coche" (el filtro anti-bici sigue aplicado igual).
+    if (consultaReserva && !resultados.some((r) => r.ofertas.length))
+      resultados = await Promise.all(fuentesAmbito.map((f) => fuentePublica(f, consultaReserva, refNorm, baseGenerica)));
+    // En búsqueda genérica el título debe llevar la pieza buscada: si no,
+    // la palabra "coche" mete ambientadores y demás ruido de comparador.
+    const raices = refLimpia ? [] : sinAcentos(baseGenerica).split(/[^a-z0-9]+/)
+      .filter((w) => w.length > 3 && w !== "coche").map((w) => w.replace(/s$/, "").slice(0, 7));
+    const relevante = (o) => !raices.length || raices.some((r) => sinAcentos(o.titulo).includes(r));
+    const todas = resultados.flatMap((r) => r.ofertas).filter(esDeCoche).filter(relevante);
     // Exactas primero, ordenadas por precio total; equivalentes después.
     // España primero, Europa después; exacta antes que equivalente.
     const ordenPais = (o) => (o.pais === "ES" ? 0 : 1);

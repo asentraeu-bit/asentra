@@ -1715,7 +1715,7 @@ window.buscarPreciosPublicos=async(id,i)=>{
  const clave=id+"-"+i;preciosPublicos[clave]={cargando:true,consulta};pintar();
  try{
   const r=await fetch("/api/precios",{method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({sesion,referencia:consulta,pieza:p.nombre,coche:cocheTexto(o),ambito:configProveedores(config).ambito_precios})});
+   body:JSON.stringify({sesion,referencia:consulta,pieza:p.nombre,coche:cocheTexto(o),vin:o.datos?.vin||"",ambito:configProveedores(config).ambito_precios})});
   const d=await r.json().catch(()=>null);
   if(!r.ok)throw new Error(d?.error||"No se pudieron buscar precios.");
   preciosPublicos[clave]={...d,consulta};
@@ -2010,14 +2010,14 @@ function pintarNueva(){
  document.getElementById("add").onclick=()=>fila();fila("Mano de obra y piezas","");
  let plantillaElegida="",piezasAuto=[],ofertasAuto=[];
  const SUGERENCIAS_PIEZAS=[
-  [/aceite|filtro|revisi/i,["Filtro de aceite","Filtro de aire","Aceite de motor 5W30","Filtro de habitáculo"]],
-  [/freno|pastilla|disco/i,["Pastillas de freno delanteras","Discos de freno delanteros","Líquido de frenos"]],
-  [/itv|luces/i,["Escobillas limpiaparabrisas","Bombillas coche","Filtro de aire"]],
-  [/diagn|aver|buj|bater/i,["Bujías","Batería coche","Bobina de encendido"]],
-  [/neum|rueda/i,["Neumático","Válvulas neumático","Kit antipinchazos"]],
-  [/aire acondicionado|clima/i,["Filtro de habitáculo","Gas aire acondicionado coche","Compresor aire acondicionado"]]];
+  [/aceite|filtro|revisi/i,["Filtro de aceite coche","Filtro de aire coche","Aceite de motor 5W30","Filtro de habitáculo coche"]],
+  [/freno|pastilla|disco/i,["Pastillas de freno delanteras coche","Discos de freno delanteros coche","Líquido de frenos coche"]],
+  [/itv|luces/i,["Escobillas limpiaparabrisas coche","Bombillas coche","Filtro de aire coche"]],
+  [/diagn|aver|buj|bater/i,["Bujías coche","Batería coche","Bobina de encendido coche"]],
+  [/neum|rueda/i,["Válvula neumático coche","Kit reparación neumático coche","Sensor TPMS coche"]],
+  [/aire acondicionado|clima/i,["Filtro de habitáculo coche","Gas aire acondicionado coche","Compresor aire acondicionado coche"]]];
  const sugerenciasAuto=()=>{const t=(plantillaElegida+" "+document.getElementById("averia").value+" "+leer().map(l=>l.concepto).join(" "));
-  for(const[re,lista]of SUGERENCIAS_PIEZAS)if(re.test(t))return lista;return["Filtro de aceite","Pastillas de freno delanteras","Batería coche"];};
+  for(const[re,lista]of SUGERENCIAS_PIEZAS)if(re.test(t))return lista;return["Filtro de aceite coche","Pastillas de freno delanteras coche","Batería coche"];};
  const cocheAuto=()=>[vehiculoDatos?.marca,vehiculoDatos?.modelo,vehiculoDatos?.ano].filter(Boolean).join(" ");
  function pintarHojaAuto(mensaje=""){
   const hoja=document.getElementById("hoja-piezas-auto");if(!hoja)return;
@@ -2047,7 +2047,7 @@ function pintarNueva(){
   sal.innerHTML='<p class="sub">Buscando precios públicos en España y Europa…</p>';
   try{
    const r=await fetch("/api/precios",{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({sesion,referencia:consulta,pieza:consulta,coche:cocheAuto(),ambito:configProveedores(config).ambito_precios})});
+    body:JSON.stringify({sesion,referencia:consulta,pieza:consulta,coche:cocheAuto(),vin:document.getElementById("vin")?.value.trim()||"",ambito:configProveedores(config).ambito_precios})});
    const d=await r.json().catch(()=>null);if(!r.ok)throw new Error(d?.error||"No se pudieron buscar precios.");
    ofertasAuto=d.ofertas||[];
    if(!ofertasAuto.length){sal.innerHTML='<p class="sub">Sin precio público fiable. Prueba con la referencia exacta o pide precio a tu distribuidor.</p>';return;}

@@ -68,9 +68,13 @@ function productosJsonLd(html, base) {
           if (!(precio > 0 && precio < 20000)) continue;
           let url = String(of.url || n.url || base || "");
           try { url = new URL(url, base).href; } catch {}
+          if (of.priceCurrency && String(of.priceCurrency).toUpperCase() !== "EUR") continue;
+          const alto = Number(String(of.highPrice ?? "").replace(",", "."));
           salida.push({
             titulo: String(n.name || "").slice(0, 140),
             precio: Math.round(precio * 100) / 100,
+            precio_alto: alto > precio && alto < 20000 ? Math.round(alto * 100) / 100 : null,
+            tiendas: Number(of.offerCount) > 0 ? Number(of.offerCount) : null,
             envio: null, plazo_dias: null,
             stock: Number(of.offerCount) > 1 ? `Precio desde, en ${of.offerCount} tiendas (comparador)`
               : /InStock/i.test(String(of.availability || "")) ? "En stock según la tienda"
@@ -106,8 +110,16 @@ function enlacesCandidatos(html, base, refNorm, consulta) {
   return salida.slice(0, 2);
 }
 
+// Comparadores que responden desde servidor sin cuenta (probado 2026-12-24):
+// Bigshopper en 6 mercados EUR. Las tiendas ES de abajo bloquean hoy con 403
+// al servidor; quedan como extra por si dejan de bloquear, sin trucos.
 const FUENTES = [
-  { id: "bigshopper", nombre: "Bigshopper", buscar: (q) => `https://bigshopper.es/search/?q=${encodeURIComponent(q)}` },
+  { id: "bigshopper-es", nombre: "Bigshopper España", pais: "ES", buscar: (q) => `https://bigshopper.es/search/?q=${encodeURIComponent(q)}` },
+  { id: "bigshopper-de", nombre: "Bigshopper Alemania", pais: "DE", buscar: (q) => `https://bigshopper.de/search/?q=${encodeURIComponent(q)}` },
+  { id: "bigshopper-fr", nombre: "Bigshopper Francia", pais: "FR", buscar: (q) => `https://bigshopper.fr/search/?q=${encodeURIComponent(q)}` },
+  { id: "bigshopper-it", nombre: "Bigshopper Italia", pais: "IT", buscar: (q) => `https://bigshopper.it/search/?q=${encodeURIComponent(q)}` },
+  { id: "bigshopper-nl", nombre: "Bigshopper Países Bajos", pais: "NL", buscar: (q) => `https://bigshopper.nl/search/?q=${encodeURIComponent(q)}` },
+  { id: "bigshopper-be", nombre: "Bigshopper Bélgica", pais: "BE", buscar: (q) => `https://bigshopper.be/search/?q=${encodeURIComponent(q)}` },
   { id: "oscaro", nombre: "Oscaro", buscar: (q) => `https://www.oscaro.es/search?q=${encodeURIComponent(q)}` },
   { id: "autodoc", nombre: "AUTODOC", buscar: (q) => `https://www.autodoc.es/search?keyword=${encodeURIComponent(q)}` },
   { id: "endado", nombre: "Endado", buscar: (q) => `https://www.endado.com/buscar?controller=search&s=${encodeURIComponent(q)}` },
@@ -123,20 +135,27 @@ async function fuentePublica(f, consulta, refNorm) {
       return { fuente: f.nombre, estado: "bloqueada", ofertas: [] };
     if (!busq.ok) return { fuente: f.nombre, estado: "sin_respuesta", ofertas: [] };
 
-    const directas = productosJsonLd(busq.cuerpo, busq.url)
-      .filter((p,_,arr) => refNorm.length < 4 || norm(p.titulo + p.url).includes(refNorm) || arr.length === 1);
+    const esExacta = (p) => refNorm.length < 4 || norm(p.titulo + " " + p.url).includes(refNorm);
     const ofertas = [];
-    for (const p of directas.slice(0, 3))
-      ofertas.push({ proveedor: f.nombre, ...p, fuente: f.nombre, consultada_at: ahora, publico: true });
+    // Exactas primero; el resto de la búsqueda son equivalentes/parecidos
+    // reales de la fuente, etiquetados, nunca como si fueran la referencia.
+    const directas = productosJsonLd(busq.cuerpo, busq.url)
+      .sort((a, b) => (esExacta(b) - esExacta(a)) || a.precio - b.precio);
+    for (const p of directas.slice(0, 4))
+      ofertas.push({ proveedor: f.nombre, ...p, exacta: esExacta(p), pais: f.pais || "ES",
+        total: Math.round((p.precio + (p.envio || 0)) * 100) / 100,
+        fuente: f.nombre, consultada_at: ahora, publico: true });
 
-    if (!ofertas.length) {
+    if (!ofertas.some((o) => o.exacta)) {
       for (const enlace of enlacesCandidatos(busq.cuerpo, busq.url, refNorm, consulta)) {
         const prod = await bajar(enlace, 5000).catch(() => null);
         if (!prod || !prod.ok) continue;
         if (refNorm.length >= 4 && !norm(texto(prod.cuerpo)).includes(refNorm)) continue;
         for (const p of productosJsonLd(prod.cuerpo, prod.url).slice(0, 2))
-          ofertas.push({ proveedor: f.nombre, ...p, url: p.url || prod.url, fuente: f.nombre, consultada_at: ahora, publico: true });
-        if (ofertas.length >= 3) break;
+          ofertas.push({ proveedor: f.nombre, ...p, exacta: true, pais: f.pais || "ES",
+            total: Math.round((p.precio + (p.envio || 0)) * 100) / 100,
+            url: p.url || prod.url, fuente: f.nombre, consultada_at: ahora, publico: true });
+        if (ofertas.some((o) => o.exacta)) break;
       }
     }
     // Sin duplicados por enlace+precio.
@@ -192,13 +211,30 @@ export default async function handler(req, res) {
 
     const refNorm = norm(refLimpia || ref);
     const resultados = await Promise.all(FUENTES.map((f) => fuentePublica(f, consulta, refNorm)));
-    const ofertas = resultados.flatMap((r) => r.ofertas)
-      .sort((a, b) => a.precio - b.precio).slice(0, 12);
+    const todas = resultados.flatMap((r) => r.ofertas);
+    // Exactas primero, ordenadas por precio total; equivalentes después.
+    const ofertas = [...todas]
+      .sort((a, b) => (b.exacta - a.exacta) || (a.total - b.total) || a.precio - b.precio)
+      .slice(0, 14);
+    const exactas = ofertas.filter((o) => o.exacta);
+    const base = exactas.length ? exactas : ofertas;
+    const resumen = base.length ? {
+      mejor: Math.min(...base.map((o) => o.total)),
+      rango_desde: Math.min(...base.map((o) => o.precio)),
+      rango_hasta: Math.max(...base.map((o) => o.precio_alto || o.precio)),
+      tiendas: base.reduce((s, o) => s + (o.tiendas || 1), 0),
+      fuentes_ok: resultados.filter((r) => r.estado === "ok").length,
+      exactas: exactas.length,
+    } : null;
+    // Si no hay exacta, sugerencias reales que devolvió la fuente.
+    const sugerencias = exactas.length ? [] : [...new Map(
+      ofertas.map((o) => [norm(o.titulo), { titulo: o.titulo, precio: o.precio, fuente: o.fuente, url: o.url }])
+    ).values()].slice(0, 5);
     const body = {
-      consulta, referencia: refLimpia || ref, ofertas,
+      consulta, referencia: refLimpia || ref, ofertas, resumen, sugerencias,
       fuentes: resultados.map((r) => ({ fuente: r.fuente, estado: r.estado, n: r.ofertas.length })),
       consultada_at: new Date().toISOString(),
-      aviso: "Precio público orientativo, tu distribuidor puede darte otro. Envío y plazo solo si la tienda los publica.",
+      aviso: "Precio público orientativo, tu distribuidor puede darte otro. Envío y plazo solo si la tienda los publica. Fuera de España el envío puede variar.",
     };
     if (ofertas.length) cache.set(clave, { cuando: ahora, body });
     return res.status(200).json(body);

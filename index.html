@@ -1166,12 +1166,13 @@ let usuarioActual=null, empleadosMecanicos=[], empleadosEquipo=[];
 try{usuarioActual=JSON.parse(localStorage.getItem("asentra_usuario")||"null");}catch(e){}
 const ROLES={jefe:"Jefe",recepcion:"Recepción",mecanico:"Mecánico"};
 const INFO_ROLES={
- jefe:{resumen:"Todo el taller, sin límites.",ventajas:["Equipo y PIN de empleados","Ajustes y rentabilidad","Exportar datos y ver precios"],noVe:""},
+ jefe:{resumen:"Todo el taller, sin límites.",ventajas:["Equipo y PIN solo con el PIN general","Ajustes y rentabilidad","Exportar datos y ver precios"],noVe:""},
  recepcion:{resumen:"Recepción, clientes y cobro.",ventajas:["Crear coches y asignar tareas","Presupuestos, resúmenes y cobros","Piezas, avisos y WhatsApp"],noVe:"No ve Equipo, Ajustes ni rentabilidad."},
  mecanico:{resumen:"Solo su trabajo, sin distracciones.",ventajas:["Solo sus tareas asignadas","Botones grandes para guantes","Empezar, pausa, terminado y falta pieza"],noVe:"No ve precios, teléfonos, Equipo, Ajustes ni rentabilidad."}
 };
 function tarjetasRoles(){return `<div class="roles-lista">${Object.entries(INFO_ROLES).map(([rol,info])=>`<div class="rol-fila"><b>${esc(ROLES[rol])}</b><span>${esc(info.resumen)}</span></div>`).join("")}</div>`;}
 const esJefe=()=>usuarioActual?.rol==="jefe";
+const esPinJefe=()=>!!usuarioActual&&(usuarioActual.es_pin_jefe===true||usuarioActual.id==null);
 const esRecepcion=()=>usuarioActual?.rol==="recepcion";
 const esMecanico=()=>usuarioActual?.rol==="mecanico";
 const nombreUsuario=()=>usuarioActual?.nombre||"Taller";
@@ -1836,11 +1837,12 @@ const MODULOS_ASENTRA=[
  ["hoy","Hoy"],["nueva","Recepción"],["ordenes","Coches"],["mecanico","Mecánico"],
  ["piezas","Piezas"],["avisos","Avisos"],["agenda","Agenda"],["fichaje","Fichaje"],
  ["rentabilidad","Dinero"],["equipo","Equipo"],["ajustes","Ajustes"]];
-function modulosVisibles(rol,configuracion){
+function modulosVisibles(rol,configuracion,conPinGeneral=true){
  const m=configuracion?.modulos||{};
  return MODULOS_ASENTRA.filter(([k])=>{
   if(rol==="mecanico")return ["mecanico","fichaje"].includes(k)&& (k!=="fichaje"||m.fichaje);
   if(rol==="recepcion"&&["rentabilidad","equipo","ajustes"].includes(k))return false;
+  if(k==="equipo"&&!conPinGeneral)return false;
   if(k==="agenda"&&!m.agenda)return false;
   if(k==="fichaje"&&!m.fichaje)return false;
   if(k==="rentabilidad"&&!m.rentabilidad)return false;
@@ -2518,8 +2520,9 @@ function pintar(){
  const nav=document.getElementById("nav");nav.style.display="";
  if(esMecanico()){detalleId=null;if(!["mecanico","fichaje"].includes(vista))vista="mecanico";}
  if(esRecepcion()&&["ajustes","equipo","rentabilidad"].includes(vista))vista="hoy";
+ if(vista==="equipo"&&!esPinJefe())vista="hoy";
  if(vista==="rentabilidad"&&(!esJefe()||!config.modulos?.rentabilidad))vista="hoy";
- const tabs=modulosVisibles(usuarioActual?.rol,config);
+ const tabs=modulosVisibles(usuarioActual?.rol,config,esPinJefe());
  nav.style.display=vista==="mecanico"&&!detalleId?"none":"";
  const ICONOS_NAV={hoy:'<path d="M4 11l8-7 8 7M6 9.5V20h12V9.5"/>',nueva:'<path d="M12 5v14M5 12h14"/>',ordenes:'<path d="M5 7l1.5-3h11L19 7M4 7h16v10H4z"/><circle cx="7.5" cy="17" r="1.6"/><circle cx="16.5" cy="17" r="1.6"/>',mecanico:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5L3 17.6V21h3.4l6.3-6.3a4 4 0 0 0 5-5.4l-2.9 2.9-2.4-.7-.7-2.4z"/>',piezas:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>',avisos:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15zM10 21a2 2 0 0 0 4 0"/>',agenda:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',fichaje:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',rentabilidad:'<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.6-1-1.7-1.5-3-1.5-1.9 0-3.2 1.3-3.2 4s1.3 4 3.2 4c1.3 0 2.4-.5 3-1.5M7 10.5h5M7 13.5h5"/>',equipo:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.8-3 3-4.5 6-4.5s5.2 1.5 6 4.5M16 5.5a3.5 3.5 0 0 1 0 6M18.5 15.7c1.3.7 2.2 2 2.6 4.3"/>',ajustes:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>'};
  const PRINCIPALES=["hoy","nueva","ordenes","piezas"];
@@ -5217,7 +5220,7 @@ async function pintarFichaje(){
  }catch(e){document.getElementById("lista").textContent=e.message;}
 }
 async function pintarEquipo(){
- if(!esJefe()){vista="hoy";return pintar();}
+ if(!esPinJefe()){vista="hoy";return pintar();}
  document.getElementById("app").innerHTML=`<section class="card"><h2>Equipo</h2><p class="sub">Cargando…</p></section>`;
  try{empleadosEquipo=await rpc("empleados_listar",{p_sesion:sesion});}
  catch(e){document.getElementById("app").innerHTML=`<section class="card"><h2>Equipo</h2><p class="sub">${esc(e.message)}</p></section>`;return;}
@@ -5232,7 +5235,7 @@ async function pintarEquipo(){
   ${e.activo?`<button class="small danger" onclick="guardarEmpleado('${e.id}',false)">Desactivar</button>`
             :`<button class="small" onclick="guardarEmpleado('${e.id}',true)">Reactivar</button>`}</div></div>`;
  document.getElementById("app").innerHTML=`<section class="card"><h2>Equipo</h2>
- ${tarjetasRoles()}<p class="sub">Cada empleado entra con su PIN personal y puede cambiar de usuario desde la cabecera sin cerrar la app. Los permisos también se validan en servidor.</p>
+ ${tarjetasRoles()}<p class="sub">Cada empleado entra con su PIN personal y puede cambiar de usuario desde la cabecera sin cerrar la app. El PIN lo asignas tú aquí, con el PIN general: el empleado no puede elegirlo ni cambiarlo. Los permisos también se validan en servidor.</p>
  <p class="sub">Tu PIN actual de taller sigue siendo el del jefe. No compartas PIN entre empleados: cada PIN debe ser distinto.</p>
  <h3>Crear empleado</h3>
  <div class="row"><div><label>Nombre *</label><input id="nuevo-nombre" placeholder="Ej.: Luis"></div>
@@ -5310,9 +5313,10 @@ function pintarAjustes(){
  <div id="copia-revision"></div>
  <div class="acciones">
  ${colaPendientes().length?`<button class="small" onclick="sincronizarPendientes(true)">Enviar cambios sin cobertura (${colaPendientes().length})</button>`:""}</div>
- <label>${usuarioActual?.id?"Cambiar mi PIN (nuevo: 6 a 8 dígitos)":"Cambiar PIN del jefe (nuevo: 6 a 8 dígitos, largo y aleatorio)"}</label><input id="nuevopin" inputmode="numeric" type="password" placeholder="Nuevo PIN">
+ ${esPinJefe()?`<label>Cambiar PIN del jefe (nuevo: 6 a 8 dígitos, largo y aleatorio)</label><input id="nuevopin" inputmode="numeric" type="password" placeholder="Nuevo PIN">
  <div class="acciones"><button class="small" id="cambiarpin">Cambiar PIN</button>
- <button class="small" onclick="vista='equipo';pintar()">Equipo y PIN de empleados</button></div>
+ <button class="small" onclick="vista='equipo';pintar()">Equipo y PIN de empleados</button></div>`
+ :`<p class="sub">Tu PIN personal lo asigna el jefe en Equipo, entrando con el PIN general. No se puede cambiar desde tu usuario: si necesitas otro, pídeselo al jefe.</p>`}
  <button id="salir">Cerrar sesión en este móvil</button>
  <p class="sub">Cada empleado entra con su PIN personal. El cliente entra solo a su coche con su enlace, sin ver los demás.</p></section>`;
  const fechaCopia=()=>new Date().toISOString().slice(0,10);
@@ -5370,11 +5374,11 @@ function pintarAjustes(){
   config=await rpc("panel_guardar_config",{p_sesion:sesion,p_nombre:nombreTaller,p_modulos:modulos});
   document.getElementById("subtitulo").textContent=nombreTallerVisible(config.nombre)+" · fácil y rápido";pintar();aviso("Ajustes guardados.",true);
  }catch(e){aviso(e.message);}};
- document.getElementById("cambiarpin").onclick=async()=>{try{
+ const btnCambiarPin=document.getElementById("cambiarpin");
+ if(btnCambiarPin)btnCambiarPin.onclick=async()=>{try{
    const pin=document.getElementById("nuevopin").value.trim();
    if(!/^\d{6,8}$/.test(pin))return aviso("PIN nuevo de 6 a 8 dígitos, solo números. El actual no se toca hasta guardar.");
-   if(usuarioActual?.id)await rpc("empleado_cambiar_mi_pin",{p_sesion:sesion,p_pin:pin});
-   else await rpc("taller_cambiar_pin",{p_sesion:sesion,p_pin:pin});
+   await rpc("taller_cambiar_pin",{p_sesion:sesion,p_pin:pin});
    aviso("PIN cambiado.",true);}catch(e){aviso(e.message);}};
  const btnNotif=document.getElementById("permiso-notificaciones");
  if(btnNotif)btnNotif.onclick=async()=>{

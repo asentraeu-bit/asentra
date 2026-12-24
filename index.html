@@ -125,6 +125,17 @@ nav button{min-height:48px;padding:10px 14px;color:#48484a;font-weight:700;white
 .piezas-auto{margin:12px 0;padding:14px;border-radius:16px;background:#f2f2f7}.piezas-auto h3{margin:0 0 6px;font-size:19px}.buscar-piezas-auto{min-height:56px;width:100%;font-size:17px;font-weight:800;background:var(--blue);color:#fff;border:0;border-radius:14px;margin:10px 0}.sugerencia-pieza{min-height:52px}.ambito-precios{display:flex;gap:8px;margin:10px 0}.ambito-precios button{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line,#d1d1d6);background:#f2f2f7;font-weight:700}.ambito-precios button.act{background:var(--blue);color:#fff;border-color:var(--blue)}.oficiales{margin-top:10px}.oficiales summary{min-height:48px;display:flex;align-items:center;font-weight:700}.oficial{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid #eee}.oficial a{min-height:44px;padding:10px 14px}.proveedor-fav{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}.proveedor-fav select{min-height:52px;font-size:17px}.proveedor-abrir{min-height:52px;padding:12px 18px;background:var(--blue);color:#fff;border-radius:12px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}.precios-publicos{margin-top:12px;padding:14px;border-radius:14px;background:#fff;border:1px solid var(--line,#e5e5ea)}.precios-publicos h4{margin:0 0 6px;font-size:17px}.buscar-precios{min-height:56px;width:100%;font-size:17px;font-weight:700;background:var(--blue);color:#fff;border:0;border-radius:12px}.precio-publico{display:grid;grid-template-columns:1fr auto;gap:10px;padding:12px 0;border-top:1px solid #eee}.precio-publico .importe{font-size:22px;font-weight:800}.precio-resumen{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border-radius:12px;background:#e6f4ea;margin-top:10px}.precio-resumen .mejor{font-size:34px;font-weight:900;letter-spacing:-.5px}.precio-publico.equivalente{opacity:.85}.pedir-precio{margin-top:12px;padding:14px;border-radius:14px;background:#f2f2f7}.pedir-precio h4{margin:0 0 6px;font-size:17px}.pedir-precio .acciones button,.pedir-precio .acciones a{min-height:50px;flex:1 1 140px}.pedir-precio a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}@media(max-width:640px){.proveedor-fav{grid-template-columns:1fr}.proveedor-abrir{width:100%}}
 .presencial,.correo-factura,.llamada-plus{border:1px solid var(--line);border-radius:19px;padding:16px;margin-top:14px;background:#fbfbfd}.presencial canvas{height:170px}.guion{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px;line-height:1.5}
 
+/* Piezas v55: Falta una pieza, flujo Grok en una hoja */
+.falta-pieza-btn{width:100%;min-height:64px;margin-top:10px;border:0;border-radius:19px;background:#ff9500;color:#fff;font-size:19px;font-weight:900;box-shadow:0 10px 24px rgba(255,149,0,.28)}
+.fp-coche{background:#f5f5f7;border-radius:14px;padding:12px 14px;font-weight:800;margin-bottom:6px}
+.fp-coche span{display:block;color:var(--muted);font-size:13.5px;font-weight:700;overflow-wrap:anywhere}
+.fp-grid{display:grid;grid-template-columns:1fr 110px;gap:10px}.fp-grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fp-precio{background:#e6f4ea;border-radius:16px;padding:14px;margin-top:12px}.fp-precio .importe{font-size:34px;font-weight:900;letter-spacing:-.03em}
+.fp-total{font-size:17px;font-weight:850;margin-top:8px}
+.fp-acciones{display:grid;gap:10px;margin-top:14px}.fp-acciones button{width:100%;min-height:62px;border-radius:16px;font-size:18px;font-weight:900;border:0}
+.fp-guardar{background:#248a3d;color:#fff}.fp-wa{background:#25d366;color:#06351a}.fp-buscar{background:#0071e3;color:#fff}
+.fp-foto{width:100%;border-radius:14px;margin-top:10px}
+@media(max-width:640px){.fp-grid2{grid-template-columns:1fr}}
 /* Piezas v51: mecánico con prisa. 1 Buscar azul, 2 Guardar verde. Nada escondido. */
 .btn-buscar-precio{background:#0071e3!important;color:#fff!important}
 .btn-guardar-precio{background:#248a3d!important;color:#fff!important;border:0!important}
@@ -1847,7 +1858,7 @@ function telProveedorWA(tel){let d=String(tel||"").replace(/\D/g,"");if(d.starts
 function textoPedirPrecio(o,p,configuracion){
  const prov=proveedorFavorito(configuracion);
  return["Hola, soy de "+(configuracion?.nombre||"mi taller")+". ¿Me das precio, stock y plazo de esta pieza?",
- "Pieza: "+(p?.nombre||"—"),p?.referencia?"Referencia: "+p.referencia:"",o?.matricula?"Matrícula: "+o.matricula:"",
+ "Pieza: "+(p?.nombre||"—"),p?.referencia?"Referencia: "+p.referencia:"","Cantidad: "+(Number(p?.cantidad)||1),o?.matricula?"Matrícula: "+o.matricula:"",
  vinRealVisible(o)?"VIN: "+vinRealVisible(o):"",p?.zona?"Zona: "+[p.zona,p.lado].filter(Boolean).join(" "):"",
  "Proveedor elegido en Asentra: "+prov.nombre+" ("+(prov.pais||"")+" · "+(prov.tipo||"")+")","Gracias."].filter(Boolean).join("\n");}
 function validarAprobacionPresencial(indices,firma){
@@ -2137,10 +2148,11 @@ window.abrirPieza=(id,i)=>{detalleId=id;piezaEditarPendiente=i;pintar();};
 window.marcarPieza=async(id,i,estado)=>{
  const o=ordenes.find(x=>x.id===id);if(!o||!o.piezas?.[i])return;const p=o.piezas[i];
  const antes=resumenTareas(o).bloqueadas.map(t=>t.i);
- if(["recibida","guardada"].includes(estado)&&!p.ubicacion){
+ if(estado==="guardada"&&!p.ubicacion){
   const donde=prompt("¿Dónde queda guardada «"+p.nombre+"»? Ej.: Estantería B2, caja del cliente, elevador 1",p.ubicacion||"");
   if(donde===null)return;p.ubicacion=donde.trim();
  }
+ if(estado==="recibida"&&!p.ubicacion)p.ubicacion="Mostrador"; // v55: Recibida en un toque, sin preguntas
  p.estado=estado;p.actualizada_at=new Date().toISOString();
  if(["pedida","en_camino","recibida","instalada"].includes(estado)&&!p.fecha_pedida)p.fecha_pedida=hoyISO();
  if(["recibida","instalada"].includes(estado)&&!p.fecha_llegada)p.fecha_llegada=hoyISO();
@@ -2562,6 +2574,127 @@ window.elegirPrecioPublico=async(id,i,j)=>{
  try{await guardar(o);pintar();aviso("Elegida "+x.proveedor+" por "+eur(p.coste)+" con IVA. Al cliente "+textoPrecioPieza(p.coste,margenPiezas())+".",true);}catch(e){aviso(e.message);}
 };
 
+// PIEZAS55-INICIO (Grok: Falta una pieza en la ficha, sin salir del coche)
+// Matrícula/VIN ya están; referencia opcional; línea existente o nueva sin
+// aprobar; precio público orientativo con fuente y hora; precio al cliente
+// editable; pedir a mi distribuidor por WhatsApp; queda pendiente ligada a
+// su línea y Recibida es un toque. Nada se pide ni se envía solo.
+window.abrirFaltaPieza=(id,lineaIdx)=>{
+ const o=ordenes.find(x=>x.id===id);if(!o)return;
+ const vin=vinRealVisible(o),lineas=o.lineas||[];
+ const primeraViva=lineas.findIndex(l=>(l.estado_tarea||"pendiente")!=="hecha");
+ const selLinea=(lineaIdx!==undefined&&lineaIdx!==null&&lineas[lineaIdx])?String(lineaIdx):(primeraViva>=0?String(primeraViva):"nueva");
+ const fondo=abrirHoja({titulo:"Falta una pieza",
+  sub:"Queda pendiente, ligada solo a su línea. Las demás tareas siguen.",
+  html:`<div class="fp-coche">${esc(o.matricula)}<span>${vin?"VIN "+esc(vin):"Sin VIN guardado: el distribuidor puede pedirlo"}${cocheTexto(o)?" · "+esc(cocheTexto(o)):""}</span></div>
+  <div class="fp-grid"><div><label>¿Qué pieza falta?</label><input id="fp-nombre" placeholder="Ej.: pastillas delanteras" autocomplete="off"></div>
+  <div><label>Cantidad</label><input id="fp-cantidad" inputmode="numeric" value="1"></div></div>
+  <div class="fp-grid2"><div><label>Referencia (opcional)</label><input id="fp-ref" placeholder="Ej.: 0986494104" style="text-transform:uppercase"></div>
+  <div><label>Foto de la pieza vieja (opcional)</label><input id="fp-foto" type="file" accept="image/*" capture="environment"></div></div>
+  <img id="fp-foto-previa" class="fp-foto" style="display:none" alt="Foto de la pieza">
+  <label>¿Para qué línea del presupuesto?</label>
+  <select id="fp-linea">
+   ${lineas.map((l,i)=>`<option value="${i}" ${selLinea===String(i)?"selected":""}>${esc(l.concepto)} · ${eur(l.precio)} sin IVA${lineaAprobada(l,o)?" · aprobada":" · sin aprobar"}</option>`).join("")}
+   <option value="nueva" ${selLinea==="nueva"?"selected":""}>+ Línea nueva, sin aprobar</option>
+  </select>
+  <p class="sub" id="fp-linea-nota"></p>
+  <div class="fp-acciones"><button type="button" class="fp-buscar" id="fp-buscar">1 · Buscar precio público</button></div>
+  <div id="fp-resultado"></div>
+  <label>Precio al cliente sin IVA € (por unidad, lo pones tú)</label>
+  <input id="fp-precio-cliente" inputmode="decimal" placeholder="0">
+  <div class="fp-total" id="fp-total"></div>
+  <div class="fp-acciones">
+   <button type="button" class="fp-guardar" id="fp-guardar">2 · Guardar pieza pendiente</button>
+   <button type="button" class="fp-wa" id="fp-wa">Pedir a mi distribuidor (WhatsApp)</button>
+  </div>
+  <p class="sub">El precio público es orientativo, no el de tu distribuidor: sin su cuenta no hay stock, precio neto ni plazo confirmados. El pedido lo haces tú al enviar el WhatsApp.</p>`});
+ const $=x=>fondo.querySelector("#"+x);
+ let foto="",ofertaPublica=null,guardada=false;
+ const cantidad=()=>Math.max(1,parseInt($("fp-cantidad").value,10)||1);
+ const precioCliente=()=>importe($("fp-precio-cliente").value);
+ const pintarTotal=()=>{
+  const unitCent=aCent(precioCliente()),totSin=unitCent*cantidad(),totCon=Math.round(totSin*1.21);
+  $("fp-total").textContent=unitCent>0?("Total cliente: "+eur(deCent(totSin))+" sin IVA · "+eur(deCent(totCon))+" con IVA"):"";
+  $("fp-linea-nota").textContent=$("fp-linea").value==="nueva"
+   ?"Se crea la línea con ese total y nace sin aprobar: el cliente la aprueba desde su enlace."
+   :"La pieza bloquea solo esa línea. Su precio ya creado no se toca.";
+ };
+ ["fp-cantidad","fp-precio-cliente"].forEach(x=>$(x).oninput=pintarTotal);
+ $("fp-linea").onchange=pintarTotal;pintarTotal();
+ $("fp-foto").onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  try{foto=await comprimir(f,700,.65);const img=$("fp-foto-previa");img.src=foto;img.style.display="block";}
+  catch(err){aviso("Esa foto no se pudo leer. Prueba otra.");}};
+ $("fp-buscar").onclick=async()=>{
+  const nombre=$("fp-nombre").value.trim(),ref=$("fp-ref").value.trim().toUpperCase();
+  const consulta=ref||nombre;if(!consulta)return aviso("Escribe la pieza o su referencia para buscar precio.");
+  $("fp-buscar").disabled=true;$("fp-buscar").textContent="Buscando…";
+  $("fp-resultado").innerHTML='<div class="buscando">Buscando el mejor precio…</div>';
+  try{
+   const r=await fetch("/api/precios",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({sesion,referencia:consulta,pieza:nombre||consulta,coche:cocheTexto(o),vin,ambito:configProveedores(config).ambito_precios})});
+   const d=await r.json().catch(()=>null);
+   if(!r.ok)throw new Error(d?.error||"No se pudieron buscar precios.");
+   guardarHistorialPrecios(consulta,d);
+   const x=d.ofertas?.[0];
+   if(!x){ofertaPublica=null;$("fp-resultado").innerHTML='<div class="vacio-guia"><b>Sin precio claro</b>Pide precio a tu distribuidor abajo; no inventamos ninguno.</div>';return;}
+   ofertaPublica={...x,consulta,consultada_at:x.consultada_at||d.consultada_at||new Date().toISOString()};
+   const total=x.total??x.precio,sug=precioSugeridoCliente(total);
+   if(!(precioCliente()>0))$("fp-precio-cliente").value=String(sug).replace(".",",");
+   pintarTotal();
+   $("fp-resultado").innerHTML=`<div class="fp-precio"><div class="sub" style="font-weight:850">PRECIO PÚBLICO ORIENTATIVO · ${x.exacta?"EXACTA":"COMPRUEBA COMPATIBILIDAD"}</div>
+    <div class="importe">${eur(total)}</div>
+    <div class="sub"><b>${esc(x.fuente||x.proveedor)}</b> · consultado ${fechaHoraCompleta(ofertaPublica.consultada_at)}${x.envio==null?" · envío sin publicar":" · envío incluido"} · ${esc(x.pais_nombre||x.pais||"España")}</div>
+    <div class="sub">Sugerido al cliente: ${textoPrecioPieza(total,margenPiezas())} (margen ${esc(margenPiezas())}% tras quitar IVA). Edítalo arriba si quieres.</div></div>`;
+  }catch(e){$("fp-resultado").innerHTML=`<div class="vacio-guia"><b>No salió precio</b>${esc(e.message)}<br>Pide precio a tu distribuidor abajo.</div>`;}
+  finally{$("fp-buscar").disabled=false;$("fp-buscar").textContent="1 · Buscar precio público";}
+ };
+ const guardarFlujo=async()=>{
+  if(guardada)return true;
+  const ref=$("fp-ref").value.trim().toUpperCase();
+  const nombre=$("fp-nombre").value.trim()||(ref?"Pieza "+ref:foto?"Pieza (foto)":"");
+  if(!nombre)return aviso("Pon qué pieza falta, su referencia o una foto."),false;
+  const lineaSel=$("fp-linea").value,unit=precioCliente(),cant=cantidad();
+  if(lineaSel==="nueva"&&o.factura_numero)return aviso("Ya hay resumen emitido ("+o.factura_numero+"): no se crea línea nueva. Elige una línea existente."),false;
+  let tareaIdx;
+  if(lineaSel==="nueva"){
+   o.lineas=[...(o.lineas||[]),{concepto:"Pieza: "+nombre,precio:deCent(aCent(unit)*cant),aprobada:false,requiere_aprobacion:true,estado_tarea:"pendiente",creada_at:new Date().toISOString()}];
+   tareaIdx=o.lineas.length-1;recalcularTotalesOrden(o);
+  }else tareaIdx=Number(lineaSel);
+  const pieza={id:crypto.randomUUID(),nombre,referencia:ref,cantidad:cant,
+   zona:zonaSugerida(nombre),lado:"",ubicacion:"",foto,condicion:"nueva",
+   coste:ofertaPublica?deCent(totalOfertaCent({precio:ofertaPublica.precio,envio:ofertaPublica.envio})):0,
+   proveedor:ofertaPublica?.proveedor||"",fecha_pedida:null,fecha_prometida:null,fecha_llegada:null,
+   estado:"pendiente",tarea:tareaIdx,creada_at:new Date().toISOString(),
+   precio_cliente_sin_iva:unit||0,
+   ...(ofertaPublica?{ofertas:[{proveedor:ofertaPublica.proveedor,precio:ofertaPublica.precio,envio:ofertaPublica.envio,plazo_dias:ofertaPublica.plazo_dias||null,stock:ofertaPublica.stock||"",url:urlCompraValida(ofertaPublica.url),actualizada_at:ofertaPublica.consultada_at,fuente:ofertaPublica.fuente||ofertaPublica.proveedor,publico:true,exacta:!!ofertaPublica.exacta}],
+    oferta_elegida:{proveedor:ofertaPublica.proveedor,total:deCent(totalOfertaCent({precio:ofertaPublica.precio,envio:ofertaPublica.envio})),url:urlCompraValida(ofertaPublica.url),cuando:new Date().toISOString(),publico:true,exacta:!!ofertaPublica.exacta,margen_pct:margenPiezas(),precio_sugerido_cliente:precioSugeridoCliente(ofertaPublica.total??ofertaPublica.precio)}}:{})};
+  o.piezas=[...(o.piezas||[]),pieza];
+  const rr=resumenTareas(o);
+  if(!rr.pueden.length&&rr.bloqueadas.length&&!["listo","facturado","cobrado","entregado"].includes(o.estado))o.estado="esperando_pieza";
+  o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),
+   que:"Falta pieza: "+nombre,porque:["cantidad "+cant,ref?"ref. "+ref:"","para "+(o.lineas[tareaIdx]?.concepto||""),
+    lineaSel==="nueva"?"línea nueva sin aprobar":"",unit?"cliente "+eur(unit)+" sin IVA/ud":""].filter(Boolean).join(" · ")}];
+  try{await guardar(o);guardada=true;return pieza;}
+  catch(e){aviso(e.message);return false;}
+ };
+ $("fp-guardar").onclick=async()=>{
+  const pieza=await guardarFlujo();if(!pieza)return;
+  cerrarHoja();pintar();
+  aviso("Pieza pendiente guardada y ligada a su línea. Cuando llegue, un toque en ✓ Recibida.",true);
+ };
+ $("fp-wa").onclick=async()=>{
+  const pieza=await guardarFlujo();if(!pieza)return;
+  const cfg=configProveedores(config),tel=telProveedorWA(cfg.whatsapp),msg=textoPedirPrecio(o,pieza,config);
+  cerrarHoja();pintar();
+  if(tel){window.open("https://wa.me/"+tel+"?text="+encodeURIComponent(msg),"_blank","noopener");
+   aviso("WhatsApp listo con matrícula, VIN, pieza, referencia y cantidad. Tú pulsas enviar.",true);}
+  else{try{await navigator.clipboard.writeText(msg);aviso("Mensaje copiado. Guarda el WhatsApp de tu distribuidor en Ajustes y saldrá directo.",true);}
+   catch(e){prompt("Copia el mensaje para tu distribuidor:",msg);}}
+ };
+ setTimeout(()=>$("fp-nombre")?.focus(),60);
+};
+// PIEZAS55-FIN
+
 function comparadorPieza(o,p,i){
  const ofertas=ofertasOrdenadas(p),mejor=ofertas[0];
  const filas=ofertas.map((x,j)=>`<div class="oferta ${j===0?"mejor":""}"><div><b>${esc(x.proveedor)}</b>${j===0?' <span class="badge ok">Más barata guardada</span>':""}
@@ -2575,7 +2708,7 @@ function comparadorPieza(o,p,i){
  return bloquePreciosPublicos(o,p,i)+`<div class="pedir-precio"><h4>Precio real de tu distribuidor</h4>
  <p class="sub">${esc(prov.nombre)} · mensaje listo, tú lo envías.</p>
  <div class="acciones">${prov.url?`<a class="btn proveedor-abrir" target="_blank" rel="noopener noreferrer" href="${esc(prov.url)}">Comprar en su web ↗</a>`:'<button class="small" disabled>Falta tu enlace en Ajustes</button>'}
- ${waProv?`<a class="btn" style="background:#248a3d;color:#fff" target="_blank" rel="noopener noreferrer" href="${esc(waProv)}">WhatsApp proveedor</a>`:""}
+ ${waProv?`<a class="btn" style="background:#248a3d;color:#fff" target="_blank" rel="noopener noreferrer" href="${esc(waProv)}">Pedir a mi distribuidor (WhatsApp)</a>`:""}
  ${mailProv?`<a class="btn" style="background:var(--blue);color:#fff" href="${esc(mailProv)}">Correo proveedor</a>`:""}
  <button class="small" onclick="copiarMensajePrecio('${o.id}',${i})">Copiar mensaje</button></div>
  ${!telProv&&!mailProv?'<p class="sub">Guarda WhatsApp o correo del proveedor en Ajustes y aquí saldrá el botón directo.</p>':""}</div>
@@ -2625,7 +2758,7 @@ function tarjetaPieza(o,p,i,enGlobal=true){
  }else{
   if(p.estado==="pendiente")botones.push(`<button class="small" onclick="marcarPieza('${o.id}',${i},'pedida')">Marcar pedida</button>`);
   if(p.estado==="pedida")botones.push(`<button class="small" onclick="marcarPieza('${o.id}',${i},'en_camino')">En camino</button>`);
-  if(piezaBloquea(p))botones.push(`<button class="small" onclick="marcarPieza('${o.id}',${i},'recibida')">Ha llegado</button>`);
+  if(piezaBloquea(p))botones.push(`<button class="small btn-guardar-precio" style="min-height:56px;padding:12px 20px;font-weight:900;border-radius:14px" onclick="marcarPieza('${o.id}',${i},'recibida')">✓ Recibida</button>`);
   if(p.estado==="recibida")botones.push(`<button class="small" onclick="marcarPieza('${o.id}',${i},'instalada')">Instalada</button>`);
  }
  botones.push(`<button class="small" onclick="abrirPieza('${o.id}',${i})">Editar / foto</button>`);
@@ -2644,7 +2777,9 @@ function tarjetaPieza(o,p,i,enGlobal=true){
    ${datoPieza("Dónde está",p.ubicacion||(piezaBloquea(p)?"Todavía no ha llegado":"Sin ubicación: pon dónde está"),!p.ubicacion&&!piezaBloquea(p))}
    ${datoPieza("Prometida",p.fecha_prometida?fechaCorta(p.fecha_prometida)+(piezaRetrasada(p)?" · retraso":piezaLlegaHoy(p)?" · hoy":""):"Sin fecha",piezaBloquea(p)&&!p.fecha_prometida)}
    ${datoPieza("Llegada",p.fecha_llegada?fechaCorta(p.fecha_llegada):"—")}
+   ${datoPieza("Cantidad",String(Number(p.cantidad)||1))}
    ${datoPieza("Coste",p.coste?eur(p.coste):"—")}
+   ${p.precio_cliente_sin_iva?datoPieza("Precio al cliente",eur(p.precio_cliente_sin_iva)+" sin IVA · "+eur(deCent(Math.round(aCent(p.precio_cliente_sin_iva)*1.21)))+" con IVA"):""}
   </div>
   <div class="acciones">${botones.join("")}</div>
   ${esPiezaRota(p)?"":comparadorPieza(o,p,i)}
@@ -3809,6 +3944,7 @@ function pintarDetalle(){
  ${flujo.cerrado?`<div class="cierre-ok"><div class="check-grande">✓</div><div><b>Coche entregado</b><span>Cobrado, facturado (documento interno) y datos listos para tu gestor. Buen trabajo.</span></div></div>`:""}
  <button type="button" id="${pasoActual[2]}" class="ficha-principal ${flujo.cerrado?"cerrada":""}">${flujo.cerrado?"Cerrado · Descargar CSV":pasoActual[3]}</button>
  <p class="ficha-ayuda">${esc(ayudaPaso)}${o.factura_numero?" Factura "+esc(o.factura_numero)+".":""}</p>
+ <button type="button" class="falta-pieza-btn" onclick="abrirFaltaPieza('${o.id}')">🔩 Falta una pieza</button>
  <div class="flujo-cobro" id="flujo-cobro-panel" style="display:none">
    <b>Cobrar ${eur(faltaCobro)}</b> <span class="sub">Total ${eur(o.total)} · pagado ${eur(pag)}</span>
    <div class="flujo-metodos">
@@ -3933,6 +4069,7 @@ function pintarDetalle(){
  <details class="ficha-det"><summary>Piezas<span>${(o.piezas||[]).length===1?"1 pieza":(o.piezas||[]).length?(o.piezas||[]).length+" piezas":"Sin piezas"}</span></summary><div class="ficha-det-cuerpo">
  <h3>Piezas: qué pedir y dónde está</h3>
  <p class="sub">Para pedir: matrícula <b>${esc(o.matricula)}</b>${vinRealVisible(o)?" · VIN <b>"+esc(vinRealVisible(o))+"</b>":esCochePruebaInfoCoche(o)?" · VIN de ejemplo de prueba, no usable":" · sin VIN guardado"}. Foto, zona, referencia y ubicación para no perder la pieza rota ni la nueva.</p>
+ <button type="button" class="falta-pieza-btn" onclick="abrirFaltaPieza('${o.id}')">🔩 Falta una pieza</button>
  <div class="acciones"><button class="small" id="copiardatospieza" type="button">Copiar matrícula y VIN</button>
  <button class="small" onclick="vista='piezas';detalleId=null;pintar()">Ver todas las piezas</button></div>
  <div id="piezas">${(o.piezas||[]).map((p,i)=>tarjetaPieza(o,p,i,false)).join("")||'<p class="sub">Sin piezas.</p>'}</div>

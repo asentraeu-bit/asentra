@@ -43,7 +43,7 @@ export function horaMadrid(fecha = new Date()) {
 }
 export function guionCocheListo(o, taller) {
   const total = Number(o?.total || 0).toLocaleString("es-ES", { style: "currency", currency: "EUR" });
-  return `Hola ${o?.cliente || ""}, soy el asistente automático de ${taller || "tu taller"}. Tu coche ${o?.matricula || ""} ya está listo para recoger. El total es ${total}. Gracias.`;
+  return `Hola ${o?.cliente || ""}, soy el asistente automático con IA de ${taller || "tu taller"}. Tu coche ${o?.matricula || ""} ya está listo para recoger. El total es ${total}. Gracias.`;
 }
 export function llamadaDuplicada(o, idempotencia) {
   const ll = o?.datos?.llamada || {};

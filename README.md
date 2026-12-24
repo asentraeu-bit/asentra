@@ -237,3 +237,12 @@ GitHub: `asentraeu-bit/asentra` (rama `main`), sincronizado por snapshot desde e
 - Copia de seguridad del jefe en Ajustes: JSON y CSV con fecha de los coches cargados, sin enlaces de cliente (token). Importar = solo revisión: cuenta existentes/nuevos/sin matrícula y no borra ni sobrescribe nada; restaurar queda fuera a propósito para que una copia vieja no borre el día.
 - Rendimiento medido: `index.html` 426.567 B, gzip 119.520 B (~117 KB); `sw.js` 1.318 B. Fuera la precarga OCR al abrir recepción: Tesseract (unos MB) se descarga solo al pulsar escanear y la librería QR solo al abrir un QR, como ya hacía.
 - Probado: sintaxis completa del script y de `sw.js`, 19 casos puros (conflicto detectado/no detectado, cola antigua, fusión de cobros sin duplicar + estado/factura, buscador por los 6 campos, copia sin token y revisión). Caché `asentra-v49b`.
+
+## v57 (2026-12-24): riesgos legales Grok (sin asesoramiento definitivo)
+- Fuera la palabra factura en WhatsApp/correo/ficha/cliente: «Resumen del trabajo», con aviso «No es una factura fiscal ni Verifactu» en resumen, impresión y ficha. La factura fiscal sigue en el programa del taller o con su gestor.
+- Aviso corto de privacidad en recepción, enlace del cliente y Ajustes: datos (nombre, teléfono, matrícula, fotos, firma, audio), finalidad, enlace personal y derechos contactando con el taller. El taller debe completarlo con su gestor.
+- Llamada IA: casilla «el cliente me autorizó al preguntárselo (no lo marco por él)» y guion «soy el asistente automático con IA de [taller]» en app y servidor.
+- Borrar coche solo jefe (botón en Otras acciones con doble confirmación; RPC `panel_borrar_orden` exige rol jefe en servidor, SQL v57).
+- Caducidad de enlace configurable en Ajustes (días al crear, 0 = sin caducidad, defecto 0): coches antiguos sin fecha no caducan y ya aprobado/resumen emitido/cerrado no se rompe. Ficha: renovar 30 días o quitar caducidad. SQL v57 frena aprobar/rechazar/recordatorios/cita con enlace caducado.
+- Aprobación registrada con fecha/hora; textos «no es una firma legal/electrónica certificada».
+- SQL: `docs/sql-v57.sql` (también al final de `supabase.sql`), pendiente de pegar en Supabase tras v45-v54; sin aplicar, borrar avisa y la caducidad solo se ve en cliente si `cliente_ver` devuelve la fecha. Caché `asentra-v57`.

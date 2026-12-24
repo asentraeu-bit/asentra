@@ -768,14 +768,14 @@ function esRpcNoExiste(e){return/could not find|does not exist|not found|404|PGR
 // un número encolado en el móvil podría chocar al sincronizar.
 async function emitirFacturaAtomica(o){
  if(o.factura_numero)return o.factura_numero;
- if(!navigator.onLine||modoOffline)throw new Error("Sin cobertura no se emite la factura: el número lo da el servidor para que no se duplique entre móviles. Busca cobertura y pulsa otra vez.");
+ if(!navigator.onLine||modoOffline)throw new Error("Sin cobertura no se emite el resumen: el número lo da el servidor para que no se duplique entre móviles. Busca cobertura y pulsa otra vez.");
  try{
   const d=await rpc("panel_emitir_factura",{p_sesion:sesion,p_orden_id:o.id});
   const numero=typeof d==="string"?d:d?.factura_numero;
   if(numero){o.factura_numero=numero;
    o.datos={...o.datos,factura_at:o.datos?.factura_at||new Date().toISOString()};
    if(!["cobrado","entregado"].includes(o.estado))o.estado="facturado";
-   o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Factura emitida "+numero,porque:"Número asignado por el servidor"}];
+   o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Resumen emitido "+numero,porque:"Número asignado por el servidor"}];
    await guardar(o);return numero;}
  }catch(e){if(!esRpcNoExiste(e))throw e;}
  const probados=new Set(),histBase=(o.historial||[]).length;
@@ -788,7 +788,7 @@ async function emitirFacturaAtomica(o){
   o.datos={...o.datos,factura_at:new Date().toISOString()};
   if(!["cobrado","entregado"].includes(o.estado))o.estado="facturado";
   o.historial=[...(o.historial||[]).slice(0,histBase),
-   {cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Factura emitida "+numero,porque:"Número único confirmado por el servidor"}];
+   {cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Resumen emitido "+numero,porque:"Número único confirmado por el servidor"}];
   try{
    const envio={...o};if(String(envio.id||"").startsWith("offline-"))delete envio.id;
    await rpc("panel_guardar_orden",{p_sesion:sesion,p_orden:envio});
@@ -797,11 +797,11 @@ async function emitirFacturaAtomica(o){
    o.factura_numero=null;
    if(esErrorFacturaDuplicada(e)&&intento<6){probados.add(numero);continue;}
    o.historial=(o.historial||[]).slice(0,histBase);
-   if(esFalloRed(e))throw new Error("Se cortó la conexión al emitir. Revisa la ficha: si el servidor guardó la factura, su número aparecerá; si no, pulsa otra vez.");
+   if(esFalloRed(e))throw new Error("Se cortó la conexión al emitir. Revisa la ficha: si el servidor guardó el resumen, su número aparecerá; si no, pulsa otra vez.");
    throw e;
   }
  }
- throw new Error("No se pudo asignar número de factura tras varios intentos. Recarga la ficha y prueba otra vez.");
+ throw new Error("No se pudo asignar número de resumen tras varios intentos. Recarga la ficha y prueba otra vez.");
 }
 // Excepción / saltar un bloqueo (v46): solo con PIN de jefe validado en el
 // servidor + motivo escrito. Recepción y mecánico pueden pedirla, pero su
@@ -904,7 +904,7 @@ function fechaHoraCompleta(f){
 // enlace o PIN del jefe con motivo; un clic o un texto del taller no basta.
 // Una llamada solo cuenta como avisado si contestaron de verdad: duración
 // mayor que 0 y sin buzón/contestador en el resumen.
-const TEXTO_FACTURA_INTERNA="Documento interno de Asentra con los datos para tu gestor. No se envía a Hacienda ni es Verifactu: tu gestor decide cómo declararlo.";
+const TEXTO_FACTURA_INTERNA="Resumen del trabajo: documento interno de Asentra con los datos para tu gestor. No es una factura fiscal, no se envía a Hacienda ni es Verifactu: la factura fiscal la sigue haciendo tu programa o tu gestor.";
 const TEXTO_PLAN_PLUS_MANUAL="Plan Plus activado manualmente por el jefe: Asentra no cobra ni comprueba ningún pago en el servidor.";
 function esMatriculaPruebaInfoCoche(matricula){return /^001[0-9]BBB$/.test(normMatricula(matricula));}
 function esCochePruebaInfoCoche(o){return esMatriculaPruebaInfoCoche(o?.matricula)||o?.datos?.vehiculo?.fuente==="infocoche_pruebas"||o?.datos?.vehiculo?.prueba===true||o?.datos?.infocoche_prueba===true;}
@@ -934,6 +934,23 @@ const llamadasIAEnCurso=new Set(),comprobacionesIAEnCurso=new Set();
 // AUDITORIA48-FIN
 // AUDITORIA53-INICIO (Grok: prueba aprobación, métricas piloto, sin duplicar)
 const TEXTO_SIN_DUPLICAR="Asentra es la capa ligera al lado de tu programa de siempre, solo para que ningún coche se quede parado esperando aprobación, pieza o recogida. No compite con tu programa ni con tu factura: recepción, aprobación, estados y avisos; la factura fiscal sigue en tu programa o con tu gestor.";
+// v57 riesgos legales (sin asesoramiento definitivo): aviso corto de
+// privacidad, caducidad de enlace configurable y borrado solo jefe.
+function textoPrivacidad(nombreTaller){
+ const taller=nombreTallerVisible(nombreTaller||"");
+ return "Privacidad: "+taller+" guarda tu nombre, teléfono, matrícula y, si se hacen, fotos del coche, tu firma en pantalla y audios del taller para gestionar la reparación, pedir tu aprobación y avisarte. Este enlace es personal: no lo compartas. Para ver, corregir o borrar tus datos, o para oponerte a un uso, contacta con el taller. El taller debe completar este aviso con su gestor (responsable, conservación y derechos).";}
+function bloquePrivacidad(nombreTaller){
+ return `<details class="ayuda"><summary>Privacidad: qué datos se guardan y para qué</summary><p class="sub">${esc(textoPrivacidad(nombreTaller))}</p></details>`;}
+function enlaceCaducaAt(o){return o?.datos?.enlace_caduca_at||null;}
+function enlaceCaducado(o,ahora=Date.now()){
+ const t=Date.parse(enlaceCaducaAt(o)||"");
+ // Sin fecha no caduca (coches antiguos intactos). Ya aprobado/cerrado no
+ // se rompe: la prueba y el resumen siguen visibles para el cliente.
+ if(!Number.isFinite(t)||ahora<=t)return false;
+ return !(o?.aprobado_cliente||o?.factura_numero||["cobrado","entregado"].includes(o?.estado));}
+function caducidadEnlaceNueva(configuracion,ahora=new Date()){
+ const dias=configComercial(configuracion).enlace_dias;
+ return dias>0?new Date(ahora.getTime()+dias*86400000).toISOString():null;}
 const TEXTO_PRECIO_ORIENTATIVO="Precio público orientativo de internet, no el de tu distribuidor. Tú pones el precio de venta final.";
 function pruebaAprobacion(o){
  const lineas=(o?.lineas||[]).map((l,i)=>({i,concepto:l.concepto||"Tarea",baseCent:aCent(l.precio),
@@ -1018,7 +1035,7 @@ function recalcularTotalesOrden(o){
 // Sin cobertura nunca se pisa en silencio lo que otro móvil guardó después:
 // la cola guarda la versión base (updated_at) de la que partió el cambio.
 // Al sincronizar, si el servidor es más nuevo hay conflicto y elige una
-// persona; al fusionar se conservan cobros, factura y estado más avanzado
+// persona; al fusionar se conservan cobros, resumen y estado más avanzado
 // del servidor. El buscador y la revisión de copia son funciones puras.
 const RANGO_ESTADO={recepcion:0,presupuesto_listo:1,aprobado:2,en_reparacion:3,esperando_pieza:3,listo:4,facturado:5,cobrado:6,entregado:7};
 function normBusqueda(v){return String(v??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");}
@@ -1056,7 +1073,7 @@ function fusionarConflictoOffline(local,servidor){
  const hist=new Map();
  [...(servidor.historial||[]),...(fusion.historial||[])].forEach(h=>hist.set((h.cuando||"")+"|"+(h.que||""),h));
  fusion.historial=[...hist.values()].sort((a,b)=>String(a.cuando||"").localeCompare(String(b.cuando||"")));
- fusion.historial.push({cuando:new Date().toISOString(),quien:"Asentra",que:"Conflicto sin cobertura resuelto fusionando",porque:"Se conservaron cobros, factura y estado del servidor"});
+ fusion.historial.push({cuando:new Date().toISOString(),quien:"Asentra",que:"Conflicto sin cobertura resuelto fusionando",porque:"Se conservaron cobros, resumen y estado del servidor"});
  delete fusion._base_updated_at;
  return fusion;
 }
@@ -1141,7 +1158,7 @@ try{usuarioActual=JSON.parse(localStorage.getItem("asentra_usuario")||"null");}c
 const ROLES={jefe:"Jefe",recepcion:"Recepción",mecanico:"Mecánico"};
 const INFO_ROLES={
  jefe:{resumen:"Todo el taller, sin límites.",ventajas:["Equipo y PIN de empleados","Ajustes y rentabilidad","Exportar datos y ver precios"],noVe:""},
- recepcion:{resumen:"Recepción, clientes y cobro.",ventajas:["Crear coches y asignar tareas","Presupuestos, facturas y cobros","Piezas, avisos y WhatsApp"],noVe:"No ve Equipo, Ajustes ni rentabilidad."},
+ recepcion:{resumen:"Recepción, clientes y cobro.",ventajas:["Crear coches y asignar tareas","Presupuestos, resúmenes y cobros","Piezas, avisos y WhatsApp"],noVe:"No ve Equipo, Ajustes ni rentabilidad."},
  mecanico:{resumen:"Solo su trabajo, sin distracciones.",ventajas:["Solo sus tareas asignadas","Botones grandes para guantes","Empezar, pausa, terminado y falta pieza"],noVe:"No ve precios, teléfonos, Equipo, Ajustes ni rentabilidad."}
 };
 function tarjetasRoles(){return `<div class="roles-lista">${Object.entries(INFO_ROLES).map(([rol,info])=>`<div class="rol-fila"><b>${esc(ROLES[rol])}</b><span>${esc(info.resumen)}</span></div>`).join("")}</div>`;}
@@ -1302,7 +1319,7 @@ function filaGestor(o){const c=cobro(o),pag=pagado(o);return[
 const CABECERA_GESTOR="Fecha;Factura;Cliente;Telefono;Matricula;VIN;Averia;Base;IVA;Total;Aseguradora;Franquicia;Cliente_parte;Pagado;Pendiente;Estado;Metodo_pago;Cerrado";
 window.exportarGestor=(soloFacturas=true)=>{
  const lista=ordenes.filter(o=>!soloFacturas||o.factura_numero);
- if(!lista.length)return aviso(soloFacturas?"Todavía no hay facturas para exportar.":"Todavía no hay coches para exportar.");
+ if(!lista.length)return aviso(soloFacturas?"Todavía no hay resúmenes para exportar.":"Todavía no hay coches para exportar.");
  descargar((soloFacturas?"asentra-facturas-gestor-":"asentra-coches-")+new Date().toISOString().slice(0,10)+".csv",CABECERA_GESTOR+"\n"+lista.map(filaGestor).join("\n"));
  aviso("CSV descargado: "+lista.length+" filas de los coches cargados (abiertos/sin cobrar + últimos 100 cerrados si el SQL v54 está aplicado; si no, últimos 100).",true);
 };
@@ -1713,14 +1730,14 @@ function detectarPlaca(lienzo){
  const x2=Math.min(w,mejor.x+mejor.bw*1.02),y2=Math.min(h,mejor.y+mejor.bh*1.10);
  return{x:x/w,y:y/h,w:(x2-x)/w,h:(y2-y)/h};
 }
-const ESTADOS={recepcion:"Recepción",presupuesto_listo:"Presupuesto listo",aprobado:"Aprobado",en_reparacion:"En reparación",esperando_pieza:"Esperando pieza",listo:"Listo para entregar",facturado:"Facturado",cobrado:"Cobrado",entregado:"Entregado"};
+const ESTADOS={recepcion:"Recepción",presupuesto_listo:"Presupuesto listo",aprobado:"Aprobado",en_reparacion:"En reparación",esperando_pieza:"Esperando pieza",listo:"Listo para entregar",facturado:"Resumen emitido",cobrado:"Cobrado",entregado:"Entregado"};
 const paramsCliente=new URLSearchParams(location.search);const tokenCliente=paramsCliente.get("t");const tareaCliente=paramsCliente.get("tarea");const citaCliente=paramsCliente.get("cita")==="1";
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=56",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=57",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
-  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v56"))return;recargando=true;sessionStorage.setItem("asentra_sw_v56","1");location.reload();});
+  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v57"))return;recargando=true;sessionStorage.setItem("asentra_sw_v57","1");location.reload();});
  }catch(e){}}
  window.addEventListener("online",()=>{modoOffline=false;pintarConexion();sincronizarPendientes();});
  window.addEventListener("offline",()=>{modoOffline=true;pintarConexion();});
@@ -1826,7 +1843,7 @@ function configComercial(configuracion){
  const descuento=Math.min(50,Math.max(0,Number(String(c.descuento_recordatorios??10).replace(",","."))||0));
  return{descuento_recordatorios:descuento,
   plan_plus_llamadas:!!c.plan_plus_llamadas,
-  resena_google_url:urlResenaValida(c.resena_google_url),
+  resena_google_url:urlResenaValida(c.resena_google_url),enlace_dias:Math.min(365,Math.max(0,Math.round(Number(c.enlace_dias)||0))),
   proveedor_llamadas:String(c.proveedor_llamadas||"Sinfonai").trim()||"Sinfonai"};
 }
 const PROVEEDORES_PIEZAS=[
@@ -1928,7 +1945,7 @@ function emailValido(email){return/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(em
 function textoFacturaCorreo(o,configuracion,link){
  const c=configComercial(configuracion),lineas=(o.lineas||[]).map(l=>"• "+l.concepto+": "+eur(l.precio)+" sin IVA").join("\n");
  return["Hola "+(o.cliente||"")+",","",
-  "Te envío la factura "+(o.factura_numero||"(pendiente de emitir)")+" de tu coche "+o.matricula+" en "+(configuracion?.nombre||"tu taller")+".",
+  "Te envío el resumen del trabajo "+(o.factura_numero||"(pendiente de emitir)")+" de tu coche "+o.matricula+" en "+(configuracion?.nombre||"tu taller")+".",
   lineas,"Base: "+eur(o.base),"IVA 21%: "+eur(o.iva),"Total: "+eur(o.total),"",
   link?"Puedes ver tu coche y aprobar recordatorios aquí: "+link:"",
   "Si quieres, te avisamos antes de la ITV y del cambio de aceite. Si aceptas los recordatorios, tendrás un "+c.descuento_recordatorios+"% de descuento en la próxima visita según las condiciones del taller.",
@@ -1944,7 +1961,7 @@ function estadoLlamadaPlus(o,configuracion){
  if(!consentimiento)faltan.push("permiso del cliente para llamada automática");
  if(!c.plan_plus_llamadas)faltan.push("activar Plan Plus manual en Ajustes");
  return{lista:!faltan.length,faltan,proveedor:c.proveedor_llamadas,
-  guion:"Hola "+(o?.cliente||"")+", soy el asistente automático de "+(configuracion?.nombre||"tu taller")+". Tu coche "+(o?.matricula||"")+" ya está listo para recoger. El total es "+eur(o?.total||0)+". Gracias."};
+  guion:"Hola "+(o?.cliente||"")+", soy el asistente automático con IA de "+(configuracion?.nombre||"tu taller")+". Tu coche "+(o?.matricula||"")+" ya está listo para recoger. El total es "+eur(o?.total||0)+". Gracias."};
 }
 // FASES-FIN
 
@@ -1985,8 +2002,8 @@ function resenaYaPedida(o){return!!o?.datos?.resena?.pedida_at;}
 function textoFacturaWhatsApp(o,configuracion,link){
  const audio=o?.datos?.audio_cliente;
  return["Hola "+(o?.cliente||"")+", soy de "+(configuracion?.nombre||"tu taller")+".",
-  "Te envío la factura "+(o?.factura_numero||"(pendiente)")+" de tu coche "+(o?.matricula||"")+". Total: "+eur(o?.total||0)+" con IVA.",
-  audioValido(audio)?"En tu enlace tienes la factura y un audio del taller: "+link:"Puedes verla aquí: "+link].join("\n");
+  "Te envío el resumen del trabajo "+(o?.factura_numero||"(pendiente)")+" de tu coche "+(o?.matricula||"")+". Total: "+eur(o?.total||0)+" con IVA.",
+  audioValido(audio)?"En tu enlace tienes el resumen del trabajo y un audio del taller: "+link:"Puedes verla aquí: "+link].join("\n");
 }
 // CONTACTO-FIN
 
@@ -2081,7 +2098,7 @@ function resumenTareas(o){const ts=tareas(o);return{ts,
  pueden:ts.filter(t=>t.puede),bloqueadas:ts.filter(t=>t.motivo),hechas:ts.filter(t=>t.estado==="hecha"),
  aprobadoCent:ts.filter(t=>t.aprobada).reduce((s,t)=>s+aCent(t.precio),0),
  pendienteCent:ts.filter(t=>!t.aprobada).reduce((s,t)=>s+aCent(t.precio),0)};}
-// Bloqueo global (facturar/cobrar/cerrar): cualquier tarea bloqueada frena el cierre, no el resto de tareas.
+// Bloqueo global (emitir resumen/cobrar/cerrar): cualquier tarea bloqueada frena el cierre, no el resto de tareas.
 function bloqueo(o){
  const r=resumenTareas(o);
  if(seguroBloquea(o))return"Seguro sin autorizar: no reparar";
@@ -2141,7 +2158,7 @@ function siguienteAccion(o){
  if(tareasPendientesDe(o).length&&hechoParcial(o))
   return{responsable:"Mecánico",que:"Terminar lo que queda: "+tareasPendientesDe(o).map(l=>l.concepto).join(", "),boton:"Ver tareas",accion:"vista='mecanico';pintar()",prioridad:2};
  if(falta>0&&r.ts.length&&r.hechas.length===r.ts.length)
-  return{responsable:"Recepción",que:"Facturar y cobrar "+eur(falta),boton:"Abrir para facturar",accion:`abrir('${o.id}')`,prioridad:6};
+  return{responsable:"Recepción",que:"Emitir resumen y cobrar "+eur(falta),boton:"Abrir para emitir resumen",accion:`abrir('${o.id}')`,prioridad:6};
  return{responsable:"Recepción",que:"Revisar el coche",boton:"Abrir coche",accion:`abrir('${o.id}')`,prioridad:7};
 }
 function sincronizarAutorizacion(o){const chk=document.getElementById("autorizacion");if(chk&&!chk.disabled)o.autorizacion=chk.checked;}
@@ -2993,10 +3010,10 @@ const GUIA_PASOS=[
   texto:"Una línea por trabajo, precio sin IVA. Asentra suma el 21% y te enseña el total antes de crear."},
  {titulo:"Crear el coche",ejemplo:"Botón «Crear coche»: nace su ficha y su enlace de cliente.",
   texto:"Al crear, el coche aparece en Hoy con su siguiente acción. Si esa matrícula ya está abierta, Asentra te avisa para no duplicarla."},
- {titulo:"La ficha manda: 5 pasos",ejemplo:"Hecho → Avisado → Cobrar → Factura → Cerrar",
+ {titulo:"La ficha manda: 5 pasos",ejemplo:"Hecho → Avisado → Cobrar → Resumen → Cerrar",
   texto:"Cada coche dice el paso en el que va y un botón grande para el siguiente. Si queda trabajo pendiente, Hecho se queda parcial, nunca verde falso."},
  {titulo:"Avisar y cobrar, a mano",ejemplo:"WhatsApp con el mensaje escrito: tú pulsas enviar.",
-  texto:"Nada se envía solo: el mensaje queda preparado y lo envías tú. Cobras, emites factura y cierras desde la misma ficha."}
+  texto:"Nada se envía solo: el mensaje queda preparado y lo envías tú. Cobras, emites el resumen y cierras desde la misma ficha."}
 ];
 function estadoGuia(){
  try{return JSON.parse(localStorage.getItem("asentra_guia_"+claveUsuario())||"null")||{paso:1,modo:"",saltada:false,terminada:false};}
@@ -3014,7 +3031,7 @@ function bloqueGuiaHoy(){
  if(ordenes.length){
   if(g.modo==="real"&&!g.terminada&&!g.saltada)
    return`<section class="card guia"><h2>Primer coche creado</h2>
-   <p class="sub">Ya está en Hoy con su siguiente acción. Desde su ficha sigues Hecho → Avisado → Cobrar → Factura → Cerrar.</p>
+   <p class="sub">Ya está en Hoy con su siguiente acción. Desde su ficha sigues Hecho → Avisado → Cobrar → Resumen → Cerrar.</p>
    <div class="acciones"><button class="primary" onclick="guiaTerminar()">Entendido, cerrar guía</button>
    <button class="small" onclick="guiaSaltar()">Saltar</button></div></section>`;
   return"";
@@ -3104,7 +3121,7 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
  <p>${fraseDia}</p></div>
  ${bloqueGuiaHoy()}
  <div class="buscador-global"><label for="buscar-global">Buscar en todo el taller</label>
- <input id="buscar-global" type="search" autocomplete="off" placeholder="Matrícula, cliente, teléfono, factura, pieza o referencia">
+ <input id="buscar-global" type="search" autocomplete="off" placeholder="Matrícula, cliente, teléfono, resumen, pieza o referencia">
  <div id="resultados-global" aria-live="polite"></div></div>
  <h3 style="margin:14px 0 4px">Siguiente acción</h3>
  ${bandeja.map((o,i)=>tarjetaBandeja(o,i===0)).join("")||'<div class="vacio limpio"><div class="check-grande">✓</div><b>Día limpio</b>Ningún coche necesita acción. Buen trabajo.<p><button class="primary" onclick="vista=\'nueva\';pintar()">Nueva recepción</button></p></div>'}
@@ -3131,7 +3148,7 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
   if(normBusqueda(q).length<2){caja.innerHTML="";return;}
   const res=buscarGlobal(ordenes,q);
   caja.innerHTML=res.length?res.map(r=>`<button type="button" class="resultado-global" data-global-id="${esc(r.orden.id)}" data-global-pieza="${r.piezaIndice===null?"":r.piezaIndice}"><span><b>${esc(r.orden.matricula||"")} · ${esc(r.orden.cliente||"")}</b><span>${esc(r.tipo)}: ${esc(r.texto)} · ${esc(ESTADOS[r.orden.estado]||r.orden.estado||"")}</span></span><i>›</i></button>`).join("")
-   :'<p class="sub">Sin resultados. Prueba con matrícula, teléfono, factura o referencia.</p>';
+   :'<p class="sub">Sin resultados. Prueba con matrícula, teléfono, resumen o referencia.</p>';
   caja.querySelectorAll("[data-global-id]").forEach(b=>b.onclick=()=>{
    if(b.dataset.globalPieza!=="")abrirPieza(b.dataset.globalId,Number(b.dataset.globalPieza));
    else abrir(b.dataset.globalId);
@@ -3289,7 +3306,7 @@ function pintarRevisionPdf(fondo,d){
     lineas:ls.map(l=>({concepto:l.concepto,precio:l.precio,cantidad:l.cantidad,precio_unitario:l.precio_unitario,referencia:l.referencia,tipo:l.tipo,aprobada:!!evidenciaPdf,
      ...(evidenciaPdf?{aprobada_por:"PIN jefe: "+evidenciaPdf.autorizadoPor,aprobada_at:evidenciaPdf.cuando,aprobada_evidencia:"pin_jefe"}:{}),estado_tarea:"pendiente"})),
     ...t,estado:"presupuesto_listo",autorizacion:!!evidenciaPdf,piezas,pagos:[],
-    datos:{idempotencia:tok,email:d.email||"",vin,infocoche_prueba:esMatriculaPruebaInfoCoche(matricula),autorizacion_evidencia:evidenciaPdf,
+    datos:{idempotencia:tok,enlace_caduca_at:caducidadEnlaceNueva(config),email:d.email||"",vin,infocoche_prueba:esMatriculaPruebaInfoCoche(matricula),autorizacion_evidencia:evidenciaPdf,
      vehiculo:!esMatriculaPruebaInfoCoche(matricula)&&sal.querySelector("#pdf-vehiculo").value.trim()?{modelo:sal.querySelector("#pdf-vehiculo").value.trim()}:null,
      km:sal.querySelector("#pdf-km").value,combustible:"Medio",cita:null,elevador:"Sin elevador",mecanico:"",mecanico_id:null,
      fotos:[],firma:"",cobro:{aseguradora:0,franquicia:0,cliente:t.total},importado_pdf:{nombre:d.nombre||"",cuando:new Date().toISOString(),totales_pdf:d.totales||null,iva_incluido_detectado:!!d.iva_incluido_detectado}},
@@ -3306,7 +3323,7 @@ function pintarNueva(){
  document.getElementById("app").innerHTML=`<section class="card recepcion"><h2>Recepción en 60 segundos <span class="badge blue" id="crono">0:00</span></h2><p class="sub">Matrícula, teléfono, trabajo y precio. El precio puede ir a 0. Lo demás está plegado abajo.</p>
  <details class="ayuda"><summary>Cliente que ya vino: buscar por teléfono o matrícula</summary><div class="recurrente"><label for="buscar-recurrente">Cliente que ya vino: busca por teléfono o matrícula</label>
  <input id="buscar-recurrente" inputmode="search" autocomplete="off" placeholder="600 123 456 o 1234BCD">
- <p class="sub" style="margin:6px 0 0">Si ya estuvo, ves sus coches, facturas y recordatorios y rellenas con un toque. No se crea otro cliente: se reusa su historial.</p>
+ <p class="sub" style="margin:6px 0 0">Si ya estuvo, ves sus coches, resúmenes y recordatorios y rellenas con un toque. No se crea otro cliente: se reusa su historial.</p>
  <div id="resultado-recurrente"></div></div></details>
  <div class="row"><div><label>Matrícula *</label><input id="matricula" placeholder="1234 ABC"></div><div><label>Cliente</label><input id="cliente" placeholder="Nombre"></div></div>
  <div class="aviso-matricula" id="aviso-matricula" role="status"></div>
@@ -3338,7 +3355,7 @@ function pintarNueva(){
  <label>Presupuesto sin IVA (puede ir a 0 y ponerlo luego)</label><div id="lineas"></div><button class="small" id="add">+ Añadir línea</button>
  <div class="totales" id="totales"></div>
  <label class="check"><input type="checkbox" id="autorizacion"><span>Autorización con firma del cliente en esta pantalla (sin firma, que apruebe desde su enlace)</span></label>
- <p class="crear-fijo"><button class="primary" id="crear">Crear coche</button></p></section>`;
+ ${bloquePrivacidad(config.nombre)}<p class="crear-fijo"><button class="primary" id="crear">Crear coche</button></p></section>`;
  const lineasEl=document.getElementById("lineas");
  const leer=()=>[...lineasEl.children].map(d=>{const[a,b]=d.querySelectorAll("input");return{concepto:a.value.trim(),precio:importe(b.value)};}).filter(l=>l.concepto||l.precio);
  const pintarT=()=>{const t=totales(leer());document.getElementById("totales").innerHTML=`<div><span>Base</span><span>${eur(t.base)}</span></div><div><span>IVA 21%</span><span>${eur(t.iva)}</span></div><div class="total"><span>Total</span><span>${eur(t.total)}</span></div>`;};
@@ -3369,13 +3386,13 @@ function pintarNueva(){
   const grupos=buscarClientesRecurrentes(ordenes,q);
   if(!grupos.length){sal.innerHTML='<p class="sub">Sin historial con ese teléfono o matrícula en los coches cargados. Sigue como cliente nuevo.</p>';return;}
   sal.innerHTML=grupos.map((g,gi)=>{
-   const hist=g.ordenes.slice(0,4).map(o=>`<li>${fechaCorta(o.created_at)} · <b>${esc(o.matricula)}</b> · ${esc(o.averia||(o.lineas||[]).map(l=>l.concepto).join(", ")||"Sin avería")} · ${eur(o.total)}${o.factura_numero?" · Factura "+esc(o.factura_numero):""} · ${esc(ESTADOS[o.estado]||o.estado)}</li>`).join("");
+   const hist=g.ordenes.slice(0,4).map(o=>`<li>${fechaCorta(o.created_at)} · <b>${esc(o.matricula)}</b> · ${esc(o.averia||(o.lineas||[]).map(l=>l.concepto).join(", ")||"Sin avería")} · ${eur(o.total)}${o.factura_numero?" · Resumen "+esc(o.factura_numero):""} · ${esc(ESTADOS[o.estado]||o.estado)}</li>`).join("");
    const facs=g.facturas.slice(0,3).map(f=>esc(f.numero)+" ("+eur(f.total)+(f.pendiente>0?", pendiente "+eur(f.pendiente):", pagada")+")").join(" · ");
    const recs=g.recordatorios.slice(0,3).map(r=>esc(r.tipo)+" "+esc(r.matricula)+(r.fecha?" · "+fechaCorta(r.fecha):"")+(r.km?" · "+Number(r.km).toLocaleString("es-ES")+" km":"")).join(" · ");
    return`<div class="recurrente-card"><h3>${esc(g.cliente||"Sin nombre")} <span class="badge ok">${g.visitas} ${g.visitas===1?"visita":"visitas"}</span></h3>
    <p class="sub">${esc(g.telefono||"Sin teléfono")}${g.email?" · "+esc(g.email):""} · Coches: ${g.coches.map(c=>esc(c.matricula)+(c.vehiculo?.marca?" ("+esc([c.vehiculo.marca,c.vehiculo.modelo].filter(Boolean).join(" "))+")":"")).join(", ")} · Cobrado en total ${eur(deCent(g.gastadoCent))}</p>
    <ul class="historial-mini">${hist}</ul>
-   ${facs?`<p class="sub"><b>Facturas:</b> ${facs}</p>`:""}
+   ${facs?`<p class="sub"><b>Resúmenes:</b> ${facs}</p>`:""}
    ${recs?`<p class="sub"><b>Recordatorios:</b> ${recs}</p>`:""}
    <div class="acciones">${g.coches.map(c=>`<button class="small" type="button" data-recurrente="${gi}" data-matricula="${esc(c.matricula)}">Usar ${esc(c.matricula)} y rellenar</button>`).join("")}</div></div>`;
   }).join("");
@@ -3832,7 +3849,7 @@ function pintarNueva(){
   });
   const o={token:tok,taller:config.nombre,matricula,cliente:document.getElementById("cliente").value.trim(),telefono:document.getElementById("telefono").value.trim(),
    averia:document.getElementById("averia").value.trim(),lineas,...t,estado:"presupuesto_listo",autorizacion:autorizacionMarcada,
-   piezas:piezasLigadas,pagos:[],datos:{idempotencia:tok,email:document.getElementById("emailcliente").value.trim(),vin,
+   piezas:piezasLigadas,pagos:[],datos:{idempotencia:tok,enlace_caduca_at:caducidadEnlaceNueva(config),email:document.getElementById("emailcliente").value.trim(),vin,
    vehiculo:esMatriculaPruebaInfoCoche(matricula)?null:vehiculoDatos,infocoche_prueba:esMatriculaPruebaInfoCoche(matricula),
    autorizacion_evidencia:autorizacionMarcada?{tipo:"firma_recepcion",cuando:new Date().toISOString(),quien_taller:nombreUsuario()}:null,km:document.getElementById("km").value,combustible:document.getElementById("combustible").value,cita:document.getElementById("cita").value||null,
    elevador:document.getElementById("elevador").value,mecanico:mecanicoV,mecanico_id:mecSel?mecSel.id:null,recepcion_segundos:Math.round((Date.now()-cronoInicio)/1000),fotos:fotosNuevas,firma:firmaNueva,cobro:{aseguradora:0,franquicia:0,cliente:t.total}},
@@ -3955,7 +3972,7 @@ function pintarDetalle(){
  const waListo=urlWA(o,textoCocheListo(o,config,link));
  const waFactura=urlWA(o,textoFacturaWhatsApp(o,config,link));
  const faltaCobro=deCent(Math.max(0,aCent(o.total)-aCent(pagado(o))));
- const waPago=urlWA(o,"Hola "+(o.cliente||"")+", te recuerdo que queda pendiente "+eur(faltaCobro)+" de tu coche "+o.matricula+(o.factura_numero?" (factura "+o.factura_numero+")":"")+". Gracias.");
+ const waPago=urlWA(o,"Hola "+(o.cliente||"")+", te recuerdo que queda pendiente "+eur(faltaCobro)+" de tu coche "+o.matricula+(o.factura_numero?" (resumen "+o.factura_numero+")":"")+". Gracias.");
  const costePiezas=r2((o.piezas||[]).reduce((sum,p)=>sum+Number(p.coste||0),0));
  const comercial=configComercial(config),facturacion=o.datos?.facturacion||{},llamada=o.datos?.llamada||{},estadoLlamada=estadoLlamadaPlus(o,config);
  const seg=seguroDe(o)||{},rs=resumenSeguro(o);
@@ -3966,7 +3983,7 @@ function pintarDetalle(){
  const flujo={hecho:hechoCompleto(o)&&(!!o.datos?.hecho_at||["listo","facturado","cobrado","entregado"].includes(o.estado)),
   avisado:!!o.datos?.avisado_at,cobrado:faltaCobro<=0&&aCent(o.total)>0,
   factura:!!o.factura_numero,cerrado:o.estado==="entregado"||!!o.datos?.cerrado_at};
- const pasosFlujo=[["hecho",parcialFlujo?"Hecho parcial":"Hecho","flujo-hecho",parcialFlujo?"Terminar lo que queda ("+pendientesFlujo.length+")":"Marcar coche hecho"],["avisado","Avisado","flujo-avisado","Avisar al cliente"],["cobrado","Cobrar","flujo-cobrar","Cobrar "+eur(faltaCobro)],["factura","Factura","flujo-factura",o.factura_numero?"Enviar factura":"Emitir factura"],["cerrado","Cerrar","flujo-cerrar","Cerrar y guardar"]];
+ const pasosFlujo=[["hecho",parcialFlujo?"Hecho parcial":"Hecho","flujo-hecho",parcialFlujo?"Terminar lo que queda ("+pendientesFlujo.length+")":"Marcar coche hecho"],["avisado","Avisado","flujo-avisado","Avisar al cliente"],["cobrado","Cobrar","flujo-cobrar","Cobrar "+eur(faltaCobro)],["factura","Resumen","flujo-factura",o.factura_numero?"Enviar resumen":"Emitir resumen"],["cerrado","Cerrar","flujo-cerrar","Cerrar y guardar"]];
  const idxPaso=flujo.cerrado?4:pasosFlujo.findIndex(p=>!flujo[p[0]]);
  const pasoActual=pasosFlujo[idxPaso<0?4:idxPaso];
  // v56: la acción principal es la que desbloquea el coche, no "Marcar hecho".
@@ -3988,7 +4005,7 @@ function pintarDetalle(){
   :pasoActual[0]==="hecho"?(parcialFlujo?"Hecho parcial: quedan "+pendientesFlujo.length+" tareas ("+pendientesFlujo.map(l=>l.concepto).join(", ")+"). El paso Hecho no se pone verde hasta terminarlas.":"Cuando el trabajo esté terminado, marca el coche hecho.")
   :pasoActual[0]==="avisado"?"WhatsApp, llamada, en persona, QR o audio. Tú eliges."
   :pasoActual[0]==="cobrado"?"Elige efectivo, tarjeta o Bizum y confirma."
-  :pasoActual[0]==="factura"?(o.factura_numero?"Factura ya emitida. Enviar es otro paso: WhatsApp, correo o QR. Nada se envía solo.":"Emitir crea el documento interno y le da número. Enviar al cliente es un paso aparte, después.")
+  :pasoActual[0]==="factura"?(o.factura_numero?"Resumen ya emitido. Enviar es otro paso: WhatsApp, correo o QR. Nada se envía solo.":"Emitir crea el documento interno y le da número. Enviar al cliente es un paso aparte, después.")
   :"Cierra el coche y deja los datos listos para tu gestor. Sin envío a Hacienda ni Verifactu.";
  document.getElementById("app").innerHTML=`<section class="card ficha">
  <div class="ficha-top">
@@ -4005,9 +4022,9 @@ function pintarDetalle(){
  <p class="ficha-ahora">${flujo.cerrado?"Coche cerrado":`Ahora: ${pasoActual[1]} · paso ${idxPaso+1} de 5`}</p>`}
  ${parcialFlujo?'<div class="aviso-matricula on" role="status"><b>Hecho parcial, no listo:</b> quedan '+pendientesFlujo.length+' tareas sin terminar. Siguen visibles en Mecánico y el paso Hecho no va en verde.</div>':""}
  ${esCochePruebaInfoCoche(o)?'<div class="banner-prueba on" role="alert"><b>InfoCoche en pruebas: coche de ejemplo</b>El VIN de ejemplo no es real: no se guarda ni se usa para pedir piezas. Para un coche real, crea su ficha con su matrícula y escanea su VIN.</div>':""}
- ${flujo.cerrado?`<div class="cierre-ok"><div class="check-grande">✓</div><div><b>Coche entregado</b><span>Cobrado, facturado (documento interno) y datos listos para tu gestor. Buen trabajo.</span></div></div>`:""}
+ ${flujo.cerrado?`<div class="cierre-ok"><div class="check-grande">✓</div><div><b>Coche entregado</b><span>Cobrado, resumen emitido (documento interno) y datos listos para tu gestor. Buen trabajo.</span></div></div>`:""}
  <button type="button" id="accion-principal" class="ficha-principal ${clasePrincipal}">${esc(textoPrincipal)}</button>
- <p class="ficha-ayuda">${esc(ayudaPaso)}${o.factura_numero?" Factura "+esc(o.factura_numero)+".":""}</p>
+ <p class="ficha-ayuda">${esc(ayudaPaso)}${o.factura_numero?" Resumen "+esc(o.factura_numero)+" (no es una factura fiscal).":""}</p>
  ${bloqueoFicha?"":`<button type="button" class="falta-pieza-btn" onclick="abrirFaltaPieza('${o.id}')">🔩 Falta una pieza</button>`}
  <div class="flujo-cobro" id="flujo-cobro-panel" style="display:none">
    <b>Cobrar ${eur(faltaCobro)}</b> <span class="sub">Total ${eur(o.total)} · pagado ${eur(pag)}</span>
@@ -4031,6 +4048,10 @@ function pintarDetalle(){
  ${pendientesPresencial(rt).length?`<div class="acciones"><button class="small" type="button" onclick="abrirAprobacionManual('${o.id}')">Aprobar pendientes con evidencia</button></div>`:""}
 
  </div></details>
+ <p class="sub">Enlace del cliente: ${enlaceCaducaAt(o)?"caduca el "+fecha(enlaceCaducaAt(o))+(enlaceCaducado(o)?" (caducado: renuévalo para que pueda aprobar)":""):"sin caducidad"}.</p>
+ <div class="acciones"><button type="button" class="small" id="renovar-enlace">Renovar enlace 30 días</button>
+ <button type="button" class="small" id="enlace-sin-caducidad">Enlace sin caducidad</button>
+ ${esJefe()?'<button type="button" class="small danger" id="borrar-coche">Borrar coche (solo jefe)</button>':""}</div>
  </details>
  </section>
  ${config.modulos?.seguros?`<details class="card seguro-plus ${rs.activo?"":"seguro-inactivo"}" id="seguros-plus" ${rs.activo?"open":""}>
@@ -4066,7 +4087,7 @@ function pintarDetalle(){
  <div class="seguro-botones">
   <button type="button" class="ancho" id="seg-guardar">Guardar seguro y reparto</button>
   <button type="button" class="verde" id="seg-autorizar">Seguro autoriza</button>
-  <button type="button" id="seg-factura">${o.factura_numero?"Enviar factura "+esc(o.factura_numero):"Emitir factura"}</button>
+  <button type="button" id="seg-factura">${o.factura_numero?"Enviar resumen "+esc(o.factura_numero):"Emitir resumen"}</button>
   <button type="button" id="seg-cobrar-seguro">Cobrar al seguro${rs.faltaSeguroCent>0?" "+eur(deCent(rs.faltaSeguroCent)):""}</button>
   <button type="button" id="seg-cobrar-cliente">Cobrar al cliente${rs.faltaClienteCent>0?" "+eur(deCent(rs.faltaClienteCent)):""}</button>
  </div>
@@ -4092,8 +4113,8 @@ function pintarDetalle(){
  <img class="firma-previa" id="presencial-firma-previa" alt="Firma presencial del cliente" style="display:none">
  <div class="acciones"><button class="small" id="aprobar-presencial" type="button">Aprobar marcadas y guardar firma</button></div>`:""}
  </section>
- <section class="llamada-plus"><div class="modulo-cabecera"><div><h3 style="margin-top:0">Llamada coche listo · Plan Plus</h3><p class="sub">Sinfonai llama al cliente desde el servidor. Plan Plus se activa a mano en Ajustes: Asentra no cobra ni comprueba ningún pago en el servidor. No llama sin permiso del cliente.</p></div><span class="badge ${estadoLlamada.lista?"ok":""}">${estadoLlamada.lista?"Preparada":"Plus"}</span></div>
- <label class="check"><input type="checkbox" id="consentimiento-llamada" ${llamada.consentimiento?"checked":""}><span>El cliente acepta llamada automática cuando el coche esté listo</span></label>
+ <section class="llamada-plus"><div class="modulo-cabecera"><div><h3 style="margin-top:0">Llamada coche listo · Plan Plus</h3><p class="sub">Sinfonai llama al cliente desde el servidor. Plan Plus se activa a mano en Ajustes: Asentra no cobra ni comprueba ningún pago en el servidor. No llama sin que el cliente lo autorice al preguntárselo; el guion dice que es un asistente automático con IA.</p></div><span class="badge ${estadoLlamada.lista?"ok":""}">${estadoLlamada.lista?"Preparada":"Plus"}</span></div>
+ <label class="check"><input type="checkbox" id="consentimiento-llamada" ${llamada.consentimiento?"checked":""}><span>El cliente me autorizó, al preguntárselo, a recibir la llamada automática con IA cuando el coche esté listo (no lo marco por él)</span></label>
  <p class="sub">Guion:</p><div class="guion">${esc(estadoLlamada.guion)}</div>
  <p class="sub">${estadoLlamada.lista?"Listo: al pulsar, Sinfonai llama al cliente y dice el guion.":"Falta: "+esc(estadoLlamada.faltan.join(", "))+"."}${llamada.estado?" Última llamada: "+esc({llamada_solicitada:"pedida, esperando resultado",llamada_en_curso:"en curso",llamada_hecha:"hecha, el cliente contestó",llamada_no_contestada:"no la cogió nadie",llamada_fallida:"falló en Sinfonai",permiso_guardado:"permiso guardado",sin_permiso:"sin permiso"}[llamada.estado]||llamada.estado)+(llamada.duracion_seg!=null?" ("+llamada.duracion_seg+" s)":"")+".":""}${llamada.resumen?" "+esc(llamada.resumen):""}</p>
  <div class="acciones"><button class="small" id="guardar-consentimiento-llamada" type="button">Guardar permiso</button>
@@ -4168,16 +4189,16 @@ function pintarDetalle(){
  <button class="small" id="cancelareditarpieza" type="button" style="display:none">Cancelar edición</button></div>
 
  </div></details>
- <details class="ficha-det det-dinero"><summary>Dinero y factura<span>${o.factura_numero?esc(o.factura_numero):"Sin factura"} · ${faltaCobro>0?"falta "+eur(faltaCobro):"cobrado"}</span></summary><div class="ficha-det-cuerpo">
- <h3>Resumen para tu gestor</h3><p class="sub">${o.factura_numero?"Factura emitida "+esc(o.factura_numero)+". Todavía no significa enviada: enviar es el paso 2.":"Sin factura todavía. Primero se emite (paso 1) y después, si quieres, se envía (paso 2)."}</p>
+ <details class="ficha-det det-dinero"><summary>Dinero y resumen<span>${o.factura_numero?esc(o.factura_numero):"Sin resumen"} · ${faltaCobro>0?"falta "+eur(faltaCobro):"cobrado"}</span></summary><div class="ficha-det-cuerpo">
+ <h3>Resumen del trabajo</h3><p class="sub">${o.factura_numero?"Resumen emitido "+esc(o.factura_numero)+". Todavía no significa enviada: enviar es el paso 2.":"Sin resumen todavía. Primero se emite (paso 1) y después, si quieres, se envía (paso 2)."}</p>
  <p class="nota-confianza">Documento interno de Asentra con los datos para tu gestor. No se envía a Hacienda ni es Verifactu: tu gestor decide cómo declararlo.</p><p class="sub">${esc(TEXTO_SIN_DUPLICAR)}</p>
- <button class="small" id="facturar" type="button">${o.factura_numero?"1 · Factura emitida "+esc(o.factura_numero):"1 · Emitir resumen"}</button> <button class="small" id="enviar-factura" type="button">2 · Enviar: WhatsApp / correo / QR</button> <button class="small" id="pedir-resena" type="button">${resenaYaPedida(o)?"Reseña pedida":"Pedir reseña Google"}</button> <button class="small" id="imprimirfactura">Imprimir / PDF</button> ${esJefe()?`<button class="small" onclick="exportarFacturaCSV('${o.id}')">Descargar CSV gestor</button>`:""}
- <section class="correo-factura"><h3 style="margin-top:0">Factura por correo + recordatorios</h3>
+ <button class="small" id="facturar" type="button">${o.factura_numero?"1 · Resumen emitido "+esc(o.factura_numero):"1 · Emitir resumen"}</button> <button class="small" id="enviar-factura" type="button">2 · Enviar: WhatsApp / correo / QR</button> <button class="small" id="pedir-resena" type="button">${resenaYaPedida(o)?"Reseña pedida":"Pedir reseña Google"}</button> <button class="small" id="imprimirfactura">Imprimir / PDF</button> ${esJefe()?`<button class="small" onclick="exportarFacturaCSV('${o.id}')">Descargar CSV gestor</button>`:""}
+ <section class="correo-factura"><h3 style="margin-top:0">Resumen por correo + recordatorios</h3>
  <p class="sub">Asentra prepara el correo y el taller lo envía. Incluye enlace para que el cliente acepte o rechace avisos ITV/aceite con ${comercial.descuento_recordatorios}% de descuento configurable.</p>
  <label>Correo del cliente</label><input id="email-factura" type="email" inputmode="email" autocomplete="email" value="${esc(facturacion.email||o.datos?.email||"")}" placeholder="cliente@correo.es">
  <label class="check"><input type="checkbox" id="optin-recordatorios" ${facturacion.recordatorios_optin?"checked":""}><span>Cliente acepta recordatorios ITV/aceite${facturacion.recordatorios_optin_at?" · desde "+fecha(facturacion.recordatorios_optin_at):""}</span></label>
  <div class="acciones"><button class="small" id="guardar-correo-optin" type="button">Guardar correo y permiso</button>
- <button class="small" id="preparar-correo-factura" type="button">Preparar correo de factura</button>
+ <button class="small" id="preparar-correo-factura" type="button">Preparar correo del resumen</button>
  <button class="small" id="copiar-correo-factura" type="button">Copiar texto</button></div>
  <p class="sub">${facturacion.correo_preparado_at?"Último correo preparado: "+fecha(facturacion.correo_preparado_at)+". El envío lo hace el taller en su app de correo.":"Todavía no se ha preparado ningún correo."}</p></section>
 
@@ -4217,6 +4238,19 @@ function pintarDetalle(){
  const hist=(que,porque="")=>o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que,porque}];
 
  const guardarY=async(msg)=>{try{const chkAut=document.getElementById("autorizacion");if(chkAut&&!chkAut.disabled)o.autorizacion=chkAut.checked;await guardar(o);pintar();aviso(msg+(modoOffline?" Sin cobertura: queda pendiente de enviar a Asentra.":""),true);}catch(e){aviso(e.message);}};
+ const btnRenovar=document.getElementById("renovar-enlace");
+ if(btnRenovar)btnRenovar.onclick=async()=>{o.datos={...o.datos,enlace_caduca_at:new Date(Date.now()+30*86400000).toISOString()};hist("Enlace del cliente renovado 30 días");await guardarY("Enlace renovado 30 días.");};
+ const btnSinCad=document.getElementById("enlace-sin-caducidad");
+ if(btnSinCad)btnSinCad.onclick=async()=>{o.datos={...o.datos,enlace_caduca_at:null};hist("Enlace del cliente sin caducidad");await guardarY("Enlace sin caducidad.");};
+ const btnBorrar=document.getElementById("borrar-coche");
+ if(btnBorrar)btnBorrar.onclick=async()=>{
+  if(!esJefe())return aviso("Solo el jefe puede borrar un coche.");
+  if(!confirm("¿Borrar el coche "+o.matricula+" y todos sus datos (fotos, firma, audio e historial)? No se puede deshacer."))return;
+  if(!confirm("Última confirmación: borrar "+o.matricula+" para siempre."))return;
+  btnBorrar.disabled=true;
+  try{await rpc("panel_borrar_orden",{p_sesion:sesion,p_orden_id:o.id});
+   ordenes=ordenes.filter(x=>x.id!==o.id);detalleId=null;vista="ordenes";pintar();aviso("Coche borrado.",true);}
+  catch(e){btnBorrar.disabled=false;aviso(esRpcNoExiste(e)?"Falta aplicar el SQL v57 en Supabase para borrar coches desde la app. No se ha borrado nada.":e.message);}};
 
  const opcionHTML=(id,icono,titulo,sub,clase="")=>`<button type="button" class="opcion ${clase}" id="${id}"><span class="icono">${iconoSF(icono)}</span><span><b>${titulo}</b><span>${sub}</span></span><span class="flecha">›</span></button>`;
  const marcarAvisado=async(via)=>{
@@ -4361,22 +4395,22 @@ function pintarDetalle(){
   fondo.querySelector("#avisar-persona").onclick=async()=>{
    try{await marcarAvisado("En persona");cerrarHoja();aviso("Marcado como avisado en persona.",true);}catch(e){aviso(e.message);}
   };
-  fondo.querySelector("#avisar-qr").onclick=()=>abrirHojaQR("▦ QR del cliente","El cliente escanea y ve su coche, factura y audio. Cuando lo escanee, pulsa «Ya lo ha escaneado».",{marcarAvisadoQR:true});
+  fondo.querySelector("#avisar-qr").onclick=()=>abrirHojaQR("▦ QR del cliente","El cliente escanea y ve su coche, resumen del trabajo y audio. Cuando lo escanee, pulsa «Ya lo ha escaneado».",{marcarAvisadoQR:true});
   fondo.querySelector("#avisar-audio").onclick=()=>abrirHojaAudio();
  }
  async function emitirFacturaSiFalta(){
   if(o.factura_numero)return true;
   const b=bloqueo({...o,autorizacion:document.getElementById("autorizacion").checked});
-  if(b){const ex=await excepcionGerencial("Bloqueo: "+b+". Quieres facturar.");if(!ex)return false;hist("Factura con salto de bloqueo",textoExcepcion(ex));}
+  if(b){const ex=await excepcionGerencial("Bloqueo: "+b+". Quieres emitir el resumen.");if(!ex)return false;hist("Resumen con salto de bloqueo",textoExcepcion(ex));}
   await emitirFacturaAtomica(o);
   return true;
  }
  async function confirmarEmitirFactura(){
-  if(o.factura_numero)return aviso("Ya está emitida: "+o.factura_numero+". Enviarla es el paso siguiente.",true);
-  const fondo=abrirHoja({titulo:"Emitir factura",
+  if(o.factura_numero)return aviso("Ya está emitido: "+o.factura_numero+". Enviarlo es el paso siguiente.",true);
+  const fondo=abrirHoja({titulo:"Emitir resumen",
    sub:o.matricula+" · Total "+eur(o.total)+" con IVA",
    html:`<div class="nota-confianza"><b>Esto solo emite, no envía nada al cliente.</b><br>${TEXTO_FACTURA_INTERNA}<br>Al emitir se le da número y queda guardada en la ficha. Después, en otro paso, eliges si enviarla por WhatsApp, correo o QR.</div>
-   <p><button type="button" class="primary" id="emitir-confirmar">Sí, emitir factura interna</button></p>
+   <p><button type="button" class="primary" id="emitir-confirmar">Sí, emitir el resumen interna</button></p>
    <div class="acciones"><button type="button" class="small" data-hoja-cerrar>Cancelar, no emitir</button></div>`});
   fondo.querySelector("#emitir-confirmar").onclick=async(ev)=>{
    const btn=ev.currentTarget;if(btn.disabled)return;
@@ -4385,48 +4419,48 @@ function pintarDetalle(){
     if(!await emitirFacturaSiFalta()){cerrarHoja();return;}
     cerrarHoja();pintar();
     aviso("Factura "+o.factura_numero+" emitida (documento interno). Todavía no se ha enviado: pulsa Enviar cuando quieras.",true);
-   }catch(e){aviso(e.message);btn.disabled=false;btn.textContent="Sí, emitir factura interna";}
+   }catch(e){aviso(e.message);btn.disabled=false;btn.textContent="Sí, emitir el resumen interna";}
   };
  }
  async function abrirHojaEnviarFactura(){
   if(!o.factura_numero){
    const fondoSin=abrirHoja({titulo:"Primero emitir, después enviar",
     sub:o.matricula+" · Total "+eur(o.total)+" con IVA",
-    html:`<div class="nota-confianza"><b>Todavía no hay factura emitida.</b><br>Enviar no emite en silencio: son dos pasos separados para que sepas qué ha pasado. Primero emites el documento interno con su número y después eliges cómo enviarlo.</div>
-    <p><button type="button" class="primary" id="ir-emitir-factura">Ir a emitir factura</button></p>
+    html:`<div class="nota-confianza"><b>Todavía no hay resumen emitido.</b><br>Enviar no emite en silencio: son dos pasos separados para que sepas qué ha pasado. Primero emites el documento interno con su número y después eliges cómo enviarlo.</div>
+    <p><button type="button" class="primary" id="ir-emitir-factura">Ir a emitir el resumen</button></p>
     <div class="acciones"><button type="button" class="small" data-hoja-cerrar>Ahora no</button></div>`});
    fondoSin.querySelector("#ir-emitir-factura").onclick=()=>confirmarEmitirFactura();
    return;
   }
   const emailActual=(o.datos?.facturacion?.email||o.datos?.email||"").trim();
-  const fondo=abrirHoja({titulo:"Enviar factura "+o.factura_numero,
+  const fondo=abrirHoja({titulo:"Enviar resumen "+o.factura_numero,
    sub:o.matricula+" · Total "+eur(o.total)+" con IVA. Documento interno ya emitido; elige cómo entregarlo. Nada se envía solo: tú pulsas enviar.",
    html:`<div class="opciones">
-    ${opcionHTML("factura-wa","","WhatsApp",tel?"Factura y enlace listos, tú pulsas enviar":"Sin teléfono guardado","wa")}
+    ${opcionHTML("factura-wa","","WhatsApp",tel?"Resumen y enlace listos, tú pulsas enviar":"Sin teléfono guardado","wa")}
     ${opcionHTML("factura-correo","","Correo",emailActual||"Te pedirá el correo del cliente")}
-    ${opcionHTML("factura-qr","▦","QR en persona","El cliente escanea y ve su factura")}
+    ${opcionHTML("factura-qr","▦","QR en persona","El cliente escanea y ve su resumen del trabajo")}
     ${opcionHTML("factura-audio","","Audio para el cliente",audioValido(o.datos?.audio_cliente)?"Ya hay audio en su enlace":"Graba un mensaje corto para su enlace")}
     ${opcionHTML("factura-copiar","","Copiar enlace","Para pegarlo donde quieras")}
    </div>`});
   fondo.querySelector("#factura-wa").onclick=async()=>{
    if(!tel)return aviso("Sin teléfono: usa correo o QR.");
    window.open(urlWA(o,textoFacturaWhatsApp(o,config,link)),"_blank");
-   hist("Factura preparada por WhatsApp","Envío manual del taller");
+   hist("Resumen preparado por WhatsApp","Envío manual del taller");
    try{await guardar(o);cerrarHoja();pintar();aviso("WhatsApp abierto, pulsa enviar tú.",true);}catch(e){aviso(e.message);}
   };
   fondo.querySelector("#factura-correo").onclick=async()=>{
    let email=emailActual;
-   if(!email){email=(prompt("Correo del cliente para enviar la factura:")||"").trim();
+   if(!email){email=(prompt("Correo del cliente para enviar el resumen del trabajo:")||"").trim();
     if(!email)return;if(!emailValido(email))return aviso("Ese correo no parece válido.");}
    o.datos={...o.datos,email,facturacion:{...(o.datos?.facturacion||{}),email,correo_preparado_at:new Date().toISOString()}};
-   hist("Correo de factura preparado para "+email,"Envío manual del taller");
+   hist("Correo del resumen preparado para "+email,"Envío manual del taller");
    try{await guardar(o);}catch(e){return aviso(e.message);}
    cerrarHoja();pintar();
-   const asunto="Factura "+o.factura_numero+" · "+o.matricula+" · "+config.nombre;
+   const asunto="Resumen del trabajo "+o.factura_numero+" · "+o.matricula+" · "+config.nombre;
    location.href="mailto:"+encodeURIComponent(email)+"?subject="+encodeURIComponent(asunto)+"&body="+encodeURIComponent(textoFacturaCorreo(o,config,link));
    aviso("Correo abierto: revísalo y pulsa enviar tú.",true);
   };
-  fondo.querySelector("#factura-qr").onclick=()=>abrirHojaQR("▦ QR de la factura","El cliente escanea y ve la factura "+o.factura_numero+" y su audio.");
+  fondo.querySelector("#factura-qr").onclick=()=>abrirHojaQR("▦ QR del resumen del trabajo","El cliente escanea y ve el resumen del trabajo "+o.factura_numero+" y su audio.");
   fondo.querySelector("#factura-audio").onclick=()=>abrirHojaAudio();
   fondo.querySelector("#factura-copiar").onclick=()=>copiar(link);
  }
@@ -4551,12 +4585,12 @@ function pintarDetalle(){
   const faltan=[];
   if(!flujo.hecho)faltan.push("marcar Hecho");
   if(!flujo.cobrado)faltan.push("cobrar "+eur(faltaCobro));
-  if(!flujo.factura)faltan.push("emitir la factura");
+  if(!flujo.factura)faltan.push("emitir el resumen");
   if(faltan.length)return aviso("Antes de cerrar falta: "+faltan.join(", ")+".");
   if(!confirm("Cerrar "+o.matricula+" y dejar los datos listos para tu gestor?\n\nAsentra no envía nada a Hacienda ni es Verifactu."))return;
   o.estado="entregado";
   o.datos={...o.datos,cerrado_at:new Date().toISOString(),fiscal_guardado_at:new Date().toISOString()};
-  hist("Coche cerrado y guardado","Datos para el gestor · factura interna "+(o.factura_numero||"")+" · "+eur(o.total));
+  hist("Coche cerrado y guardado","Datos para el gestor · resumen interno "+(o.factura_numero||"")+" · "+eur(o.total));
   try{await guardar(o);}catch(e){return aviso(e.message);}
   pintar();exportarFacturaCSV(o.id);
   aviso("Coche entregado. Datos listos para tu gestor (sin envío a Hacienda).",true);
@@ -4690,7 +4724,7 @@ function pintarDetalle(){
   document.getElementById("seg-cobrar-cliente").onclick=()=>segCobrar("cliente");
   document.getElementById("seg-factura").onclick=()=>document.getElementById("flujo-factura").click();
  }
- const btnQR=document.getElementById("abrir-qr-link");if(btnQR)btnQR.onclick=()=>abrirHojaQR("▦ QR del cliente","El cliente escanea y ve su coche, factura y audio.");
+ const btnQR=document.getElementById("abrir-qr-link");if(btnQR)btnQR.onclick=()=>abrirHojaQR("▦ QR del cliente","El cliente escanea y ve su coche, resumen del trabajo y audio.");
  const btnAudio=document.getElementById("abrir-audio-cliente");if(btnAudio)btnAudio.onclick=()=>abrirHojaAudio();
  const btnEnviarFactura=document.getElementById("enviar-factura");if(btnEnviarFactura)btnEnviarFactura.onclick=()=>abrirHojaEnviarFactura();
  const btnResena=document.getElementById("pedir-resena");if(btnResena)btnResena.onclick=()=>abrirHojaResena();
@@ -4724,10 +4758,10 @@ function pintarDetalle(){
    const faltanSinPermiso=estado.faltan.filter(f=>!f.startsWith("permiso del cliente"));
    if(faltanSinPermiso.length){await guardarY("No se ha llamado. Falta: "+faltanSinPermiso.join(", ")+".");return false;}
    if(!o.datos?.llamada?.consentimiento){
-    if(!confirm("¿El cliente aceptó recibir la llamada automática de coche listo?")){aviso("Sin permiso del cliente no se llama.");return false;}
+    if(!confirm("¿Le preguntaste al cliente y te autorizó a recibir la llamada automática con IA de coche listo? No lo marques por él.")){aviso("Sin permiso del cliente no se llama.");return false;}
     if(casilla)casilla.checked=true;
     o.datos={...o.datos,llamada:{...(o.datos?.llamada||{}),consentimiento:true,consentimiento_at:new Date().toISOString(),estado:"permiso_guardado"}};
-    hist("Permiso de llamada automática guardado","Confirmado al avisar");
+    hist("Permiso de llamada automática guardado","Cliente autorizó al preguntárselo");
     estado=estadoLlamadaPlus(o,config);
    }
    if(!confirm("¿Llamada IA ahora a "+(o.cliente||"el cliente")+"? Dirá: «"+estado.guion+"»")){await guardarY("Permiso guardado. No se ha llamado.");return false;}
@@ -4825,17 +4859,17 @@ function pintarDetalle(){
  document.getElementById("guardar-correo-optin").onclick=async()=>{try{await guardarCorreoOptin();hist("Correo y permiso de recordatorios guardados");await guardarY("Correo y permiso guardados.");}catch(e){aviso(e.message);}};
  document.getElementById("copiar-correo-factura").onclick=async()=>{
   try{await guardarCorreoOptin();const texto=textoFacturaCorreo(o,config,link);
-   try{await navigator.clipboard.writeText(texto);aviso("Texto de factura copiado.",true);}catch(e){prompt("Copia el correo de factura:",texto);}
+   try{await navigator.clipboard.writeText(texto);aviso("Texto del resumen copiado.",true);}catch(e){prompt("Copia el correo del resumen:",texto);}
   }catch(e){aviso(e.message);}
  };
  document.getElementById("preparar-correo-factura").onclick=async()=>{
   try{
-   if(!o.factura_numero)return aviso("Emite primero la factura y luego prepara el correo.");
+   if(!o.factura_numero)return aviso("Emite primero el resumen y luego prepara el correo.");
    const email=await guardarCorreoOptin();if(!email)return aviso("Pon el correo del cliente.");
-   const asunto="Factura "+o.factura_numero+" · "+o.matricula+" · "+config.nombre;
+   const asunto="Resumen del trabajo "+o.factura_numero+" · "+o.matricula+" · "+config.nombre;
    const cuerpo=textoFacturaCorreo(o,config,link);
    o.datos={...o.datos,facturacion:{...(o.datos?.facturacion||{}),correo_preparado_at:new Date().toISOString(),correo_asunto:asunto}};
-   hist("Correo de factura preparado para "+email,"Envío manual del taller");
+   hist("Correo del resumen preparado para "+email,"Envío manual del taller");
    await guardar(o);pintar();
    location.href="mailto:"+encodeURIComponent(email)+"?subject="+encodeURIComponent(asunto)+"&body="+encodeURIComponent(cuerpo);
    aviso("Correo preparado en tu app. Revísalo y pulsa enviar tú.",true);
@@ -4966,13 +5000,13 @@ function pintarDetalle(){
   hist("Cobro "+eur(importe)+" de "+document.getElementById("pagode").value);await guardarY("Cobro registrado.");
  };
  document.getElementById("imprimirfactura").onclick=()=>{
-  if(!o.factura_numero)return aviso("Emite primero la factura y luego imprímela");
+  if(!o.factura_numero)return aviso("Emite primero el resumen y luego imprímela");
   const w=window.open("","_blank");if(!w)return aviso("El navegador bloqueó la ventana de impresión");
   const c2=cobro(o);
-  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Resumen para tu gestor ${esc(o.factura_numero)}</title>
+  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Resumen del trabajo ${esc(o.factura_numero)}</title>
   <style>body{font-family:Arial,sans-serif;margin:40px;color:#1d1d1f}h1{font-size:26px}table{width:100%;border-collapse:collapse;margin:20px 0}td,th{padding:10px;border-bottom:1px solid #ddd;text-align:left}td:last-child,th:last-child{text-align:right}.total{font-size:20px;font-weight:bold;text-align:right}.sub{color:#666}
 </style></head><body>
-  <h1>Resumen para tu gestor</h1><p class="sub">${esc(config.nombre)} · Nº interno ${esc(o.factura_numero)} · Emitido el ${o.datos?.factura_at?new Date(o.datos.factura_at).toLocaleDateString("es-ES"):"—"}</p>
+  <h1>Resumen del trabajo</h1><p class="sub">No es una factura fiscal ni Verifactu.</p><p class="sub">${esc(config.nombre)} · Nº interno ${esc(o.factura_numero)} · Emitido el ${o.datos?.factura_at?new Date(o.datos.factura_at).toLocaleDateString("es-ES"):"—"}</p>
   <p><b>Cliente:</b> ${esc(o.cliente||"")} · <b>Coche:</b> ${esc(o.matricula)}<br>${esc(o.averia||"")}</p>
   <table><tr><th>Concepto</th><th>Importe sin IVA</th></tr>${(o.lineas||[]).map(l=>`<tr><td>${esc(l.concepto)}</td><td>${eur(l.precio)}</td></tr>`).join("")}</table>
   <p style="text-align:right">Base: ${eur(o.base)}<br>IVA 21%: ${eur(o.iva)}</p><p class="total">Total: ${eur(o.total)}</p>
@@ -5211,6 +5245,11 @@ function pintarAjustes(){
  <input id="proveedor-llamadas" value="Sinfonai" readonly aria-readonly="true"></div></div>
  <label class="check"><input type="checkbox" id="plan-plus-llamadas" ${configComercial(config).plan_plus_llamadas?"checked":""}><span>Plan Plus de llamadas activado manualmente por el jefe</span></label>
  <p class="sub">Proveedor: Sinfonai. <span id="estado-sinfonai">Comprobando servidor…</span> Activación manual: Asentra no cobra ni comprueba ningún pago en el servidor; encenderlo solo permite pedir llamadas, que consumen el saldo/minutos de Sinfonai. La clave vive solo en el servidor, nunca aquí. Cada coche necesita permiso del cliente.</p>
+ <h3>Enlace del cliente y privacidad</h3>
+ <label>Caducidad del enlace del cliente al crear coche (días, 0 = sin caducidad)</label>
+ <input id="enlace-dias" inputmode="numeric" value="${configComercial(config).enlace_dias}">
+ <p class="sub">Solo afecta a coches nuevos. Si el cliente ya aprobó o el coche está cerrado, el enlace no se rompe. En la ficha puedes renovar 30 días o quitar la caducidad. Borrar un coche es solo del jefe, en Otras acciones de la ficha.</p>
+ ${bloquePrivacidad(config.nombre)}
  <h3>Reseñas de Google</h3>
  <label>Enlace de reseñas de tu ficha de Google</label>
  <input id="resena-google-url" inputmode="url" value="${esc(configComercial(config).resena_google_url)}" placeholder="https://g.page/r/…/review">
@@ -5229,8 +5268,8 @@ function pintarAjustes(){
  <p class="sub">Al elegir un precio público, Asentra sugiere cobrar coste + este margen. Orientativo: tú decides el precio final.</p>
  <p><button class="primary" id="guardar">Guardar ajustes</button></p>
  <h3>Exportar para el gestor</h3>
- <p class="sub">CSV limpio con fecha, factura interna, cliente, matrícula, VIN, base, IVA, total, reparto, pagado y pendiente. Se abre en Excel y se lo pasas a tu gestor: Asentra no envía nada a Hacienda ni es Verifactu.</p>
- <div class="acciones"><button class="small" onclick="exportarGestor(true)">Exportar facturas CSV</button>
+ <p class="sub">CSV limpio con fecha, resumen interno, cliente, matrícula, VIN, base, IVA, total, reparto, pagado y pendiente. Se abre en Excel y se lo pasas a tu gestor: Asentra no envía nada a Hacienda ni es Verifactu.</p>
+ <div class="acciones"><button class="small" onclick="exportarGestor(true)">Exportar resúmenes CSV</button>
  <button class="small" onclick="exportarGestor(false)">Exportar todos los coches CSV</button></div>
  <h3>Copia de seguridad del jefe</h3>
  <p class="sub">Descarga una copia con fecha de los coches cargados (abiertos/sin cobrar siempre + últimos 100 cerrados con SQL v54 aplicado; sin aplicar, últimos 100) en JSON y en CSV. Guárdala fuera del móvil. La copia no lleva enlaces de cliente. Al importar una copia, Asentra solo la revisa y te dice qué hay: no borra ni sobrescribe nada.</p>
@@ -5290,11 +5329,11 @@ function pintarAjustes(){
   const resenaUrl=urlResenaValida(resenaRaw);
   if(resenaRaw&&!resenaUrl)return aviso("Ese enlace no parece de Google. Pega el enlace de reseñas de tu ficha (g.page, goo.gl o google…).");
   const planPlusNuevo=document.getElementById("plan-plus-llamadas").checked;
-  if(planPlusNuevo&&!configComercial(config).plan_plus_llamadas&&!confirm("¿Activar Plan Plus a mano?\n\nAsentra no cobra ni comprueba ningún pago en el servidor: solo enciende el interruptor para este taller. Las llamadas consumen el saldo/minutos de Sinfonai y cada coche necesita permiso del cliente."))
+  if(planPlusNuevo&&!configComercial(config).plan_plus_llamadas&&!confirm("¿Activar Plan Plus a mano?\n\nAsentra no cobra ni comprueba ningún pago en el servidor: solo enciende el interruptor para este taller. Las llamadas consumen el saldo/minutos de Sinfonai y cada coche necesita que el cliente autorice la llamada al preguntárselo."))
    return aviso("Plan Plus no activado.");
   modulos.comercial={...(config.modulos?.comercial||{}),descuento_recordatorios:descuento,
    plan_plus_llamadas:planPlusNuevo,
-   resena_google_url:resenaUrl,
+   resena_google_url:resenaUrl,enlace_dias:Math.min(365,Math.max(0,Math.round(Number(document.getElementById("enlace-dias").value)||0))),
    proveedor_llamadas:"Sinfonai"};
   const nombreTaller=document.getElementById("nombre").value.trim();if(!nombreTaller||nombreTaller==="Taller Demo")throw new Error("Pon el nombre real de tu taller: es el que ve el cliente.");
   config=await rpc("panel_guardar_config",{p_sesion:sesion,p_nombre:nombreTaller,p_modulos:modulos});
@@ -5318,13 +5357,14 @@ async function vistaCliente(tok){
   if(!o){app.innerHTML=`<section class="card"><h2>Enlace no encontrado</h2><p class="sub">Pide al taller que te lo reenvíe.</p></section>`;return;}
   const c=o.cobro||{};const tuParte=r2((c.cliente||0)+(c.franquicia||0));
   const esFactura=!!o.factura_numero;
+  if(o.enlace_caducado||enlaceCaducado(o)){app.innerHTML=`<section class="card"><h2>Enlace caducado</h2><p class="sub">Este enlace ya no está activo. Pide al taller que te lo renueve.</p>${bloquePrivacidad(o.taller)}</section>`;return;}
   const pagadoFactura=r2(o.pagado||0);
   const pendienteFactura=r2(Math.max(0,Number(o.total||0)-pagadoFactura));
   const fechaFactura=o.factura_at?fecha(o.factura_at):"";
-  app.innerHTML=`<section class="card ${esFactura?"factura-cliente":""}">${esFactura?`<h2>Resumen para tu gestor</h2>
+  app.innerHTML=`<section class="card ${esFactura?"factura-cliente":""}">${esFactura?`<h2>Resumen del trabajo</h2>
   <p class="sub">${esc(nombreTallerVisible(o.taller))}${o.averia?" · "+esc(o.averia):""}</p>
   <div class="factura-meta"><div><span>Número</span><b>${esc(o.factura_numero)}</b></div><div><span>Fecha</span><b>${esc(fechaFactura||"—")}</b></div><div><span>Cliente</span><b>${esc(o.cliente||"—")}</b></div><div><span>Matrícula</span><b>${esc(o.matricula||"—")}</b></div></div>
-  <p class="sub">Documento interno de tu taller con los datos de tu coche. Guárdalo para tus papeles.</p>`
+  <p class="sub">Documento interno de tu taller con los datos de tu coche. No es una factura fiscal. Guárdalo para tus papeles.</p>`
   :`<h2>Presupuesto de tu coche ${esc(o.matricula)}</h2>
   <p class="sub">${esc(nombreTallerVisible(o.taller))} · ${esc(o.averia||"")} · Estado: ${esc(ESTADOS[o.estado]||o.estado)}</p>`}
   ${(o.fotos||[]).length?`<div class="fotos">${o.fotos.map(f=>`<img src="${f}">`).join("")}</div>`:o.foto_url?`<img class="foto" src="${esc(o.foto_url)}">`:""}
@@ -5366,6 +5406,8 @@ async function vistaCliente(tok){
   <p class="sub">Si aceptas, el taller te avisará antes de la ITV y del cambio de aceite y tendrás un ${esc(o.descuento_recordatorios??10)}% de descuento en la próxima visita según sus condiciones. Puedes cambiarlo aquí cuando quieras.</p>
   <label class="check"><input type="checkbox" id="cliente-optin" ${o.recordatorios_optin?"checked":""}><span>Acepto recibir recordatorios ITV/aceite</span></label>
   <div class="acciones"><button class="small" id="guardar-cliente-optin" type="button">Guardar mi elección</button></div></section>
+  ${bloquePrivacidad(o.taller)}
+  <p class="sub">La aprobación desde este enlace queda registrada con fecha y hora; no es una firma electrónica certificada.</p>
   </section>`;
   if(tareaCliente!==null){const el=document.getElementById("tarea-"+tareaCliente);if(el)setTimeout(()=>el.scrollIntoView({behavior:"smooth",block:"center"}),150);}
   const optinBtn=document.getElementById("guardar-cliente-optin");

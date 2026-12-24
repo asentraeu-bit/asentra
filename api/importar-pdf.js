@@ -99,6 +99,62 @@ function trasEtiqueta(texto, etiquetas) {
   }
   return "";
 }
+const RE_NUM = String.raw`-?\d{1,3}(?:\.\d{3})*,\d{2}|-?\d+[.,]\d{2}`;
+function importesDe(linea) {
+  return [...String(linea).matchAll(new RegExp(RE_NUM, "g"))]
+    .map((m) => ({ valor: importeEs(m[0]), indice: m.index, texto: m[0] }))
+    .filter((x) => x.valor != null);
+}
+function cantidadEs(s) {
+  const n = Number(String(s).replace(".", "").replace(",", "."));
+  return Number.isFinite(n) && n > 0 && n <= 999 ? n : null;
+}
+// Cantidad × unitario = total de línea. Formas reales de valoración:
+// "2 x 45,00 90,00" · "2 uds Pastillas 45,00 €/ud" · "1,5 h 40,00 60,00"
+// "Pastillas 2 45,00 90,00" (columnas cantidad/unitario/total).
+export function cantidadUnitario(linea) {
+  const imps = importesDe(linea);
+  if (!imps.length) return null;
+  const ultimo = imps[imps.length - 1].valor;
+  // a) cantidad x unitario [total]
+  let m = String(linea).match(new RegExp(
+    String.raw`(\d+(?:[.,]\d+)?)\s*(?:x|×)\s*(` + RE_NUM + String.raw`)\s*€?(?:\s*(?:=|total)?\s*(` + RE_NUM + String.raw`)\s*€?)?`, "i"));
+  if (m) {
+    const cantidad = cantidadEs(m[1]), unitario = importeEs(m[2]);
+    const totalPdf = m[3] ? importeEs(m[3]) : Math.round(cantidad * unitario * 100) / 100;
+    if (cantidad && unitario > 0) return { cantidad, unitario, total: totalPdf,
+      nota: Math.abs(cantidad * unitario - totalPdf) > 0.02
+        ? `Cantidad × unitario no cuadra con el total de línea (${cantidad} × ${unitario.toFixed(2)} ≠ ${totalPdf.toFixed(2)}): revisa` : "" };
+  }
+  // b) cantidad con unidad (uds/h) y unitario [/ud], con o sin total después
+  m = String(linea).match(new RegExp(
+    String.raw`(\d+(?:[.,]\d+)?)\s*(?:uds?|unidades?|h|horas?)\b[^0-9]{0,40}?(` + RE_NUM + String.raw`)\s*€?\s*(?:/\s*(?:ud|h|hora))?(?:\s+(` + RE_NUM + String.raw`)\s*€?)?`, "i"));
+  if (m) {
+    const cantidad = cantidadEs(m[1]), unitario = importeEs(m[2]);
+    if (cantidad && unitario > 0) {
+      const calculado = Math.round(cantidad * unitario * 100) / 100;
+      const totalPdf = m[3] ? importeEs(m[3]) : calculado;
+      return { cantidad, unitario, total: totalPdf,
+        nota: Math.abs(calculado - totalPdf) > 0.02
+          ? `Cantidad × unitario no cuadra con el total de línea (${cantidad} × ${unitario.toFixed(2)} ≠ ${totalPdf.toFixed(2)}): revisa` : "" };
+    }
+  }
+  // c) columnas: ... cantidad unitario total (cantidad entera o decimal
+  // justo antes del penúltimo importe, y cantidad × unitario = total)
+  if (imps.length >= 2) {
+    const unitario = imps[imps.length - 2].valor, totalPdf = ultimo;
+    const antes = String(linea).slice(0, imps[imps.length - 2].indice);
+    const qm = antes.match(/(\d+(?:[.,]\d+)?)\s*(?:uds?|h)?\s*$/i);
+    const cantidad = qm ? cantidadEs(qm[1]) : null;
+    if (cantidad && cantidad !== 1 && Math.abs(cantidad * unitario - totalPdf) <= 0.02)
+      return { cantidad, unitario, total: totalPdf, nota: "" };
+    if (cantidad && cantidad !== 1 && unitario > 0 && totalPdf > unitario)
+      return { cantidad, unitario, total: totalPdf,
+        nota: `Cantidad × unitario no cuadra con el total de línea (${cantidad} × ${unitario.toFixed(2)} ≠ ${totalPdf.toFixed(2)}): revisa` };
+  }
+  return { cantidad: 1, unitario: ultimo, total: ultimo, nota: "" };
+}
+
 export function parsearValoracion(texto) {
   const dudosos = [];
   const plano = texto.replace(/[ \t]+/g, " ");
@@ -118,21 +174,25 @@ export function parsearValoracion(texto) {
   const km = kmM ? kmM[1].replace(/\./g, "") : "";
   const vehiculo = trasEtiqueta(plano, ["vehiculo", "vehículo", "modelo", "coche"]);
   const averia = trasEtiqueta(plano, ["averia", "avería", "trabajo", "reparacion", "reparación", "concepto general"]);
+  const ivaIncluidoTexto = /iva incluido|precios con iva|importes con iva|total con iva|iva incl\./i.test(sinAcentos(plano));
 
   const lineas = [];
-  const totales = { base: null, iva: null, total: null };
+  const totales = { base: null, iva: null, total: null, base_inferida: false };
   for (const cruda of plano.split("\n")) {
     const linea = cruda.trim();
     if (linea.length < 3) continue;
     const baja = sinAcentos(linea);
     const imp = ultimoImporte(linea);
-    if (/^(total|importe total|total a pagar|total factura)/.test(baja) && imp != null) { totales.total = imp; continue; }
-    if (/^(base imponible|subtotal|base|neto)\b/.test(baja) && imp != null) { totales.base = imp; continue; }
-    if (/^iva\b/.test(baja) && imp != null) { totales.iva = imp; continue; }
-    if (/^(matricula|vin|bastidor|cliente|telefono|teléfono|vehiculo|vehículo|modelo|km|fecha|presupuesto n|valoracion n|valoración n|pagina|página)/.test(baja)) continue;
+    if (imp != null && /^(total|importe total|total a pagar|total factura|total con iva|total \(iva incluido\))\b/.test(baja) &&
+        !/subtotal/.test(baja)) { totales.total = imp; continue; }
+    if (imp != null && /^(base imponible|subtotal|base|neto|importe neto)\b/.test(baja)) { totales.base = imp; continue; }
+    if (imp != null && /^iva\b/.test(baja) && baja.length < 60) { totales.iva = imp; continue; }
+    if (/^(matricula|vin|bastidor|cliente|telefono|vehiculo|modelo|km|fecha|presupuesto n|valoracion n|pagina)/.test(baja)) continue;
     if (imp == null || imp <= 0) continue;
-    // Concepto: línea sin importes finales ni cantidades x precio.
-    let concepto = linea.replace(RE_IMPORTE, " ").replace(/\b\d+(?:[.,]\d+)?\s*(?:x|ud|uds|h|horas?)\b/gi, " ")
+    const cu = cantidadUnitario(linea);
+    if (!cu || !(cu.total > 0)) continue;
+    let concepto = linea.replace(RE_IMPORTE, " ")
+      .replace(/\b\d+(?:[.,]\d+)?\s*(?:x|×|ud|uds|unidades|h|horas?)\b/gi, " ")
       .replace(/\s{2,}/g, " ").replace(/^[\s\-·|]+|[\s\-·|:]+$/g, "").trim();
     if (concepto.length < 3 || /^(total|iva|base|subtotal)/i.test(sinAcentos(concepto))) continue;
     const refEtiqueta = concepto.match(/\bref(?:erencia)?\.?\s*[:\-]?\s*([A-Z0-9][A-Z0-9\-]{4,})/i);
@@ -142,17 +202,69 @@ export function parsearValoracion(texto) {
     const referencia = /\d/.test(refCruda) ? refCruda.replace(/-/g, "").toUpperCase() : "";
     const esManoObra = /mano de obra|horas? de|desmont|montaje|diagnosis|diagnóstico|pintura|chapa|reparacion|reparación|sustituir|sustitucion|sustitución/.test(baja);
     const tipo = esManoObra && !referencia ? "mano_obra" : "pieza";
-    lineas.push({ concepto: concepto.slice(0, 120), referencia, tipo, precio: imp, dudosa: !referencia && tipo === "pieza" });
+    lineas.push({ concepto: concepto.slice(0, 120), referencia, tipo,
+      cantidad: cu.cantidad, precio_unitario: cu.unitario, precio: cu.total, precio_pdf: cu.total,
+      nota: cu.nota || "", dudosa: !referencia && tipo === "pieza" });
   }
   if (!lineas.length) dudosos.push("No se detectaron líneas con importe");
-  const suma = Math.round(lineas.reduce((s, l) => s + l.precio, 0) * 100) / 100;
-  if (totales.base != null && Math.abs(suma - totales.base) > 0.02)
-    dudosos.push(`Las líneas suman ${suma.toFixed(2)} € y la base del PDF es ${totales.base.toFixed(2)} €: revisa importes (pueden llevar IVA)`);
+  const sumaPdf = Math.round(lineas.reduce((sum, l) => sum + l.precio_pdf, 0) * 100) / 100;
+  const tol = Math.max(0.02, sumaPdf * 0.005);
+  const cerca = (a, b) => a != null && b != null && Math.abs(a - b) <= tol;
+
+  // IVA incluido o no: se decide por números, no por fe. Si las líneas
+  // suman el TOTAL, llevan IVA y se pasan a sin IVA. Si suman la BASE (o
+  // base×1,21 = total), ya van sin IVA. El texto «IVA incluido» refuerza.
+  let ivaIncluido = false;
+  if (lineas.length) {
+    if (cerca(sumaPdf, totales.base)) ivaIncluido = false;
+    else if (cerca(sumaPdf, totales.total)) ivaIncluido = true;
+    else if (totales.total != null && cerca(Math.round(sumaPdf * 1.21 * 100) / 100, totales.total)) ivaIncluido = false;
+    else if (ivaIncluidoTexto) ivaIncluido = true;
+    else if (totales.base != null)
+      dudosos.push(`Las líneas suman ${sumaPdf.toFixed(2)} € y la base del PDF es ${totales.base.toFixed(2)} €: revisa importes antes de crear`);
+    else if (totales.total != null)
+      dudosos.push(`Las líneas suman ${sumaPdf.toFixed(2)} € y el total del PDF es ${totales.total.toFixed(2)} €: no cuadra ni con IVA ni sin IVA, revisa importes`);
+  }
+  if (ivaIncluido && lineas.length) {
+    // Base objetivo: la del PDF, o total−IVA, o total÷1,21. Se ajusta la
+    // línea mayor para que la suma sin IVA cuadre al céntimo.
+    let baseObjetivo = totales.base;
+    if (baseObjetivo == null && totales.total != null && totales.iva != null)
+      baseObjetivo = Math.round((totales.total - totales.iva) * 100) / 100;
+    if (baseObjetivo == null && totales.total != null)
+      baseObjetivo = Math.round(totales.total / 1.21 * 100) / 100;
+    for (const l of lineas) {
+      l.precio = Math.round(l.precio_pdf / 1.21 * 100) / 100;
+      l.precio_unitario = Math.round(l.precio_unitario / 1.21 * 100) / 100;
+    }
+    if (baseObjetivo != null) {
+      const sumaBase = Math.round(lineas.reduce((sum, l) => sum + l.precio, 0) * 100) / 100;
+      const dif = Math.round((baseObjetivo - sumaBase) * 100) / 100;
+      if (dif !== 0 && Math.abs(dif) <= 0.05) {
+        const mayor = lineas.reduce((a, b) => (b.precio > a.precio ? b : a), lineas[0]);
+        mayor.precio = Math.round((mayor.precio + dif) * 100) / 100;
+        if (mayor.cantidad > 0)
+          mayor.precio_unitario = Math.round(mayor.precio / mayor.cantidad * 100) / 100;
+      }
+      if (totales.base == null) { totales.base = baseObjetivo; totales.base_inferida = true; }
+    }
+    dudosos.push("IVA incluido detectado: líneas pasadas a sin IVA (÷1,21), revísalas");
+  }
+  if (totales.base == null && totales.total != null && totales.iva != null) {
+    totales.base = Math.round((totales.total - totales.iva) * 100) / 100;
+    totales.base_inferida = true;
+  }
+  if (totales.iva == null && totales.base != null && totales.total != null)
+    totales.iva = Math.round((totales.total - totales.base) * 100) / 100;
   if (totales.total != null && totales.base != null && totales.iva != null &&
       Math.abs(totales.base + totales.iva - totales.total) > 0.02)
     dudosos.push("Base + IVA no cuadra con el total del PDF");
+  if (lineas.some((l) => l.nota)) dudosos.push("Hay líneas donde cantidad × unitario no cuadra con su total: míralas");
   if (lineas.some((l) => l.dudosa)) dudosos.push("Hay piezas sin referencia: compruébalas antes de pedir");
-  return { matricula, vin, cliente, telefono, email: emailM ? emailM[0] : "", km, vehiculo, averia, lineas, totales, suma_lineas: suma, dudosos };
+  const suma = Math.round(lineas.reduce((sum, l) => sum + l.precio, 0) * 100) / 100;
+  return { matricula, vin, cliente, telefono, email: emailM ? emailM[0] : "", km, vehiculo, averia,
+    lineas, totales, suma_lineas: suma, suma_pdf: sumaPdf,
+    iva_incluido_detectado: ivaIncluido, dudosos };
 }
 
 export default async function handler(req, res) {

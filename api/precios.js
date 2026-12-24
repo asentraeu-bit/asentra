@@ -28,6 +28,32 @@ const sinAcentos = (s) => String(s || "").toLowerCase().normalize("NFD").replace
 // devolvía un kit de bicicleta Muc-Off). Se mira título y enlace.
 const NO_COCHE = /\b(bicicleta|bicicletas|bici|ciclismo|ciclista|bike|biking|cycling|fahrrad|velo|mtb|e-?bike|moto|motos|motocicleta|motorcycle|motorrad|motocross|scooter|patinete|juguete|juguetes|toy|toys|infantil|nino|ninos|kids|quad|atv|muc-?off|tubeless)\b/;
 const esDeCoche = (p) => !NO_COCHE.test(sinAcentos(`${p?.titulo || ""} ${p?.url || ""}`));
+// Exacta SOLO si el título o la referencia del producto llevan la referencia
+// buscada. La URL, el texto de la página o salir en la búsqueda no bastan:
+// eso es equivalente y exige confirmación de compatibilidad en la app.
+export function contieneReferencia(texto, refNorm) {
+  if (!refNorm || refNorm.length < 4) return false;
+  const t = norm(texto);
+  let i = t.indexOf(refNorm);
+  while (i >= 0) {
+    const antes = i > 0 ? t[i - 1] : "";
+    const despues = t[i + refNorm.length] || "";
+    // Pegada a otro dígito = otra referencia más larga, no la buscada.
+    if (!/\d/.test(antes) && !/\d/.test(despues)) return true;
+    i = t.indexOf(refNorm, i + 1);
+  }
+  return false;
+}
+export function esExactaProducto(p, refNorm) {
+  return contieneReferencia(p?.titulo, refNorm) ||
+    contieneReferencia(p?.referencia_producto, refNorm);
+}
+function envioDeOferta(of) {
+  const sd = Array.isArray(of?.shippingDetails) ? of.shippingDetails[0] : of?.shippingDetails;
+  const v = sd?.shippingRate?.value ?? sd?.shippingRate?.price ?? null;
+  const n = v == null ? null : Number(String(v).replace(",", "."));
+  return Number.isFinite(n) && n >= 0 && n < 1000 ? Math.round(n * 100) / 100 : null;
+}
 const texto = (html) => String(html || "")
   .replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ")
   .replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&")
@@ -78,10 +104,11 @@ function productosJsonLd(html, base) {
           const alto = Number(String(of.highPrice ?? "").replace(",", "."));
           salida.push({
             titulo: String(n.name || "").slice(0, 140),
+            referencia_producto: String(n.sku || n.mpn || n.gtin13 || n.gtin || n.productID || n.model || "").slice(0, 60),
             precio: Math.round(precio * 100) / 100,
             precio_alto: alto > precio && alto < 20000 ? Math.round(alto * 100) / 100 : null,
             tiendas: Number(of.offerCount) > 0 ? Number(of.offerCount) : null,
-            envio: null, plazo_dias: null,
+            envio: envioDeOferta(of), plazo_dias: null,
             stock: Number(of.offerCount) > 1 ? `Precio desde, en ${of.offerCount} tiendas (comparador)`
               : /InStock/i.test(String(of.availability || "")) ? "En stock según la tienda"
               : /OutOfStock|SoldOut/i.test(String(of.availability || "")) ? "Sin stock según la tienda" : "",
@@ -142,8 +169,8 @@ async function fuentePublica(f, consulta, refNorm, consultaEnlaces) {
       return { fuente: f.nombre, estado: "bloqueada", ofertas: [] };
     if (!busq.ok) return { fuente: f.nombre, estado: "sin_respuesta", ofertas: [] };
 
-    // Exacta solo si el título lleva la referencia; la URL puede engañar.
-    const esExacta = (p) => refNorm.length >= 4 && norm(p.titulo).includes(refNorm);
+    const esExacta = (p) => esExactaProducto(p, refNorm);
+    const caducaAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
     const ofertas = [];
     // Exactas primero; el resto de la búsqueda son equivalentes/parecidos
     // reales de la fuente, etiquetados, nunca como si fueran la referencia.
@@ -151,18 +178,23 @@ async function fuentePublica(f, consulta, refNorm, consultaEnlaces) {
       .sort((a, b) => (esExacta(b) - esExacta(a)) || a.precio - b.precio);
     for (const p of directas.slice(0, 4))
       ofertas.push({ proveedor: f.nombre, ...p, exacta: esExacta(p), pais: f.pais || "ES", pais_nombre: f.pais_nombre || "España", tipo_fuente: f.tipo_fuente || "Comparador", oficial: false,
+        envio_publicado: p.envio != null,
         total: Math.round((p.precio + (p.envio || 0)) * 100) / 100,
-        fuente: f.nombre, consultada_at: ahora, publico: true });
+        total_sin_envio: p.envio == null,
+        fuente: f.nombre, consultada_at: ahora, caduca_at: caducaAt, publico: true });
 
     if (!ofertas.some((o) => o.exacta)) {
       for (const enlace of enlacesCandidatos(busq.cuerpo, busq.url, refNorm, consultaEnlaces || consulta)) {
         const prod = await bajar(enlace, 5000).catch(() => null);
         if (!prod || !prod.ok) continue;
-        if (refNorm.length >= 4 && !norm(texto(prod.cuerpo)).includes(refNorm)) continue;
+        // Aunque la página mencione la referencia, exacta solo si la lleva
+        // el título o la referencia del producto (JSON-LD).
         for (const p of productosJsonLd(prod.cuerpo, prod.url).filter(esDeCoche).slice(0, 2))
-          ofertas.push({ proveedor: f.nombre, ...p, exacta: refNorm.length >= 4, pais: f.pais || "ES", pais_nombre: f.pais_nombre || "España", tipo_fuente: f.tipo_fuente || "Comparador", oficial: false,
+          ofertas.push({ proveedor: f.nombre, ...p, exacta: esExacta(p), pais: f.pais || "ES", pais_nombre: f.pais_nombre || "España", tipo_fuente: f.tipo_fuente || "Comparador", oficial: false,
+            envio_publicado: p.envio != null,
             total: Math.round((p.precio + (p.envio || 0)) * 100) / 100,
-            url: p.url || prod.url, fuente: f.nombre, consultada_at: ahora, publico: true });
+            total_sin_envio: p.envio == null,
+            url: p.url || prod.url, fuente: f.nombre, consultada_at: ahora, caduca_at: caducaAt, publico: true });
         if (ofertas.some((o) => o.exacta)) break;
       }
     }
@@ -220,7 +252,7 @@ export default async function handler(req, res) {
     if (!ses?.usuario) return res.status(401).json({ error: "Sesión caducada" });
     if (ses.usuario.rol === "mecanico") return res.status(403).json({ error: "Sin permiso" });
 
-    const clave = "v42:" + ambito + ":" + norm(consulta);
+    const clave = "v47:" + ambito + ":" + norm(consulta);
     const guardado = cache.get(clave);
     if (guardado && Date.now() - guardado.cuando < CACHE_MS)
       return res.status(200).json({ ...guardado.body, cache: true });
@@ -260,6 +292,7 @@ export default async function handler(req, res) {
       tiendas: base.reduce((s, o) => s + (o.tiendas || 1), 0),
       fuentes_ok: resultados.filter((r) => r.estado === "ok").length,
       exactas: exactas.length,
+      mejor_sin_envio_publicado: base.some((o) => o.total === Math.min(...base.map((x) => x.total)) && o.envio == null),
       mejor_es: base.some((o) => o.pais === "ES") ? Math.min(...base.filter((o) => o.pais === "ES").map((o) => o.total)) : null,
       mejor_europa: base.some((o) => o.pais !== "ES") ? Math.min(...base.filter((o) => o.pais !== "ES").map((o) => o.total)) : null,
     } : null;
@@ -271,6 +304,7 @@ export default async function handler(req, res) {
       consulta, referencia: refLimpia || ref, ambito, ofertas, resumen, sugerencias,
       fuentes: resultados.map((r) => ({ fuente: r.fuente, estado: r.estado, n: r.ofertas.length })),
       consultada_at: new Date().toISOString(),
+      caduca_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
       aviso: "Precio público de comparador/tienda, no precio oficial de distribuidor. Tu distribuidor puede darte otro. Envío y plazo solo si la tienda los publica. Fuera de España el envío puede variar.",
     };
     if (ofertas.length) cache.set(clave, { cuando: ahora, body });

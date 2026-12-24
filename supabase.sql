@@ -1428,3 +1428,16 @@ begin
 end $$;
 grant execute on function public.panel_tarea_excepcion_jefe(text,uuid,int,text,text)
   to anon,authenticated;
+
+
+-- ===== v47 (2026-12-24): anti-duplicados al crear coche =====
+-- Idempotente. El token del cliente nace una vez por formulario en la app
+-- (doble toque/reintento/cola reusan el mismo); este índice único lo hace
+-- imposible de duplicar también entre móviles. Si hubiera tokens repetidos
+-- de antes, la creación del índice fallará: revisar duplicados primero con
+--   select token,count(*) from public.ordenes group by token having count(*)>1;
+create unique index if not exists ordenes_token_unico
+  on public.ordenes(token) where token is not null and token<>'';
+-- Aviso de matrícula abierta: búsqueda rápida de coches no entregados.
+create index if not exists ordenes_matricula_abierta
+  on public.ordenes(upper(replace(matricula,' ',''))) where estado<>'entregado';

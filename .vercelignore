@@ -1,0 +1,6 @@
+docs/
+supabase.sql
+*.sql
+*.tar.gz
+*.tgz
+README.md

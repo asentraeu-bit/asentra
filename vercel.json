@@ -1,0 +1,10 @@
+{
+  "rewrites": [
+    {"source": "/docs/(.*)", "destination": "/no-existe-404.html"},
+    {"source": "/supabase.sql", "destination": "/no-existe-404.html"},
+    {"source": "/(.*).sql", "destination": "/no-existe-404.html"},
+    {"source": "/(.*).tar.gz", "destination": "/no-existe-404.html"},
+    {"source": "/(.*).tgz", "destination": "/no-existe-404.html"},
+    {"source": "/README.md", "destination": "/no-existe-404.html"}
+  ]
+}

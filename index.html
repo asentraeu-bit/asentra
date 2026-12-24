@@ -122,6 +122,7 @@ nav button{min-height:48px;padding:10px 14px;color:#48484a;font-weight:700;white
 @media(max-width:380px){.wrap{padding-bottom:104px!important}nav{grid-template-columns:none!important}}
 .modulo-cabecera{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.modulo-cabecera .badge{flex:none;margin-top:2px}
 .ofertas{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.oferta{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:9px;background:#fbfbfd}.oferta.mejor{border-color:rgba(36,138,61,.45);background:#e6f4ea}.oferta b{overflow-wrap:anywhere}.oferta .precio{font-size:19px;font-weight:850;white-space:nowrap}.oferta-form{display:grid;grid-template-columns:1.2fr .7fr .7fr .7fr;gap:8px;margin-top:10px}.oferta-form input{padding:12px}.oferta-form .url{grid-column:1/-1}@media(max-width:640px){.oferta-form{grid-template-columns:1fr 1fr}.oferta{flex-direction:column}.oferta .precio{white-space:normal}}
+.proveedor-fav{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}.proveedor-fav select{min-height:52px;font-size:17px}.proveedor-abrir{min-height:52px;padding:12px 18px;background:var(--blue);color:#fff;border-radius:12px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}.pedir-precio{margin-top:12px;padding:14px;border-radius:14px;background:#f2f2f7}.pedir-precio h4{margin:0 0 6px;font-size:17px}.pedir-precio .acciones button,.pedir-precio .acciones a{min-height:50px;flex:1 1 140px}.pedir-precio a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}@media(max-width:640px){.proveedor-fav{grid-template-columns:1fr}.proveedor-abrir{width:100%}}
 .presencial,.correo-factura,.llamada-plus{border:1px solid var(--line);border-radius:19px;padding:16px;margin-top:14px;background:#fbfbfd}.presencial canvas{height:170px}.guion{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px;line-height:1.5}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
@@ -1243,6 +1244,28 @@ function configComercial(configuracion){
   plan_plus_llamadas:!!c.plan_plus_llamadas,
   proveedor_llamadas:String(c.proveedor_llamadas||"Sinfonai").trim()||"Sinfonai"};
 }
+const PROVEEDORES_PIEZAS=[
+ {id:"adparts",nombre:"AD Parts",url:"https://www.adparts.com/",nota:"Distribuidor local AD. Abre tu cuenta para precio y stock."},
+ {id:"serca",nombre:"Serca",url:"https://www.serca.es/",nota:"Distribuidor local Serca / Next. Abre tu cuenta para precio y stock."},
+ {id:"groupauto",nombre:"Groupauto",url:"https://www.groupautounioniberica.com/",nota:"Distribuidor local Groupauto. Abre tu cuenta para precio y stock."},
+ {id:"recambiofacil",nombre:"Recambiofacil",url:"https://www.recambiofacil.com/",nota:"Solo profesionales. Abre tu cuenta para comparar y pedir."},
+ {id:"tecdoc",nombre:"TecDoc",url:"https://www.tecalliance.net/es/productos?solucion=catalogo-ecommerce&familia=tecdoc",nota:"Catálogo para identificar la pieza. No vende: precio y stock en tu distribuidor."},
+ {id:"otro",nombre:"Otro proveedor",url:"",nota:"Tu distribuidor de siempre, con tu enlace."}];
+function configProveedores(configuracion){
+ const c=configuracion?.modulos?.proveedores_piezas||{};
+ const favorito=PROVEEDORES_PIEZAS.some(x=>x.id===c.favorito)?c.favorito:"adparts";
+ return{favorito,otro_nombre:String(c.otro_nombre||"").trim(),otro_url:urlCompraValida(c.otro_url),
+  whatsapp:String(c.whatsapp||"").replace(/\D/g,""),correo:String(c.correo||"").trim()};}
+function proveedorFavorito(configuracion){
+ const c=configProveedores(configuracion),base=PROVEEDORES_PIEZAS.find(x=>x.id===c.favorito)||PROVEEDORES_PIEZAS[0];
+ return base.id==="otro"?{...base,nombre:c.otro_nombre||"Otro proveedor",url:c.otro_url}:base;}
+function telProveedorWA(tel){let d=String(tel||"").replace(/\D/g,"");if(d.startsWith("0034"))d=d.slice(2);if(d.length===9)d="34"+d;return d.length>=11&&d.length<=15?d:"";}
+function textoPedirPrecio(o,p,configuracion){
+ const prov=proveedorFavorito(configuracion);
+ return["Hola, soy de "+(configuracion?.nombre||"mi taller")+". ¿Me das precio, stock y plazo de esta pieza?",
+ "Pieza: "+(p?.nombre||"—"),p?.referencia?"Referencia: "+p.referencia:"",o?.matricula?"Matrícula: "+o.matricula:"",
+ o?.datos?.vin?"VIN: "+o.datos.vin:"",p?.zona?"Zona: "+[p.zona,p.lado].filter(Boolean).join(" "):"",
+ "Proveedor elegido en Asentra: "+prov.nombre,"Gracias."].filter(Boolean).join("\n");}
 function validarAprobacionPresencial(indices,firma){
  if(!Array.isArray(indices)||!indices.length)return"Marca al menos una tarea para aprobar.";
  if(!String(firma||"").startsWith("data:image/"))return"El cliente tiene que firmar en la pantalla.";
@@ -1615,17 +1638,28 @@ function datoPieza(etiqueta,valor,falta=false){
 function comparadorPieza(o,p,i){
  const ofertas=ofertasOrdenadas(p),mejor=ofertas[0];
  const filas=ofertas.map((x,j)=>`<div class="oferta ${j===0?"mejor":""}"><div><b>${esc(x.proveedor)}</b>${j===0?' <span class="badge ok">Más barata guardada</span>':""}
-  <div class="sub">${eur(x.precio)} + envío ${eur(x.envio||0)}${x.plazo_dias?" · plazo "+esc(x.plazo_dias)+(Number(x.plazo_dias)===1?" día":" días"):" · sin plazo"}${x.actualizada_at?" · guardada "+fecha(x.actualizada_at):""}</div>
+  <div class="sub">${eur(x.precio)} + envío ${eur(x.envio||0)}${x.stock?" · stock: "+esc(x.stock):" · stock sin guardar"}${x.plazo_dias?" · plazo "+esc(x.plazo_dias)+(Number(x.plazo_dias)===1?" día":" días"):" · sin plazo"}${x.actualizada_at?" · guardada "+fecha(x.actualizada_at):""}</div>
   <div class="acciones"><button class="small" onclick="elegirOfertaPieza('${o.id}',${i},${j})">Elegir esta</button>
   ${x.url?`<a class="btn" style="background:var(--blue)" target="_blank" rel="noopener noreferrer" href="${esc(x.url)}">Abrir compra</a>`:""}</div></div>
   <div class="precio">${eur(deCent(x.totalCent))}</div></div>`).join("");
- return`<details class="ofertas" ${ofertas.length?"open":""}><summary><b>Comparar proveedores (${ofertas.length})</b>${mejor?" · mejor "+esc(mejor.proveedor)+" "+eur(deCent(mejor.totalCent)):" · añade precios reales"}</summary>
- <p class="sub">Precios guardados por el taller; Asentra no inventa precios ni compra. El total suma pieza + envío.</p>${filas}
+ const prov=proveedorFavorito(config),cfgProv=configProveedores(config),telProv=telProveedorWA(cfgProv.whatsapp),msgPrecio=textoPedirPrecio(o,p,config);
+ const waProv=telProv?"https://wa.me/"+telProv+"?text="+encodeURIComponent(msgPrecio):"";
+ const mailProv=emailValido(cfgProv.correo)?"mailto:"+encodeURIComponent(cfgProv.correo)+"?subject="+encodeURIComponent("Precio pieza "+o.matricula+" · "+p.nombre)+"&body="+encodeURIComponent(msgPrecio):"";
+ return`<div class="pedir-precio"><h4>Pedir precio a ${esc(prov.nombre)}</h4>
+ <p class="sub">${esc(prov.nota)} Asentra prepara el mensaje; tú lo envías. Nada se manda solo.</p>
+ <div class="acciones">${prov.url?`<a class="btn proveedor-abrir" target="_blank" rel="noopener noreferrer" href="${esc(prov.url)}">Abrir buscador</a>`:'<button class="small" disabled>Falta tu enlace en Ajustes</button>'}
+ ${waProv?`<a class="btn" style="background:#248a3d;color:#fff" target="_blank" rel="noopener noreferrer" href="${esc(waProv)}">WhatsApp proveedor</a>`:""}
+ ${mailProv?`<a class="btn" style="background:var(--blue);color:#fff" href="${esc(mailProv)}">Correo proveedor</a>`:""}
+ <button class="small" onclick="copiarMensajePrecio('${o.id}',${i})">Copiar mensaje</button></div>
+ ${!telProv&&!mailProv?'<p class="sub">Guarda WhatsApp o correo del proveedor en Ajustes y aquí saldrá el botón directo.</p>':""}</div>
+ <details class="ofertas" ${ofertas.length?"open":""}><summary><b>Comparar proveedores (${ofertas.length})</b>${mejor?" · mejor "+esc(mejor.proveedor)+" "+eur(deCent(mejor.totalCent)):" · añade precios reales"}</summary>
+ <p class="sub">Guarda la respuesta real: precio + envío, plazo y stock. Asentra no inventa precios ni compra. La mejor sale primera.</p>${filas}
  <div class="oferta-form">
-  <input id="oferta-prov-${o.id}-${i}" placeholder="Proveedor" aria-label="Proveedor de la oferta">
+  <input id="oferta-prov-${o.id}-${i}" placeholder="Proveedor" aria-label="Proveedor de la oferta" value="${esc(proveedorFavorito(config).nombre)}">
   <input id="oferta-precio-${o.id}-${i}" inputmode="decimal" placeholder="Precio €" aria-label="Precio de la oferta">
   <input id="oferta-envio-${o.id}-${i}" inputmode="decimal" placeholder="Envío €" aria-label="Envío de la oferta">
   <input id="oferta-plazo-${o.id}-${i}" inputmode="numeric" placeholder="Días" aria-label="Plazo en días">
+  <input id="oferta-stock-${o.id}-${i}" placeholder="Stock: sí / no / 3 uds." aria-label="Stock de la oferta">
   <input class="url" id="oferta-url-${o.id}-${i}" inputmode="url" placeholder="Enlace de compra https://…" aria-label="Enlace de compra">
  </div><div class="acciones"><button class="small" onclick="anadirOfertaPieza('${o.id}',${i})">Guardar precio</button></div></details>`;
 }
@@ -1636,7 +1670,7 @@ window.anadirOfertaPieza=async(id,i)=>{
  if(!proveedor||precio<=0)return aviso("Pon proveedor y precio real de la oferta.");
  if(envio<0||(plazo!==null&&(plazo<0||plazo>365)))return aviso("Revisa envío y plazo de la oferta.");
  if(urlRaw&&!url)return aviso("El enlace de compra debe empezar por http:// o https://");
- const oferta={proveedor,precio,envio,plazo_dias:plazo,url,actualizada_at:new Date().toISOString()};
+ const oferta={proveedor,precio,envio,plazo_dias:plazo,stock:val("stock"),url,actualizada_at:new Date().toISOString()};
  p.ofertas=[...(p.ofertas||[]).filter(x=>String(x.proveedor||"").trim().toLowerCase()!==proveedor.toLowerCase()),oferta];
  o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Precio guardado: "+p.nombre+" en "+proveedor,porque:eur(deCent(totalOfertaCent(oferta)))+" con envío"}];
  try{await guardar(o);pintar();aviso("Precio guardado. La más barata sale primero.",true);}catch(e){aviso(e.message);}
@@ -1648,6 +1682,8 @@ window.elegirOfertaPieza=async(id,i,j)=>{
  o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Proveedor elegido para "+p.nombre+": "+x.proveedor,porque:eur(p.coste)+" con envío; compra manual"}];
  try{await guardar(o);pintar();aviso("Elegida "+x.proveedor+". Abre el enlace para comprar; Asentra no compra sola.",true);}catch(e){aviso(e.message);}
 };
+window.copiarMensajePrecio=async(id,i)=>{const o=ordenes.find(x=>x.id===id),p=o?.piezas?.[i];if(!o||!p)return;
+ try{await navigator.clipboard.writeText(textoPedirPrecio(o,p,config));aviso("Mensaje de precio copiado.",true);}catch(e){prompt("Copia el mensaje:",textoPedirPrecio(o,p,config));}};
 function tarjetaPieza(o,p,i,enGlobal=true){
  const tarea=p.tarea!==undefined&&p.tarea!==null&&p.tarea!==""?o.lineas?.[Number(p.tarea)]?.concepto:"General: bloquea todo el coche";
  const zona=[p.zona,p.lado].filter(Boolean).join(" · ");
@@ -1698,11 +1734,19 @@ function pintarPiezas(){
   (filtroPiezas==="recibidas"&&["recibida","instalada"].includes(x.p.estado))||(filtroPiezas==="rotas"&&esPiezaRota(x.p));
  const lista=todas.filter(x=>pasaFiltro(x)&&coincidePieza(x.o,x.p,busquedaPiezas))
   .sort((a,b)=>ordenPieza(a)[0]-ordenPieza(b)[0]||ordenPieza(a)[1]-ordenPieza(b)[1]||String(a.o.matricula).localeCompare(String(b.o.matricula)));
+ const provFav=proveedorFavorito(config);
  document.getElementById("app").innerHTML=`<section class="card"><h2>Piezas</h2>
  <p class="sub">Qué pedir, qué viene, qué ha llegado y dónde está guardado. Retrasadas primero.</p>
+ <div class="proveedor-fav"><div><label>Proveedor favorito del taller</label>
+ <select id="proveedor-favorito" ${esJefe()?"":"disabled"}>${PROVEEDORES_PIEZAS.map(x=>`<option value="${x.id}" ${configProveedores(config).favorito===x.id?"selected":""}>${x.id==="otro"&&configProveedores(config).otro_nombre?esc(configProveedores(config).otro_nombre):x.nombre}</option>`).join("")}</select>
+ <p class="sub">${esc(provFav.nota)}${esJefe()?"":" El jefe lo cambia en Ajustes."}</p></div>
+ ${provFav.url?`<a class="proveedor-abrir" target="_blank" rel="noopener noreferrer" href="${esc(provFav.url)}">Abrir ${esc(provFav.nombre)}</a>`:'<button class="small" disabled>Falta enlace en Ajustes</button>'}</div>
  <input id="buscarpieza" placeholder="Buscar matrícula, VIN, referencia, pieza, zona o estantería" value="${esc(busquedaPiezas)}">
  <div class="chips">${filtros.map(([k,t,n])=>`<button class="chip ${filtroPiezas===k?"act":""}" onclick="setFiltroPiezas('${k}')">${t} (${n})</button>`).join("")}</div>
  <div id="listapiezas">${lista.map(x=>tarjetaPieza(x.o,x.p,x.i,true)).join("")||'<div class="vacio"><b>Ninguna pieza aquí</b>Cambia el filtro o revisa la búsqueda.</div>'}</div></section>`;
+ const selProv=document.getElementById("proveedor-favorito");
+ if(selProv&&esJefe())selProv.onchange=async()=>{try{const modulos={...(config.modulos||{}),proveedores_piezas:{...configProveedores(config),favorito:selProv.value}};
+  config=await rpc("panel_guardar_config",{p_sesion:sesion,p_nombre:config.nombre,p_modulos:modulos});guardarCache();pintar();aviso("Proveedor favorito guardado.",true);}catch(e){aviso(e.message);pintar();}};
  const input=document.getElementById("buscarpieza");
  input.oninput=e=>{busquedaPiezas=e.target.value;const pos=input.selectionStart;pintarPiezas();
   const nuevo=document.getElementById("buscarpieza");nuevo.focus();nuevo.setSelectionRange(pos,pos);};
@@ -3297,6 +3341,14 @@ function pintarAjustes(){
  <input id="proveedor-llamadas" value="Sinfonai" readonly aria-readonly="true"></div></div>
  <label class="check"><input type="checkbox" id="plan-plus-llamadas" ${configComercial(config).plan_plus_llamadas?"checked":""}><span>Plan Plus de llamadas activado para este taller</span></label>
  <p class="sub">Proveedor: Sinfonai. <span id="estado-sinfonai">Comprobando servidor…</span> La clave vive solo en el servidor, nunca aquí. Cada coche necesita permiso del cliente.</p>
+ <h3>Proveedor de piezas favorito</h3>
+ <p class="sub">Elige dónde busca tu taller. Asentra abre tu cuenta; no guarda tu contraseña ni inventa precio o stock.</p>
+ <label>Proveedor favorito</label><select id="prov-favorito">${PROVEEDORES_PIEZAS.map(x=>`<option value="${x.id}" ${configProveedores(config).favorito===x.id?"selected":""}>${x.nombre}</option>`).join("")}</select>
+ <div class="row"><div><label>Otro proveedor: nombre</label><input id="prov-otro-nombre" value="${esc(configProveedores(config).otro_nombre)}" placeholder="Ej.: Recambios Martín"></div>
+ <div><label>Otro proveedor: tu enlace</label><input id="prov-otro-url" inputmode="url" value="${esc(configProveedores(config).otro_url)}" placeholder="https://…"></div></div>
+ <div class="row"><div><label>WhatsApp del proveedor</label><input id="prov-whatsapp" inputmode="tel" value="${esc(configProveedores(config).whatsapp)}" placeholder="6XX XXX XXX"></div>
+ <div><label>Correo del proveedor</label><input id="prov-correo" inputmode="email" value="${esc(configProveedores(config).correo)}" placeholder="pedidos@proveedor.es"></div></div>
+ <p class="sub">Con WhatsApp o correo guardado, en cada pieza sale “Pedir precio” con matrícula, VIN y referencia ya escritos.</p>
  <p><button class="primary" id="guardar">Guardar ajustes</button></p>
  <h3>Exportar para el gestor</h3>
  <p class="sub">CSV limpio con fecha, factura, cliente, matrícula, VIN, base, IVA, total, reparto, pagado y pendiente. Se abre en Excel.</p>
@@ -3309,8 +3361,17 @@ function pintarAjustes(){
  <button id="salir">Cerrar sesión en este móvil</button>
  <p class="sub">Cada empleado entra con su PIN personal. El cliente entra solo a su coche con su enlace, sin ver los demás.</p></section>`;
  document.getElementById("guardar").onclick=async()=>{try{
+  const otroUrlRaw=document.getElementById("prov-otro-url").value.trim(),otroUrl=urlCompraValida(otroUrlRaw);
+  if(otroUrlRaw&&!otroUrl)return aviso("El enlace del proveedor debe empezar por https://");
+  const correoProv=document.getElementById("prov-correo").value.trim();
+  if(correoProv&&!emailValido(correoProv))return aviso("Revisa el correo del proveedor.");
+  const waProvRaw=document.getElementById("prov-whatsapp").value.trim();
+  if(waProvRaw&&!telProveedorWA(waProvRaw))return aviso("Revisa el WhatsApp del proveedor.");
   const descuento=Math.min(50,Math.max(0,Number(document.getElementById("descuento-recordatorios").value.replace(",","."))||0));
   const modulos={...(config.modulos||{})};["agenda","fichaje","rentabilidad","seguros"].forEach(k=>modulos[k]=document.getElementById("mod-"+k).checked);
+  modulos.proveedores_piezas={favorito:document.getElementById("prov-favorito").value,
+   otro_nombre:document.getElementById("prov-otro-nombre").value.trim(),otro_url:otroUrl,
+   whatsapp:waProvRaw.replace(/\D/g,""),correo:correoProv};
   modulos.comercial={descuento_recordatorios:descuento,
    plan_plus_llamadas:document.getElementById("plan-plus-llamadas").checked,
    proveedor_llamadas:"Sinfonai"};

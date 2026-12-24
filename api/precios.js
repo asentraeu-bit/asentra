@@ -135,7 +135,8 @@ async function fuentePublica(f, consulta, refNorm) {
       return { fuente: f.nombre, estado: "bloqueada", ofertas: [] };
     if (!busq.ok) return { fuente: f.nombre, estado: "sin_respuesta", ofertas: [] };
 
-    const esExacta = (p) => refNorm.length < 4 || norm(p.titulo + " " + p.url).includes(refNorm);
+    // Exacta solo si el título lleva la referencia; la URL puede engañar.
+    const esExacta = (p) => refNorm.length < 4 || norm(p.titulo).includes(refNorm);
     const ofertas = [];
     // Exactas primero; el resto de la búsqueda son equivalentes/parecidos
     // reales de la fuente, etiquetados, nunca como si fueran la referencia.
@@ -221,7 +222,8 @@ export default async function handler(req, res) {
     const resumen = base.length ? {
       mejor: Math.min(...base.map((o) => o.total)),
       rango_desde: Math.min(...base.map((o) => o.precio)),
-      rango_hasta: Math.max(...base.map((o) => o.precio_alto || o.precio)),
+      // Rango entre precios "desde" de cada comparador (el highPrice trae outliers).
+      rango_hasta: Math.max(...base.map((o) => o.precio)),
       tiendas: base.reduce((s, o) => s + (o.tiendas || 1), 0),
       fuentes_ok: resultados.filter((r) => r.estado === "ok").length,
       exactas: exactas.length,

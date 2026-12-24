@@ -354,7 +354,7 @@ body.en-ficha h1{font-size:20px;font-weight:600}
 .opciones{display:block;background:#fff;border-radius:12px;overflow:hidden}
 .opcion{position:relative;background:#fff;border:0;border-radius:0;padding:10px 16px;min-height:60px;gap:12px;font-weight:400}
 .opcion+.opcion:before{content:"";position:absolute;left:57px;right:0;top:0;height:.5px;background:var(--line)}
-.opcion .icono{width:29px;height:29px;border-radius:7px;background:#e9e9eb;color:var(--text);font-size:16px}
+.opcion .icono:empty{display:none}.opcion .icono{width:29px;height:29px;border-radius:7px;background:#e9e9eb;color:var(--text);font-size:16px}
 .opcion .icono svg{width:18px;height:18px;display:block}
 .opcion.wa .icono{background:#e6f4ea;color:var(--green)}
 .opcion b{font-size:17px;font-weight:400}
@@ -366,6 +366,150 @@ body.en-ficha h1{font-size:20px;font-weight:600}
 .factura-estado{font-weight:600;border-radius:10px}
 .mec-botones button{border-radius:14px;box-shadow:none;font-weight:600}
 @media(max-width:640px){.wrap{padding:12px 16px calc(84px + env(safe-area-inset-bottom))!important}.card{padding:16px;border-radius:12px}h2{font-size:22px}.hoja{border-radius:16px 16px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom))}}
+
+/* ============================================================
+   v30 · Sistema de diseño Apple profesional
+   Tokens: color / espaciado 4-8 / radio / tipografía.
+   Claridad: una acción principal. Deferencia: el contenido
+   manda, el chrome casi desaparece. Profundidad: hairlines y
+   grouped lists, sin sombras ni tarjetas dentro de tarjetas.
+   ============================================================ */
+:root{
+ --bg:#f2f2f7;--surface:#fff;--fill:#e9e9eb;--fill-2:#f2f2f7;
+ --label:#000;--label-2:#3c3c43;--label-3:#8e8e93;
+ --separator:rgba(60,60,67,.18);
+ --blue:#007aff;--blue-soft:rgba(0,122,255,.1);
+ --green:#248a3d;--green-soft:#e6f4ea;--red:#d70015;--red-soft:#fdecea;
+ --orange:#b25000;--orange-soft:#fff4e0;
+ --r-group:12px;--r-control:10px;
+ --text:#000;--muted:#6e6e73;--line:var(--separator);--card:#fff;
+}
+html{-webkit-text-size-adjust:100%}
+body{font-size:16px;line-height:1.4;letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+.wrap{max-width:720px;padding:8px 16px calc(88px + env(safe-area-inset-bottom))!important}
+/* Cabecera discreta: marca pequeña, usuario en una línea */
+header{gap:10px;margin:4px 0 14px;align-items:flex-start}
+.logo{width:36px;height:36px;border-radius:9px;font-size:18px;font-weight:700;background:#000}
+h1{font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+#subtitulo{font-size:13px;color:var(--label-3);margin-top:1px}
+.usuario-bar{display:flex;align-items:center;gap:8px;margin-top:8px;min-width:0}
+.usuario-identidad{display:flex;align-items:center;gap:7px;min-width:0;flex:1}
+.avatar{width:26px;height:26px;flex:none;border-radius:50%;background:var(--fill);color:var(--label-2);display:grid;place-items:center;font-size:13px;font-weight:600}
+.usuario-nombre{font-size:15px;font-weight:600;white-space:nowrap}
+.usuario-rol{font-size:13px;color:var(--label-3);white-space:nowrap}
+.cambiar-usuario{flex:none;background:none;border:0;color:var(--blue);font-size:15px;font-weight:400;padding:6px 2px;min-height:36px;cursor:pointer}
+/* Tipografía: negro solo lo importante */
+h2{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:0 0 6px}
+h3{font-size:17px;font-weight:600;letter-spacing:-.01em;margin:20px 0 8px}
+.sub{font-size:14px;line-height:1.45;color:var(--muted)}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--label-3)}
+b,strong{font-weight:600}
+::selection{background:var(--blue-soft)}
+/* Grupos, no tarjetas flotantes */
+.card{background:var(--surface);border:0;border-radius:var(--r-group);box-shadow:none;padding:16px;margin-bottom:16px}
+.card h2:first-child{margin-top:0}
+/* Controles */
+button{font-family:inherit;border-radius:var(--r-control);min-height:50px;padding:13px 18px;font-size:16px;font-weight:600;background:var(--fill);color:var(--label);transition:opacity .15s,transform .1s;-webkit-tap-highlight-color:transparent}
+button:active{opacity:.65;transform:scale(.985)}
+.primary{background:var(--blue);color:#fff}
+.green{background:var(--green);color:#fff}
+.danger{background:var(--red-soft);color:var(--red)}
+.small{min-height:40px;padding:9px 14px;font-size:15px;font-weight:500;border-radius:var(--r-control);background:var(--fill);color:var(--label)}
+.acciones{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.acciones .small{flex:1 1 auto}
+a{color:var(--blue);text-decoration:none}
+a.btn{background:var(--green);border-radius:var(--r-control);font-weight:600}
+/* Formularios grouped */
+label{font-size:13px;font-weight:500;color:var(--muted);margin:16px 0 6px}
+input,textarea,select{border:.5px solid var(--separator);border-radius:var(--r-control);background:var(--surface);padding:12px 14px;font-size:16px;font-family:inherit;color:var(--label)}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
+input[type=search],.buscador{background:var(--fill);border:0;border-radius:var(--r-control)}
+::placeholder{color:var(--label-3)}
+/* KPIs: fila de 3, número tabular, sin caja dentro de caja */
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:0;background:var(--fill-2);border-radius:var(--r-group);padding:14px 6px;margin:12px 0}
+.kpi{background:none;border-radius:0;padding:0 8px;text-align:center}
+.kpi+.kpi{border-left:.5px solid var(--separator)}
+.kpi b{font-size:21px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;display:block;line-height:1.15}
+.kpi span{font-size:12px;color:var(--muted);line-height:1.25;display:block;margin-top:3px}
+/* Listas de coches: filas con hairline inset */
+.orden{border-top:.5px solid var(--separator);padding:14px 0}
+.orden:first-of-type{border-top:0}
+.orden>b{font-size:17px;font-weight:600;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none;vertical-align:baseline}
+.dot.ok{background:#30d158}.dot.warn{background:#ff9f0a}.dot.bad{background:#ff453a}
+.semaforo{font-size:0;margin-right:2px}
+.badge{font-size:12px;font-weight:600;padding:3px 9px;border-radius:980px;vertical-align:2px}
+.linea-tarea{display:flex;gap:9px;align-items:flex-start;margin-top:9px;font-size:14px;color:var(--label-2);line-height:1.4}
+.linea-tarea .dot{margin-top:5px}
+.linea-tarea b{color:var(--label);font-weight:600}
+.lt-estado{color:var(--muted);font-size:13px}
+/* Login: PIN protagonista, roles en una lista tranquila */
+.login-card{padding:20px 16px}
+.login-card h2{font-size:28px;margin:4px 0 6px}
+.roles-lista{background:var(--fill-2);border-radius:var(--r-group);margin:16px 0 4px;overflow:hidden}
+.rol-fila{display:flex;gap:10px;align-items:baseline;padding:11px 14px;position:relative}
+.rol-fila+.rol-fila:before{content:"";position:absolute;left:14px;right:0;top:0;height:.5px;background:var(--separator)}
+.rol-fila b{flex:none;width:86px;font-size:15px;font-weight:600}
+.rol-fila span{font-size:14px;color:var(--muted)}
+/* Ficha: secciones como un solo grupo con hairlines */
+.ficha{padding:16px}
+.ficha-det{border:0;box-shadow:none;border-radius:0;margin-bottom:0;background:var(--surface)}
+.ficha-det:first-of-type{border-radius:var(--r-group) var(--r-group) 0 0}
+.ficha-det:last-of-type{border-radius:0 0 var(--r-group) var(--r-group);margin-bottom:16px}
+.ficha-det+.ficha-det{border-top:.5px solid var(--separator)}
+.ficha-det>summary{min-height:54px;padding:10px 16px;font-size:16px;font-weight:400;letter-spacing:-.01em}
+.ficha-det>summary span{font-size:14px;font-weight:400;color:var(--label-3);max-width:52%}
+.ficha-det>summary:after{color:#c7c7cc;font-size:20px;font-weight:400}
+.seguro-plus{margin-bottom:16px;border-radius:var(--r-group)}
+.ficha-matricula{font-variant-numeric:tabular-nums}
+.ficha-total b{font-variant-numeric:tabular-nums}
+.ficha-principal{min-height:52px;font-size:17px;font-weight:600;border-radius:var(--r-group);box-shadow:none}
+.ficha-otras-botones button{background:var(--fill);color:var(--label);font-weight:500}
+.ficha-volver{color:var(--blue)}
+/* Piezas / datos: etiqueta pequeña gris, valor normal */
+.dato-pieza span,.pieza-datos span{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--label-3)}
+/* Filtros: segmented discreto, no pastillas compitiendo */
+.filtros button,.filtro{font-weight:500;font-size:14px;min-height:40px}
+/* Mecánico: botones grandes, texto claro */
+.mec-botones button{min-height:60px;font-size:17px;border-radius:14px}
+.vacio{text-align:center;color:var(--muted);padding:28px 20px;font-size:15px;line-height:1.5}
+/* Ajustes: filas grouped */
+.check{min-height:52px;padding:10px 0;gap:12px;font-size:16px}
+.check input{width:24px;height:24px;accent-color:var(--blue)}
+/* Mensajes */
+.msg{border-radius:var(--r-group);font-size:15px;padding:13px 16px}
+.msg.ok{background:var(--green-soft);color:var(--green)}
+.msg.err{background:var(--red-soft);color:var(--red)}
+/* Sheet Avisar: filas iOS */
+.opcion b{font-size:16px}
+.opcion .icono{border-radius:8px}
+.opcion:active{background:var(--fill-2)}
+/* Tab bar: etiqueta siempre legible, activo azul */
+nav button{flex:1 0 66px;min-width:66px}
+nav button span{font-size:10px;font-weight:500}
+nav button.act span{font-weight:600}
+/* Motion discreto */
+@keyframes hojaSube{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+.hoja,.cambio-hoja{animation:hojaSube .28s cubic-bezier(.32,.72,.24,1)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:640px){.wrap{padding:8px 16px calc(88px + env(safe-area-inset-bottom))!important}.card{padding:16px}h2{font-size:22px}}
+
+/* v30b · ajustes tras captura móvil */
+.resp{font-weight:600;color:var(--label)}
+#datosvehiculo{font-weight:400;font-size:13px;margin-top:10px}
+.ayuda summary{font-weight:500;font-size:15px}
+.rent-grid{grid-template-columns:1fr 1fr;gap:10px}
+.rent-kpi{border-radius:var(--r-group);padding:14px}
+.rent-kpi span{font-size:13px;color:var(--muted);display:block}
+.rent-kpi b{font-size:22px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:2px}
+.rent-kpi small{font-size:12px;color:var(--muted)}
+.ficha-det{border-radius:0}
+.card+.ficha-det,.seguro-plus+.ficha-det{border-radius:var(--r-group) var(--r-group) 0 0}
+.ficha-det:not(:has(+ .ficha-det)){border-radius:0 0 var(--r-group) var(--r-group);margin-bottom:16px}
+.piezas-filtros{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.piezas-filtros::-webkit-scrollbar{display:none}
+.piezas-filtros button{flex:none;min-height:38px;padding:8px 14px;font-size:14px;font-weight:500;border-radius:980px}
+.chips{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;margin:12px -16px 4px;padding:0 16px 6px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chip{flex:none;width:auto;min-height:38px;padding:8px 14px;border-radius:980px;font-size:14px;font-weight:500;white-space:nowrap}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -399,7 +543,7 @@ const INFO_ROLES={
  recepcion:{resumen:"Recepción, clientes y cobro.",ventajas:["Crear coches y asignar tareas","Presupuestos, facturas y cobros","Piezas, avisos y WhatsApp"],noVe:"No ve Equipo, Ajustes ni rentabilidad."},
  mecanico:{resumen:"Solo su trabajo, sin distracciones.",ventajas:["Solo sus tareas asignadas","Botones grandes para guantes","Empezar, pausa, terminado y falta pieza"],noVe:"No ve precios, teléfonos, Equipo, Ajustes ni rentabilidad."}
 };
-function tarjetasRoles(){return `<div class="roles-grid">${Object.entries(INFO_ROLES).map(([rol,info])=>`<article class="rol-card ${usuarioActual?.rol===rol?"actual":""}"><h3>${esc(ROLES[rol])}${usuarioActual?.rol===rol?' <span class="badge blue">Ahora</span>':""}</h3><p>${esc(info.resumen)}</p><ul>${info.ventajas.map(v=>`<li>${esc(v)}</li>`).join("")}</ul>${info.noVe?`<p class="no-ve">${esc(info.noVe)}</p>`:""}</article>`).join("")}</div>`;}
+function tarjetasRoles(){return `<div class="roles-lista">${Object.entries(INFO_ROLES).map(([rol,info])=>`<div class="rol-fila"><b>${esc(ROLES[rol])}</b><span>${esc(info.resumen)}</span></div>`).join("")}</div>`;}
 const esJefe=()=>usuarioActual?.rol==="jefe";
 const esRecepcion=()=>usuarioActual?.rol==="recepcion";
 const esMecanico=()=>usuarioActual?.rol==="mecanico";
@@ -408,7 +552,7 @@ function guardarUsuario(u){usuarioActual=u||null;try{u?localStorage.setItem("ase
 function pintarUsuario(){const el=document.getElementById("usuariochip");if(!el)return;
  if(!usuarioActual){el.innerHTML="";return;}
  const inicial=(usuarioActual.nombre||"A").trim().charAt(0).toUpperCase()||"A";
- el.innerHTML=`<div class="usuario-bar"><div class="usuario-identidad"><span class="avatar" aria-hidden="true">${esc(inicial)}</span><span><span class="usuario-nombre">${esc(usuarioActual.nombre)}</span><br><span class="usuario-rol">${esc(ROLES[usuarioActual.rol]||usuarioActual.rol)} · ${esc(INFO_ROLES[usuarioActual.rol]?.resumen||"")}</span></span></div><button class="small cambiar-usuario" type="button" onclick="abrirCambioUsuario()">Cambiar usuario</button></div>`;}
+ el.innerHTML=`<div class="usuario-bar"><div class="usuario-identidad"><span class="avatar" aria-hidden="true">${esc(inicial)}</span><span class="usuario-nombre">${esc(usuarioActual.nombre)}</span><span class="usuario-rol">${esc(ROLES[usuarioActual.rol]||usuarioActual.rol)}</span></div><button class="cambiar-usuario" type="button" onclick="abrirCambioUsuario()">Cambiar</button></div>`;}
 window.cerrarSesion=()=>{cerrarCambioUsuario();sesion="";ordenes=[];empleadosMecanicos=[];empleadosEquipo=[];detalleId=null;vista="hoy";localStorage.removeItem("asentra_sesion");guardarUsuario(null);login();};
 window.cerrarCambioUsuario=()=>{const el=document.getElementById("cambiador");if(el)el.innerHTML="";};
 window.abrirCambioUsuario=()=>{
@@ -990,7 +1134,7 @@ function rentabilidadCoche(o){
  const horasOk=Number.isFinite(horas)&&horas>0&&costeHoraCent>0;
  const costeHorasCent=horasOk?Math.round(horas*costeHoraCent):0;
  const faltan=[];
- if(piezasSinCoste)faltan.push(piezasSinCoste+" pieza(s) sin coste");
+ if(piezasSinCoste)faltan.push(piezasSinCoste+" piezas sin coste");
  if(!horasOk)faltan.push("horas/coste por hora");
  const calculable=!faltan.length;
  const beneficioCent=calculable?cobradoBaseCent-costePiezasCent-costeHorasCent:null;
@@ -1087,13 +1231,13 @@ function textoCocheListo(o,configuracion,link){
  const audio=o?.datos?.audio_cliente;
  return["Hola "+(o?.cliente||"")+", tu coche "+(o?.matricula||"")+" ya está listo para recoger en "+(configuracion?.nombre||"tu taller")+".",
   "Total: "+eur(o?.total||0)+".",
-  audioValido(audio)?"🎧 Te dejamos un audio del taller en tu enlace: "+link:"Tu enlace: "+link].join("\n");
+  audioValido(audio)?"Te dejamos un audio del taller en tu enlace: "+link:"Tu enlace: "+link].join("\n");
 }
 function textoFacturaWhatsApp(o,configuracion,link){
  const audio=o?.datos?.audio_cliente;
  return["Hola "+(o?.cliente||"")+", soy de "+(configuracion?.nombre||"tu taller")+".",
   "Te envío la factura "+(o?.factura_numero||"(pendiente)")+" de tu coche "+(o?.matricula||"")+". Total: "+eur(o?.total||0)+" con IVA.",
-  audioValido(audio)?"🎧 En tu enlace tienes la factura y un audio del taller: "+link:"Puedes verla aquí: "+link].join("\n");
+  audioValido(audio)?"En tu enlace tienes la factura y un audio del taller: "+link:"Puedes verla aquí: "+link].join("\n");
 }
 // CONTACTO-FIN
 
@@ -1129,7 +1273,7 @@ function resumenSeguro(o){
 // PIEZAS-INICIO (lógica pura, probable sin navegador)
 // Una pieza nueva bloquea solo mientras no ha llegado. La pieza rota que se
 // quita se identifica y se guarda, pero nunca bloquea la reparación.
-const ESTADOS_PIEZA={pendiente:"⏳ Por pedir",pedida:"📨 Pedida",en_camino:"🚚 En camino",recibida:"✅ Recibida",instalada:"🔧 Instalada",guardada:"📦 Guardada",entregada:"🤲 Entregada al cliente",tirada:"🗑️ Tirada"};
+const ESTADOS_PIEZA={pendiente:"Por pedir",pedida:"Pedida",en_camino:"En camino",recibida:"Recibida",instalada:"Instalada",guardada:"Guardada",entregada:"Entregada al cliente",tirada:"Tirada"};
 const ZONAS_PIEZA=["Motor","Frenos","Suspensión","Dirección","Transmisión","Escape","Eléctrica","Refrigeración","Carrocería","Interior","Ruedas","Otro"];
 const LADOS_PIEZA=["","Delantero izquierdo","Delantero derecho","Trasero izquierdo","Trasero derecho","Delantero","Trasero","Izquierdo","Derecho","Centro"];
 function hoyISO(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
@@ -1198,12 +1342,12 @@ function bloqueo(o){
  return"";
 }
 function semaforo(o){
- if(["cobrado","entregado"].includes(o.estado))return["🟢","ok","Terminado"];
+ if(["cobrado","entregado"].includes(o.estado))return['<i class="dot ok"></i>',"ok","Terminado"];
  const r=resumenTareas(o);
- if(r.pueden.length&&r.bloqueadas.length)return["🟡","",r.pueden.length+" puede avanzar · "+r.bloqueadas.length+" bloqueada(s)"];
- if(r.bloqueadas.length)return["🔴","bad",r.bloqueadas.length+" tarea(s) bloqueada(s)"];
- if(o.estado==="listo"||o.estado==="facturado")return["🟢","ok",ESTADOS[o.estado]];
- return["🟡","",ESTADOS[o.estado]||o.estado];
+ if(r.pueden.length&&r.bloqueadas.length)return['<i class="dot warn"></i>',"",r.pueden.length+(r.pueden.length===1?" puede avanzar":" pueden avanzar")+" · "+r.bloqueadas.length+(r.bloqueadas.length===1?" bloqueada":" bloqueadas")];
+ if(r.bloqueadas.length)return['<i class="dot bad"></i>',"bad",r.bloqueadas.length+(r.bloqueadas.length===1?" tarea bloqueada":" tareas bloqueadas")];
+ if(o.estado==="listo"||o.estado==="facturado")return['<i class="dot ok"></i>',"ok",ESTADOS[o.estado]];
+ return['<i class="dot warn"></i>',"",ESTADOS[o.estado]||o.estado];
 }
 function esperaTexto(o){
  const desde=o.created_at||o.updated_at;if(!desde)return"";
@@ -1215,7 +1359,7 @@ function esperaTexto(o){
 function fechaPrometida(o){
  if(o.datos?.cita)return"cita "+fecha(o.datos.cita);
  const p=(o.piezas||[]).filter(x=>piezaBloquea(x)&&x.fecha_prometida).sort((a,b)=>new Date(a.fecha_prometida)-new Date(b.fecha_prometida))[0];
- if(p)return"pieza "+p.nombre+" prometida el "+fechaCorta(p.fecha_prometida)+(piezaRetrasada(p)?" · ⚠️ retraso":piezaLlegaHoy(p)?" · llega hoy":"");
+ if(p)return"pieza "+p.nombre+" prometida el "+fechaCorta(p.fecha_prometida)+(piezaRetrasada(p)?" · retraso":piezaLlegaHoy(p)?" · llega hoy":"");
  return"sin fecha prometida";
 }
 function siguienteAccion(o){
@@ -1223,7 +1367,7 @@ function siguienteAccion(o){
  if(o.estado==="listo")return{responsable:"Cliente",que:"Recoger el coche",boton:"Abrir para entregar",accion:`abrir('${o.id}')`,prioridad:1};
  if(o.estado==="facturado"&&falta>0)return{responsable:"Recepción",que:"Cobrar "+eur(falta),boton:"Abrir para cobrar",accion:`abrir('${o.id}')`,prioridad:2};
  if(seguroBloquea(o)){const g=seguroDe(o);
-  return{responsable:"Aseguradora",que:"🔴 No reparar: esperar autorización del seguro"+(g.parte?" · parte "+g.parte:"")+(g.aseguradora?" · "+g.aseguradora:""),
+  return{responsable:"Aseguradora",que:"No reparar: esperar autorización del seguro"+(g.parte?" · parte "+g.parte:"")+(g.aseguradora?" · "+g.aseguradora:""),
    boton:"Abrir Seguros Plus",accion:`abrir('${o.id}')`,prioridad:2};}
  const sinAprobar=r.bloqueadas.filter(t=>!t.aprobada);
  if(sinAprobar.length){
@@ -1236,12 +1380,12 @@ function siguienteAccion(o){
   const piezas=conPieza.flatMap(t=>t.piezas.map(p=>({p,t}))).sort((a,b)=>ordenPieza({p:a.p})[0]-ordenPieza({p:b.p})[0]||ordenPieza({p:a.p})[1]-ordenPieza({p:b.p})[1]);
   const {p,t}=piezas[0],retraso=piezaRetrasada(p),hoy=piezaLlegaHoy(p);
   return{responsable:p.estado==="pendiente"?"Recepción":"Proveedor",
-   que:(p.estado==="pendiente"?"Pedir":"Traer/recibir")+" "+p.nombre+" para "+t.concepto+(p.referencia?" · ref. "+p.referencia:"")+(p.fecha_prometida?" · prometida "+fechaCorta(p.fecha_prometida):"")+(retraso?" · ⚠️ retraso":hoy?" · llega hoy":""),
+   que:(p.estado==="pendiente"?"Pedir":"Traer/recibir")+" "+p.nombre+" para "+t.concepto+(p.referencia?" · ref. "+p.referencia:"")+(p.fecha_prometida?" · prometida "+fechaCorta(p.fecha_prometida):"")+(retraso?" · retraso":hoy?" · llega hoy":""),
    boton:"Ver piezas",accion:"vista='piezas';pintar()",prioridad:retraso?2:hoy?3:4};
  }
  if(r.pueden.length){const t=r.pueden[0];
   return{responsable:"Mecánico",que:(t.estado==="en_curso"?"Terminar: ":"Empezar: ")+t.concepto,
-   boton:t.estado==="en_curso"?"✓ Terminar "+t.concepto:"▶ Empezar "+t.concepto,
+   boton:t.estado==="en_curso"?"Terminar "+t.concepto:"Empezar "+t.concepto,
    accion:t.estado==="en_curso"?`terminarTarea('${o.id}',${t.i})`:`empezarTarea('${o.id}',${t.i})`,prioridad:5};}
  if(falta>0&&r.ts.length&&r.hechas.length===r.ts.length)
   return{responsable:"Recepción",que:"Facturar y cobrar "+eur(falta),boton:"Abrir para facturar",accion:`abrir('${o.id}')`,prioridad:6};
@@ -1365,19 +1509,20 @@ function pintar(){
  const ICONOS_NAV={hoy:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/>',nueva:'<path d="M12 5v14M5 12h14"/>',ordenes:'<path d="M5 7l1.5-3h11L19 7M4 7h16v10H4z"/><circle cx="7.5" cy="17" r="1.6"/><circle cx="16.5" cy="17" r="1.6"/>',mecanico:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5L3 17.6V21h3.4l6.3-6.3a4 4 0 0 0 5-5.4l-2.9 2.9-2.4-.7-.7-2.4z"/>',piezas:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>',avisos:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15zM10 21a2 2 0 0 0 4 0"/>',agenda:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',fichaje:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',rentabilidad:'<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.6-1-1.7-1.5-3-1.5-1.9 0-3.2 1.3-3.2 4s1.3 4 3.2 4c1.3 0 2.4-.5 3-1.5M7 10.5h5M7 13.5h5"/>',equipo:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.8-3 3-4.5 6-4.5s5.2 1.5 6 4.5M16 5.5a3.5 3.5 0 0 1 0 6M18.5 15.7c1.3.7 2.2 2 2.6 4.3"/>',ajustes:'<circle cx="12" cy="12" r="3"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>'};
  nav.innerHTML=tabs.map(([k,t])=>`<button class="${vista===k?"act":""}" data-v="${k}" aria-label="${t}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONOS_NAV[k]||""}</svg><span>${t}</span></button>`).join("");
  nav.querySelectorAll("button").forEach(b=>b.onclick=async()=>{vista=b.dataset.v;detalleId=null;try{await cargar();}catch(e){}pintar();});
+ const act=nav.querySelector("button.act");if(act)nav.scrollLeft=Math.max(0,act.offsetLeft-(nav.clientWidth-act.offsetWidth)/2);
  document.body.classList.toggle("en-ficha",!!detalleId);
  if(detalleId)return pintarDetalle();
  if(vista==="agenda"&&!config.modulos?.agenda)vista="hoy";if(vista==="fichaje"&&!config.modulos?.fichaje)vista="hoy";
  ({hoy:pintarHoy,nueva:pintarNueva,ordenes:pintarOrdenes,mecanico:pintarMecanico,piezas:pintarPiezas,avisos:pintarAvisos,agenda:pintarAgenda,fichaje:pintarFichaje,rentabilidad:pintarRentabilidad,equipo:pintarEquipo,ajustes:pintarAjustes}[vista]||pintarHoy)();
 }
 function lineaTarea(t){
- return`<div class="sub">${t.estado==="hecha"?"✅":t.puede?"🟢":"🔴"} <b>${esc(t.concepto)}</b> · ${eur(t.precio)} sin IVA${t.asignado_nombre?" · 🔧 "+esc(t.asignado_nombre):" · sin asignar"} · ${t.estado==="hecha"?"Hecha":t.puede?(t.estado==="en_curso"?"En curso":"Puede avanzar"):esc(t.motivo)}</div>`;
+ return`<div class="linea-tarea"><i class="dot ${t.estado==="hecha"?"ok":t.puede?"ok":"bad"}"></i><span><b>${esc(t.concepto)}</b> · ${eur(t.precio)} sin IVA${t.asignado_nombre?" · "+esc(t.asignado_nombre):" · sin asignar"}<br><span class="lt-estado">${t.estado==="hecha"?"Hecha":t.puede?(t.estado==="en_curso"?"En curso":"Puede avanzar"):esc(t.motivo)}</span></span></div>`;
 }
 function tarjetaOrden(o){
  const[s,cls,txt]=semaforo(o);const link=location.origin+location.pathname+"?t="+o.token;const r=resumenTareas(o);
  return`<div class="orden"><span class="semaforo">${s}</span> <b>${esc(o.matricula)}</b> · ${esc(o.cliente||"Sin nombre")} · ${eur(o.total)}
  <span class="badge ${cls}">${esc(txt)}</span>
- <div class="sub">${esc(o.averia||"")} · Pagado ${eur(pagado(o))} de ${eur(o.total)}${o.aprobado_at?" · Aprobado "+fecha(o.aprobado_at):""}</div>
+ <div class="sub">${o.averia?esc(o.averia)+" · ":""}Pagado ${eur(pagado(o))} de ${eur(o.total)}${o.aprobado_at?" · Aprobado "+fecha(o.aprobado_at):""}</div>
  ${r.ts.map(lineaTarea).join("")}
  <div class="acciones"><button class="small" onclick="abrir('${o.id}')">Abrir coche</button>
  <button class="small" onclick="copiar('${link}')">Copiar link mágico</button></div></div>`;
@@ -1438,21 +1583,21 @@ function tarjetaPieza(o,p,i,enGlobal=true){
  const estado=ESTADOS_PIEZA[p.estado]||p.estado||"⏳ Por pedir";
  const botones=[];
  if(esPiezaRota(p)){
-  if(p.estado!=="guardada")botones.push(`<button class="small" onclick="marcarPieza('${o.id}',${i},'guardada')">📦 Guardada</button>`);
+  if(p.estado!=="guardada")botones.push(`<button class="small" onclick="marcarPieza('${o.id}',${i},'guardada')">Guardada</button>`);
   if(p.estado!=="entregada")botones.push(`<button class="small" onclick="marcarPieza('${o.id}',${i},'entregada')">Entregada al cliente</button>`);
   if(p.estado!=="tirada")botones.push(`<button class="small" onclick="marcarPieza('${o.id}',${i},'tirada')">Tirada</button>`);
  }else{
-  if(p.estado==="pendiente")botones.push(`<button class="small" onclick="marcarPieza('${o.id}',${i},'pedida')">📨 Marcar pedida</button>`);
-  if(p.estado==="pedida")botones.push(`<button class="small" onclick="marcarPieza('${o.id}',${i},'en_camino')">🚚 En camino</button>`);
-  if(piezaBloquea(p))botones.push(`<button class="small" onclick="marcarPieza('${o.id}',${i},'recibida')">✅ Ha llegado</button>`);
-  if(p.estado==="recibida")botones.push(`<button class="small" onclick="marcarPieza('${o.id}',${i},'instalada')">🔧 Instalada</button>`);
+  if(p.estado==="pendiente")botones.push(`<button class="small" onclick="marcarPieza('${o.id}',${i},'pedida')">Marcar pedida</button>`);
+  if(p.estado==="pedida")botones.push(`<button class="small" onclick="marcarPieza('${o.id}',${i},'en_camino')">En camino</button>`);
+  if(piezaBloquea(p))botones.push(`<button class="small" onclick="marcarPieza('${o.id}',${i},'recibida')">Ha llegado</button>`);
+  if(p.estado==="recibida")botones.push(`<button class="small" onclick="marcarPieza('${o.id}',${i},'instalada')">Instalada</button>`);
  }
- botones.push(`<button class="small" onclick="abrirPieza('${o.id}',${i})">✏️ Editar / foto</button>`);
+ botones.push(`<button class="small" onclick="abrirPieza('${o.id}',${i})">Editar / foto</button>`);
  if(enGlobal)botones.push(`<button class="small" onclick="abrir('${o.id}')">Abrir coche</button>`);
  return`<div class="orden"><div class="pieza-card">
   ${p.foto?`<img class="pieza-foto" src="${p.foto}" alt="Foto de ${esc(p.nombre)}">`:""}
-  <div style="flex:1;min-width:0"><b>${esPiezaRota(p)?"🧩 Pieza rota":"🔩"} ${esc(p.nombre)}</b>
-  <span class="badge ${piezaRetrasada(p)?"bad":piezaBloquea(p)?"":"ok"}">${piezaRetrasada(p)?"⚠️ Retraso · ":""}${esc(estado)}</span>
+  <div style="flex:1;min-width:0"><b>${esPiezaRota(p)?"Pieza rota":""} ${esc(p.nombre)}</b>
+  <span class="badge ${piezaRetrasada(p)?"bad":piezaBloquea(p)?"":"ok"}">${piezaRetrasada(p)?"Retraso · ":""}${esc(estado)}</span>
   ${esPiezaRota(p)?'<span class="badge blue">No bloquea</span>':""}
   <div class="sub"><b>${esc(o.matricula)}</b>${o.datos?.vin?" · VIN "+esc(o.datos.vin):""}${o.cliente?" · "+esc(o.cliente):""}</div>
   <div class="pieza-datos">
@@ -1472,11 +1617,11 @@ function tarjetaPieza(o,p,i,enGlobal=true){
 window.setFiltroPiezas=f=>{filtroPiezas=f;pintarPiezas();};
 function pintarPiezas(){
  const todas=todasPiezas();
- const filtros=[["todas","Todas",todas.length],["pedir","⏳ Por pedir",todas.filter(x=>!esPiezaRota(x.p)&&x.p.estado==="pendiente").length],
-  ["camino","📨 Pedidas / en camino",todas.filter(x=>["pedida","en_camino"].includes(x.p.estado)).length],
-  ["retrasadas","⚠️ Retrasadas",todas.filter(x=>piezaRetrasada(x.p)).length],
-  ["recibidas","✅ Recibidas",todas.filter(x=>["recibida","instalada"].includes(x.p.estado)).length],
-  ["rotas","🧩 Rotas guardadas",todas.filter(x=>esPiezaRota(x.p)).length]];
+ const filtros=[["todas","Todas",todas.length],["pedir","Por pedir",todas.filter(x=>!esPiezaRota(x.p)&&x.p.estado==="pendiente").length],
+  ["camino","Pedidas / en camino",todas.filter(x=>["pedida","en_camino"].includes(x.p.estado)).length],
+  ["retrasadas","Retrasadas",todas.filter(x=>piezaRetrasada(x.p)).length],
+  ["recibidas","Recibidas",todas.filter(x=>["recibida","instalada"].includes(x.p.estado)).length],
+  ["rotas","Rotas guardadas",todas.filter(x=>esPiezaRota(x.p)).length]];
  const pasaFiltro=x=>filtroPiezas==="todas"||(filtroPiezas==="pedir"&&!esPiezaRota(x.p)&&x.p.estado==="pendiente")||
   (filtroPiezas==="camino"&&["pedida","en_camino"].includes(x.p.estado))||(filtroPiezas==="retrasadas"&&piezaRetrasada(x.p))||
   (filtroPiezas==="recibidas"&&["recibida","instalada"].includes(x.p.estado))||(filtroPiezas==="rotas"&&esPiezaRota(x.p));
@@ -1508,15 +1653,15 @@ function infoCocheMecanico(o){
  const kmDigitos=limpio(d.km).replace(/\D/g,"");
  const km=kmDigitos?Number(kmDigitos).toLocaleString("es-ES")+" km":"";
  const lineas=[];
- if(motor)lineas.push("⚙️ Motor: "+motor);
- else if(tipoCombustible)lineas.push("⛽ "+tipoCombustible);
+ if(motor)lineas.push("Motor: "+motor);
+ else if(tipoCombustible)lineas.push(""+tipoCombustible);
  if(limpio(d.vin))lineas.push("VIN: "+limpio(d.vin));
  const extra=[v.variante,v.version,v.carroceria,v.caja,v.traccion].map(limpio).filter(Boolean).join(" · ");
  if(extra)lineas.push(extra);
  const uso=[km,nivel?"depósito: "+nivel.toLowerCase():""].filter(Boolean).join(" · ");
  if(uso)lineas.push(uso);
  if(!titulo&&!lineas.length)return "";
- return `${titulo?`<div class="mec-coche">🚗 ${esc(titulo)}</div>`:""}${lineas.length?`<div class="mec-coche-detalle">${lineas.map(esc).join("<br>")}</div>`:""}`;
+ return `${titulo?`<div class="mec-coche">${esc(titulo)}</div>`:""}${lineas.length?`<div class="mec-coche-detalle">${lineas.map(esc).join("<br>")}</div>`:""}`;
 }
 function pintarMecanico(){
  const activos=ordenes.filter(o=>!["cobrado","entregado","listo","facturado"].includes(o.estado));
@@ -1528,24 +1673,24 @@ function pintarMecanico(){
  ${tarjetas.map(({o,t})=>`<section class="card ${t.puede?"":"mec-bloqueada"}">
   <div class="mec-matricula">${esc(o.matricula)}</div>
   ${infoCocheMecanico(o)}
-  <div class="sub">${esc(o.cliente||"")}${o.datos?.elevador?" · "+esc(o.datos.elevador):""}${t.asignado_nombre?" · 🔧 "+esc(t.asignado_nombre):o.datos?.mecanico?" · 🔧 "+esc(o.datos.mecanico):" · sin asignar"}</div>
+  <div class="sub">${esc(o.cliente||"")}${o.datos?.elevador?" · "+esc(o.datos.elevador):""}${t.asignado_nombre?" · "+esc(t.asignado_nombre):o.datos?.mecanico?" · "+esc(o.datos.mecanico):" · sin asignar"}</div>
   <div class="mec-tarea">${esc(t.concepto)}</div>
-  ${t.estado==="en_curso"?'<span class="badge ok">▶ En curso</span>':t.estado==="pausada"?'<span class="badge">⏸ En pausa</span>':t.puede?'<span class="badge ok">🟢 Puede avanzar</span>':`<div class="mec-motivo">🔴 ${esc(t.motivo)}</div>`}
-  ${t.piezas.map(p=>`<div class="sub" style="font-size:17px;margin-top:8px">🔩 <b>${esc(p.nombre)}</b>${p.referencia?" · ref. "+esc(p.referencia):""}${p.zona?" · "+esc([p.zona,p.lado].filter(Boolean).join(" ")):""}<br>${esc(ESTADOS_PIEZA[p.estado]||p.estado)}${p.fecha_prometida?" · prometida "+fechaCorta(p.fecha_prometida):""}${p.proveedor?" · "+esc(p.proveedor):""}${p.ubicacion?" · 📍 "+esc(p.ubicacion):""}</div>`).join("")}
+  ${t.estado==="en_curso"?'<span class="badge ok">En curso</span>':t.estado==="pausada"?'<span class="badge">⏸ En pausa</span>':t.puede?'<span class="badge ok">Puede avanzar</span>':`<div class="mec-motivo">${esc(t.motivo)}</div>`}
+  ${t.piezas.map(p=>`<div class="sub" style="font-size:17px;margin-top:8px"><b>${esc(p.nombre)}</b>${p.referencia?" · ref. "+esc(p.referencia):""}${p.zona?" · "+esc([p.zona,p.lado].filter(Boolean).join(" ")):""}<br>${esc(ESTADOS_PIEZA[p.estado]||p.estado)}${p.fecha_prometida?" · prometida "+fechaCorta(p.fecha_prometida):""}${p.proveedor?" · "+esc(p.proveedor):""}${p.ubicacion?" · "+esc(p.ubicacion):""}</div>`).join("")}
   <div class="mec-botones">
-   <button class="mec-empezar" ${t.puede&&t.estado!=="en_curso"?"":"disabled"} onclick="empezarTarea('${o.id}',${t.i})">▶ Empezar</button>
+   <button class="mec-empezar" ${t.puede&&t.estado!=="en_curso"?"":"disabled"} onclick="empezarTarea('${o.id}',${t.i})">Empezar</button>
    <button class="mec-pausa" ${t.estado==="en_curso"?"":"disabled"} onclick="pausarTarea('${o.id}',${t.i})">⏸ Pausa</button>
-   <button class="mec-terminado" ${t.puede?"":"disabled"} onclick="terminarTarea('${o.id}',${t.i})">✓ Terminado</button>
-   <button class="mec-pieza" onclick="faltaPiezaMecanico('${o.id}',${t.i})">🔩 Falta pieza</button>
-  </div></section>`).join("")||'<section class="card"><p class="sub">'+(esMecanico()?"No tienes tareas asignadas. Pide a recepción o al jefe que te asigne una.":"Ninguna tarea pendiente. 🎉")+'</p></section>'}`;
+   <button class="mec-terminado" ${t.puede?"":"disabled"} onclick="terminarTarea('${o.id}',${t.i})">Terminado</button>
+   <button class="mec-pieza" onclick="faltaPiezaMecanico('${o.id}',${t.i})">Falta pieza</button>
+  </div></section>`).join("")||'<section class="card"><p class="sub">'+(esMecanico()?"No tienes tareas asignadas. Pide a recepción o al jefe que te asigne una.":"Ninguna tarea pendiente. ")+'</p></section>'}`;
 }
 function tarjetaRecordatorio(rec){
  const o=rec.o,tel=telWA(o),wa=urlWA(o,textoRecordatorio(rec));
  const permiso=!!o.datos?.facturacion?.recordatorios_optin;
  const detalle=[rec.fecha?"Fecha: "+rec.fecha+(rec.dias!==null?" ("+(rec.dias<0?"hace "+Math.abs(rec.dias)+" días":rec.dias===0?"hoy":"en "+rec.dias+" días")+")":""):"",
   rec.kmObjetivo?"A los "+rec.kmObjetivo.toLocaleString("es-ES")+" km"+(rec.kmRestan!==null?" · quedan "+rec.kmRestan.toLocaleString("es-ES")+" km":""):""].filter(Boolean).join(" · ");
- return`<div class="orden"><b>${rec.tipo==="ITV"?"🛂 ITV":"🛢️ Aceite"} · ${esc(o.matricula)}</b> · ${esc(o.cliente||"Sin nombre")}
- <span class="badge ${rec.vencido?"bad":rec.pronto?"":"ok"}">${rec.vencido?"🔴 Vencido":rec.pronto?"🟡 Próximo":"🟢 Al día"}</span>
+ return`<div class="orden"><b>${rec.tipo==="ITV"?"ITV":"Aceite"} · ${esc(o.matricula)}</b> · ${esc(o.cliente||"Sin nombre")}
+ <span class="badge ${rec.vencido?"bad":rec.pronto?"":"ok"}">${rec.vencido?"Vencido":rec.pronto?"Próximo":"Al día"}</span>
  <div class="sub">${esc(detalle)}${rec.enviado_at?" · WhatsApp enviado "+fecha(rec.enviado_at):""}</div>
  <div class="acciones">${!permiso?'<span class="badge bad">Sin permiso de recordatorios</span>':tel?`<a class="btn" target="_blank" href="${wa}">WhatsApp: avisar ${rec.tipo}</a>`:'<span class="badge bad">Sin teléfono</span>'}
  ${permiso&&tel?`<button class="small" onclick="marcarRecordatorioEnviado('${o.id}','${rec.tipo}')">Marcar enviado</button>`:""}
@@ -1574,12 +1719,12 @@ function pintarHoy(){
  const hoy=new Date().toDateString();const citas=ordenes.filter(o=>o.datos?.cita&&new Date(o.datos.cita).toDateString()===hoy);
  document.getElementById("app").innerHTML=`<section class="card"><h2>Hoy en ${esc(config.nombre)}</h2>
  <div class="kpis"><div class="kpi"><b>${activos.length}</b><span>coches en taller</span></div>
- <div class="kpi"><b>${conBloqueo.length}</b><span>con alguna tarea bloqueada</span></div><div class="kpi"><b>${eur(pendiente)}</b><span>por cobrar</span></div></div>
- <p class="sub">${tareasPueden} tarea(s) puede(n) avanzar · ${tareasBloqueadas} bloqueada(s). ${listos.length?listos.length+" listo(s) para entregar. ":""}${citas.length?citas.length+" cita(s) hoy.":"Sin citas hoy."}</p>
+ <div class="kpi"><b>${conBloqueo.length}</b><span>con tareas bloqueadas</span></div><div class="kpi"><b>${eur(pendiente)}</b><span>por cobrar</span></div></div>
+ <p class="sub">${tareasPueden===1?"1 tarea puede avanzar":tareasPueden+" tareas pueden avanzar"} · ${tareasBloqueadas===1?"1 bloqueada":tareasBloqueadas+" bloqueadas"}. ${listos.length?(listos.length===1?"1 coche listo para entregar. ":listos.length+" coches listos para entregar. "):""}${citas.length?(citas.length===1?"1 cita hoy.":citas.length+" citas hoy."):"Sin citas hoy."}</p>
  <button class="primary" onclick="vista='nueva';pintar()">Nueva recepción · 60 segundos</button>
  <div class="acciones"><button class="small" onclick="vista='mecanico';pintar()">Pantalla mecánico</button>
  <button class="small" onclick="vista='avisos';pintar()">Avisos ITV/aceite (${todosRecordatorios().filter(r=>r.vencido||r.pronto).length})</button>
- <button class="small" onclick="vista='piezas';pintar()">Piezas (${todasPiezas().filter(x=>piezaBloquea(x.p)).length} pendientes${todasPiezas().some(x=>piezaRetrasada(x.p))?" · ⚠️ "+todasPiezas().filter(x=>piezaRetrasada(x.p)).length+" retrasada(s)":""})</button></div>
+ <button class="small" onclick="vista='piezas';pintar()">Piezas (${todasPiezas().filter(x=>piezaBloquea(x.p)).length} pendientes${todasPiezas().some(x=>piezaRetrasada(x.p))?" · "+todasPiezas().filter(x=>piezaRetrasada(x.p)).length+" retrasada(s)":""})</button></div>
  <div class="acciones"><button class="small" id="refrescarhoy">↻ Actualizar Hoy</button>${colaPendientes().length?`<button class="small" onclick="sincronizarPendientes(true)">Enviar ${colaPendientes().length} cambio(s) pendientes</button>`:""}</div></section>
  <section class="card"><h2>Bandeja de siguiente acción (${bandeja.length})</h2>
  <p class="sub">Ordenado por urgencia: primero lo que necesita decisión y lleva más tiempo esperando. Una tarea bloqueada no frena las demás del mismo coche.</p>
@@ -1598,7 +1743,7 @@ function pintarNueva(){
  document.getElementById("app").innerHTML=`<section class="card"><h2>Recepción en 60 segundos <span class="badge blue" id="crono">0:00</span></h2><p class="sub">Matrícula, fotos, firma y presupuesto.</p>
  <div class="row"><div><label>Matrícula *</label><input id="matricula" placeholder="1234 ABC"></div><div><label>Cliente</label><input id="cliente" placeholder="Nombre"></div></div>
  <label>VIN / bastidor (opcional)</label><input id="vin" placeholder="17 caracteres" maxlength="17" style="text-transform:uppercase">
- <div class="scan-grid"><button class="small" id="escanearmatricula" type="button">📷 Matrícula</button><button class="small" id="escanearvin" type="button">📷 VIN</button><button class="small" id="galeriaescaneo" type="button">🖼️ Galería</button><button class="small" id="buscarvehiculo" type="button">🔎 Datos coche</button></div><div id="datosvehiculo" class="sub">InfoCoche en pruebas: prueba 0010BBB-0019BBB. Una matrícula real no se envía ni gasta consulta.</div>
+ <div class="scan-grid"><button class="small" id="escanearmatricula" type="button">Matrícula</button><button class="small" id="escanearvin" type="button">VIN</button><button class="small" id="galeriaescaneo" type="button">Galería</button><button class="small" id="buscarvehiculo" type="button">Datos coche</button></div><div id="datosvehiculo" class="sub">InfoCoche en pruebas: prueba 0010BBB-0019BBB. Una matrícula real no se envía ni gasta consulta.</div>
  <input id="fotoescaneo" type="file" accept="image/*" capture="environment" style="display:none">
  <input id="fotoescaneogaleria" type="file" accept="image/*" style="display:none">
  <div id="scanner"></div>
@@ -1612,11 +1757,11 @@ function pintarNueva(){
  <div class="row"><div><label>Elevador</label><select id="elevador"><option>Elevador 1</option><option>Elevador 2</option><option>Sin elevador</option></select></div>
  <div><label>Mecánico asignado</label><select id="mecanicoasignado"><option value="">Sin asignar</option>
  ${empleadosMecanicos.map(m=>`<option value="${esc(m.id)}">${esc(m.nombre)}</option>`).join("")}</select>
- ${empleadosMecanicos.length?"":'<p class="sub">Sin mecánicos creados: el jefe los crea en 👥 Equipo con su PIN.</p>'}</div></div>
+ ${empleadosMecanicos.length?"":'<p class="sub">Sin mecánicos creados: el jefe los crea en Equipo con su PIN.</p>'}</div></div>
  <label>Mecánico (nombre libre, solo si no está en la lista)</label><input id="mecanico" placeholder="Nombre (opcional)">
  <label>Fotos de daños (4 lados si puedes)</label><input id="fotos" type="file" accept="image/*" multiple capture="environment"><div class="fotos" id="prevfotos"></div>
  <label>Firma del cliente</label>
- <button class="firma-cta" id="abrirfirma" type="button"><span class="firma-icono">✍️</span><span><b id="firma-titulo">Que firme el cliente</b><span id="firma-estado">Se abre solo la firma, sin ver el programa</span></span></button>
+ <button class="firma-cta" id="abrirfirma" type="button"><span class="firma-icono"></span><span><b id="firma-titulo">Que firme el cliente</b><span id="firma-estado">Se abre solo la firma, sin ver el programa</span></span></button>
  <img class="firma-previa" id="firma-previa" alt="Firma del cliente" style="display:none">
  <label>Presupuesto sin IVA</label><div id="lineas"></div><button class="small" id="add">+ Añadir línea</button>
  <div class="totales" id="totales"></div>
@@ -1660,8 +1805,8 @@ function pintarNueva(){
    sc.innerHTML='<p class="sub" id="estadoescaneo">'+esc(motivo)+' Acércate más, que '+(esVin?"el VIN":"la matrícula")+' ocupe todo el ancho del marco y recta, sin brillo.</p>'
     +(res.recorte?'<img class="recorteescaneo" alt="Foto recortada del marco" src="'+res.recorte+'">':"")
     +'<p class="sub">Eso es lo que ha leído la cámara: si no se ve claro ahí, no lo va a adivinar.</p>'
-    +'<div class="acciones"><button class="small" id="repetirfoto" type="button">📸 Repetir foto</button>'
-    +'<button class="small" id="escribirmano" type="button">✍️ Escribir a mano</button></div>';
+    +'<div class="acciones"><button class="small" id="repetirfoto" type="button">Repetir foto</button>'
+    +'<button class="small" id="escribirmano" type="button">Escribir a mano</button></div>';
    document.getElementById("repetirfoto").onclick=()=>abrirEscaneo(modoEscaneo);
    document.getElementById("escribirmano").onclick=manual;
    return false;
@@ -1669,16 +1814,16 @@ function pintarNueva(){
   const m=res.mejor;
   const avisoVotos=origen==="codigo"?"Leído del código de barras del VIN."
    :(res.seguro?("Leído igual en "+m.votos+" de "+res.total+" pasadas.")
-   :("⚠️ Duda: solo "+m.votos+" de "+res.total+" pasadas lo leyeron así"
+   :("Duda: solo "+m.votos+" de "+res.total+" pasadas lo leyeron así"
      +(res.rival?(" y otra leyó «"+res.rival.valor+"»"):"")+". Mira los caracteres resaltados y compáralo con el coche."));
   sc.innerHTML='<p class="sub" id="estadoescaneo">¿Es este '+(esVin?"VIN":"matrícula")+'? Compáralo con el coche antes de ponerlo.</p>'
    +'<div class="lectura">'+pintarLectura(m.valor,res.rival)+'</div>'
    +'<p class="sub">'+esc(avisoVotos)+'</p>'
    +(res.recorte?'<img class="recorteescaneo" alt="Foto recortada del marco" src="'+res.recorte+'">':"")
-   +'<div class="acciones"><button class="small" id="confirmarlectura" type="button">✓ Es correcto, ponerlo</button>'
+   +'<div class="acciones"><button class="small" id="confirmarlectura" type="button">Es correcto, ponerlo</button>'
    +(res.rival?'<button class="small" id="usarrival" type="button">Es «'+esc(res.rival.valor)+'»</button>':"")
-   +'<button class="small" id="repetirfoto" type="button">📸 Repetir foto</button>'
-   +'<button class="small" id="escribirmano" type="button">✍️ Escribir a mano</button></div>';
+   +'<button class="small" id="repetirfoto" type="button">Repetir foto</button>'
+   +'<button class="small" id="escribirmano" type="button">Escribir a mano</button></div>';
   document.getElementById("confirmarlectura").onclick=()=>poner(m.valor);
   const br=document.getElementById("usarrival");if(br)br.onclick=()=>poner(res.rival.valor);
   document.getElementById("repetirfoto").onclick=()=>abrirEscaneo(modoEscaneo);
@@ -1731,9 +1876,9 @@ function pintarNueva(){
    streamEscaneo=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1280},height:{ideal:720}},audio:false});
    if(gen!==genEscaneo){streamEscaneo.getTracks().forEach(t=>t.stop());streamEscaneo=null;return;}
    sc.innerHTML='<div class="marcoescaneo"><video id="videoescaneo" autoplay playsinline muted></video><div class="guiaescaneo rojo'+(esVin?" vin":"")+'" id="guiaescaneo"></div></div>'
-    +'<p class="sub rojo" id="estadoescaneo">🔴 Apunta a '+titulo+': que ocupe TODO el ancho del marco, recta y sin brillo. Rojo = aún no · Amarillo = casi · Verde = leído y se pone solo.</p>'
+    +'<p class="sub rojo" id="estadoescaneo">Apunta a '+titulo+': que ocupe TODO el ancho del marco, recta y sin brillo. Rojo = aún no · Amarillo = casi · Verde = leído y se pone solo.</p>'
     +'<div id="confirmarvivo"></div>'
-    +'<div class="acciones"><button class="small" id="fotoyleer" type="button">📸 Hacer foto y leer</button>'
+    +'<div class="acciones"><button class="small" id="fotoyleer" type="button">Hacer foto y leer</button>'
     +'<button class="small" id="fotoconcamara" type="button">Usar cámara del móvil</button>'
     +'<button class="small" id="pararescaneo" type="button">Parar</button></div>';
    const video=document.getElementById("videoescaneo");video.srcObject=streamEscaneo;await video.play();
@@ -1757,11 +1902,11 @@ function pintarNueva(){
    promesaVivo=(async()=>{
     let worker;
     try{
-     estadoEscaneo("🔴 Cargando el lector en tu móvil… la primera vez tarda un poco. Apunta ya a "+titulo+".","rojo");
+     estadoEscaneo("Cargando el lector en tu móvil… la primera vez tarda un poco. Apunta ya a "+titulo+".","rojo");
      worker=await cargarOCR();
      await parametrosOCR(worker,modo);
     }catch(e){
-     if(gen===genEscaneo)estadoEscaneo("🔴 No se pudo cargar el lector automático. Usa «Hacer foto y leer» o escríbelo a mano.","rojo");
+     if(gen===genEscaneo)estadoEscaneo("No se pudo cargar el lector automático. Usa «Hacer foto y leer» o escríbelo a mano.","rojo");
      return;
     }
     const frames=[];let indice=0,fallos=0,candidatoPintado="";
@@ -1769,7 +1914,7 @@ function pintarNueva(){
      if(valor===candidatoPintado)return;candidatoPintado=valor||"";
      const caja=document.getElementById("confirmarvivo");if(!caja)return;
      if(!valor){caja.innerHTML="";return;}
-     caja.innerHTML='<div class="acciones"><button class="small" id="confirmarvivoBtn" type="button">✓ Es «'+esc(valor)+'», ponerla</button></div>';
+     caja.innerHTML='<div class="acciones"><button class="small" id="confirmarvivoBtn" type="button">Es «'+esc(valor)+'», ponerla</button></div>';
      document.getElementById("confirmarvivoBtn").onclick=()=>{
       const campo=document.getElementById(esVin?"vin":"matricula");if(!campo)return;
       campo.value=valor;campo.classList.add("confirmado");campo.classList.remove("sindudar");
@@ -1804,7 +1949,7 @@ function pintarNueva(){
       const est=estadoEscaneoVivo(frames);
       if(est.estado==="verde"){
         pintarConfirmar("");
-        estadoEscaneo("✅ Verde: "+nombre.toLowerCase()+" "+est.valor+" "+(esVin?"leído":"leída")+" igual de 2 formas distintas. Lo pongo solo en la casilla…","verde");
+        estadoEscaneo("Verde: "+nombre.toLowerCase()+" "+est.valor+" "+(esVin?"leído":"leída")+" igual de 2 formas distintas. Lo pongo solo en la casilla…","verde");
        if(navigator.vibrate)navigator.vibrate(90);
        await new Promise(r=>setTimeout(r,450));
        if(gen!==genEscaneo)return;
@@ -1817,22 +1962,22 @@ function pintarNueva(){
       }
       if(est.estado==="amarillo"&&est.valor){
        pintarConfirmar(est.valor);
-       estadoEscaneo("🟡 Leo «"+est.valor+"». Si es esa, tócala y se pone; si no, mantén quieto, recta y sin brillo y se pone sola en verde…"
+       estadoEscaneo("Leo «"+est.valor+"». Si es esa, tócala y se pone; si no, mantén quieto, recta y sin brillo y se pone sola en verde…"
         +(est.rival?" Ojo, otra lectura dice «"+est.rival+"».":""),"amarillo");
       }else if(est.estado==="amarillo"){
        pintarConfirmar("");
-       estadoEscaneo("🟡 Casi: se ve algo pero no exacto. Mantén quieto, que ocupe todo el ancho y recta…","amarillo");
+       estadoEscaneo("Casi: se ve algo pero no exacto. Mantén quieto, que ocupe todo el ancho y recta…","amarillo");
       }else if(lectura.nitidez!==undefined&&lectura.nitidez<0.015){
        pintarConfirmar("");
-       estadoEscaneo("🔴 Borrroso: acércate más, limpia la lente o busca luz. Que "+titulo+" ocupe todo el ancho.","rojo");
+       estadoEscaneo("Borrroso: acércate más, limpia la lente o busca luz. Que "+titulo+" ocupe todo el ancho.","rojo");
       }else{
        pintarConfirmar("");
-       estadoEscaneo("🔴 Aún no lo leo exacto: que "+titulo+" ocupe TODO el ancho del marco, recta y sin brillo.","rojo");
+       estadoEscaneo("Aún no lo leo exacto: que "+titulo+" ocupe TODO el ancho del marco, recta y sin brillo.","rojo");
       }
      }catch(e){
       if(gen!==genEscaneo)return;
       fallos++;
-      estadoEscaneo("🔴 No se pudo leer ese frame. Sigue apuntando o usa «Hacer foto y leer».","rojo");
+      estadoEscaneo("No se pudo leer ese frame. Sigue apuntando o usa «Hacer foto y leer».","rojo");
       if(fallos>=5)return;
      }
      await new Promise(r=>setTimeout(r,40));
@@ -1856,7 +2001,7 @@ function pintarNueva(){
   sc.innerHTML='<div class="alinearescaneo" id="alinear"><img id="fotoalinear" alt="Foto para alinear"><div class="guiaescaneo'+(esVin?" vin":"")+'" id="guiaescaneo"></div></div>'
    +'<p class="sub" id="estadoescaneo">Arrastra la foto y usa el zoom hasta que '+titulo+' ocupe todo el ancho del marco, recta. Solo se lee lo de dentro.</p>'
    +'<label>Zoom</label><input id="zoomalinear" type="range" min="100" max="400" value="100">'
-   +'<div class="acciones"><button class="small" id="leeralineada" type="button">📸 Leer lo del marco</button>'
+   +'<div class="acciones"><button class="small" id="leeralineada" type="button">Leer lo del marco</button>'
    +'<button class="small" id="pararescaneo" type="button">Cancelar</button></div>';
   const caja=document.getElementById("alinear"),foto=document.getElementById("fotoalinear");
   const lienzo=lienzoDeImagen(img);
@@ -1904,7 +2049,7 @@ function pintarNueva(){
     const lienzo=lienzoDeImagen(img);
     const rect=detectarPlaca(lienzo);
     if(rect){
-     document.getElementById("scanner").innerHTML='<p class="sub amarillo" id="estadoescaneo">🖼️ Placa localizada en la foto, leyendo solo ahí en tu móvil…</p>';
+     document.getElementById("scanner").innerHTML='<p class="sub amarillo" id="estadoescaneo">Placa localizada en la foto, leyendo solo ahí en tu móvil…</p>';
      procesarFotoEscaneo(lienzo,rect);
      return;
     }
@@ -1929,23 +2074,23 @@ function pintarNueva(){
   firmaNueva=firma;
   const previa=document.getElementById("firma-previa");previa.src=firma;previa.style.display="block";
   document.getElementById("abrirfirma").classList.add("hecha");
-  document.getElementById("firma-titulo").textContent="✓ Firma guardada";
+  document.getElementById("firma-titulo").textContent="Firma guardada";
   document.getElementById("firma-estado").textContent="Toca para volver a firmar si hace falta";
-  aviso("✍️ Firma guardada. Seguimos en recepción.",true);
+  aviso("Firma guardada. Seguimos en recepción.",true);
  };
  let vehiculoDatos=null;
  document.getElementById("buscarvehiculo").onclick=async()=>{const b=document.getElementById("buscarvehiculo"),sal=document.getElementById("datosvehiculo");
   const errorMat=errorMatriculaModerna(document.getElementById("matricula").value);
-  if(errorMat){sal.textContent="⚠️ "+errorMat;return;}
+  if(errorMat){sal.textContent=""+errorMat;return;}
   b.disabled=true;b.textContent="Buscando…";
   try{const r=await fetch("/api/vehiculo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sesion,matricula:document.getElementById("matricula").value,vin:document.getElementById("vin").value})});
    const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"No se pudo buscar");
    if(d.encontrado){if(/^[A-HJ-NPR-Z0-9]{17}$/.test(d.vin||""))document.getElementById("vin").value=d.vin;vehiculoDatos=d.datos||null;
     const nombre=[d.datos?.marca,d.datos?.modelo].filter(Boolean).join(" ");
-    sal.textContent="✅ "+[nombre,d.datos?.motor,d.datos?.combustible,d.datos?.ano,d.datos?.variante,d.datos?.version,d.datos?.carroceria,d.datos?.caja,d.datos?.traccion].filter(Boolean).join(" · ")+(d.prueba?" · InfoCoche en pruebas, VIN de ejemplo":"")+(d.cache?" (guardado, sin gastar consulta)":"")+" · Km: escríbelos del cuadro";
+    sal.textContent=""+[nombre,d.datos?.motor,d.datos?.combustible,d.datos?.ano,d.datos?.variante,d.datos?.version,d.datos?.carroceria,d.datos?.caja,d.datos?.traccion].filter(Boolean).join(" · ")+(d.prueba?" · InfoCoche en pruebas, VIN de ejemplo":"")+(d.cache?" (guardado, sin gastar consulta)":"")+" · Km: escríbelos del cuadro";
     aviso(d.prueba?"VIN de ejemplo puesto. Es solo una prueba.":"Datos del coche puestos. Revísalos antes de crear.",true);}
-   else{sal.textContent="⚠️ "+(d.mensaje||"Sin datos. Escanea el VIN o escribe a mano.");}
-  }catch(e){sal.textContent="⚠️ "+e.message;}finally{b.disabled=false;b.textContent="🔎 Datos coche";}};
+   else{sal.textContent=""+(d.mensaje||"Sin datos. Escanea el VIN o escribe a mano.");}
+  }catch(e){sal.textContent=""+e.message;}finally{b.disabled=false;b.textContent="Datos coche";}};
  document.getElementById("crear").onclick=async()=>{try{
   const matricula=document.getElementById("matricula").value.trim().toUpperCase().replace(/\s+/g,"");if(!matricula)throw new Error("Pon la matrícula");
   if(!RE_MATRICULA.test(matricula)&&!confirm("«"+matricula+"»: "+errorMatriculaModerna(matricula)+" Si es placa antigua y la has escrito a mano mirando el coche, acepta. Si no, cancela y corrígela."))throw new Error("Matrícula sin confirmar: corrígela mirando el coche");
@@ -2001,7 +2146,7 @@ function abrirFirmaPantalla({titulo="Firma del cliente",resumen="",texto=""}={})
    <div class="firma-botones">
     <button type="button" data-firma="cancelar">Cancelar</button>
     <button type="button" data-firma="borrar">Borrar</button>
-    <button type="button" class="firma-aceptar" data-firma="aceptar">✓ Aceptar firma</button>
+    <button type="button" class="firma-aceptar" data-firma="aceptar">Aceptar firma</button>
    </div>`;
   document.body.appendChild(fondo);document.body.classList.add("firmando");
   const canvas=fondo.querySelector("canvas"),error=fondo.querySelector(".firma-error");
@@ -2027,21 +2172,21 @@ function abrirFirmaPantalla({titulo="Firma del cliente",resumen="",texto=""}={})
 
 
 const ICONOS_SF={
- "💬":'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg>',
- "📞":'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>',
- "🤖":'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M5 10a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><circle cx="9" cy="14" r=".6" fill="currentColor"/><circle cx="15" cy="14" r=".6" fill="currentColor"/></svg>',
- "🙋":'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-3.2 3.8-5 7-5s5.8 1.8 7 5"/></svg>',
+ "":'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg>',
+ "":'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>',
+ "":'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M5 10a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><circle cx="9" cy="14" r=".6" fill="currentColor"/><circle cx="15" cy="14" r=".6" fill="currentColor"/></svg>',
+ "":'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-3.2 3.8-5 7-5s5.8 1.8 7 5"/></svg>',
  "▦":'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 17v3h-3"/></svg>',
- "🎙️":'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
- "🔗":'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7L12.5 19"/></svg>',
- "🛡️":'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/></svg>'};
+ "":'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+ "":'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7L12.5 19"/></svg>',
+ "":'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/></svg>'};
 const iconoSF=e=>ICONOS_SF[e]||e;
 // Hojas inferiores premium: Factura / Avisar sin bajar por la ficha.
 function abrirHoja({titulo,sub="",html=""}={}){
  cerrarHoja();
  const fondo=document.createElement("div");fondo.className="hoja-fondo";fondo.id="hoja-fondo";
  fondo.innerHTML=`<section class="hoja" role="dialog" aria-modal="true" aria-label="${esc(titulo)}">
-  <div class="hoja-cab"><h2>${esc(titulo)}</h2><button type="button" class="cerrar-hoja" data-hoja-cerrar aria-label="Cerrar">✕</button></div>
+  <div class="hoja-cab"><h2>${esc(titulo)}</h2><button type="button" class="cerrar-hoja" data-hoja-cerrar aria-label="Cerrar"></button></div>
   ${sub?`<p class="hoja-sub">${esc(sub)}</p>`:""}<div class="hoja-cuerpo">${html}</div></section>`;
  document.body.appendChild(fondo);document.body.classList.add("con-hoja");
  fondo.addEventListener("click",e=>{if(e.target===fondo||e.target.closest("[data-hoja-cerrar]"))cerrarHoja();});
@@ -2116,7 +2261,7 @@ function pintarDetalle(){
   <div class="ficha-total"><b>${eur(o.total)}</b><span class="${faltaCobro>0?"falta":""}">${faltaCobro>0?"Falta "+eur(faltaCobro):"Cobrado"}</span></div>
  </div>
  <ol class="ficha-pasos" aria-label="Progreso del coche">
- ${pasosFlujo.map((p,i)=>`<li class="${flujo[p[0]]?"ok":i===idxPaso?"actual":""}"><span class="circulo">${flujo[p[0]]?"✓":i+1}</span><span class="etiqueta">${p[1]}</span></li>`).join("")}
+ ${pasosFlujo.map((p,i)=>`<li class="${flujo[p[0]]?"ok":i===idxPaso?"actual":""}"><span class="circulo">${flujo[p[0]]?"":i+1}</span><span class="etiqueta">${p[1]}</span></li>`).join("")}
  </ol>
  <p class="ficha-ahora">${flujo.cerrado?"Coche cerrado":`Paso ${idxPaso+1} de 5 · ${pasoActual[1]}`}</p>
  <button type="button" id="${pasoActual[2]}" class="ficha-principal ${flujo.cerrado?"cerrada":""}">${flujo.cerrado?"Cerrado · Descargar CSV":pasoActual[3]}</button>
@@ -2133,26 +2278,26 @@ function pintarDetalle(){
  </div>
  <details class="ficha-otras"><summary>Otras acciones</summary>
   <div class="ficha-otras-botones">
-  ${pasosFlujo.filter((p,i)=>i!==idxPaso).map(p=>`<button type="button" id="${p[2]}" class="${flujo[p[0]]?"hecho":""}">${flujo[p[0]]?"✓ ":""}${p[1]==="Cobrar"&&flujo.cobrado?"Cobrado":p[1]}</button>`).join("")}
+  ${pasosFlujo.filter((p,i)=>i!==idxPaso).map(p=>`<button type="button" id="${p[2]}" class="${flujo[p[0]]?"hecho":""}">${flujo[p[0]]?"":""}${p[1]==="Cobrar"&&flujo.cobrado?"Cobrado":p[1]}</button>`).join("")}
   </div>
  </details>
  </section>
  ${config.modulos?.seguros?`<details class="card seguro-plus" id="seguros-plus" ${rs.activo?"open":""}>
- <summary class="seguro-resumen"><span class="seguro-icono">${iconoSF("🛡️")}</span>
+ <summary class="seguro-resumen"><span class="seguro-icono">${iconoSF("")}</span>
   <span class="seguro-resumen-texto"><b>Seguros Plus</b><span>${rs.activo?esc(ESTADOS_SEGURO[rs.estado]||rs.estado)+(seg.aseguradora?" · "+esc(seg.aseguradora):""):"Solo si es un golpe con seguro"}</span></span>
-  ${rs.activo?`<span class="badge ${rs.autorizado?"ok":"bad"}">${rs.autorizado?"🟢 Autorizado":"🔴 No reparar"}</span>`:`<span class="seguro-activar">Activar ›</span>`}
+  ${rs.activo?`<span class="badge ${rs.autorizado?"ok":"bad"}">${rs.autorizado?"Autorizado":"No reparar"}</span>`:`<span class="seguro-activar">Activar ›</span>`}
  </summary>
  <div class="seguro-cuerpo">
  ${rs.activo?`<div class="seguro-quitar-row"><button type="button" class="small" id="seg-quitar">Quitar seguro</button></div>`:""}
  ${rs.activo?(rs.autorizado
-   ?`<div class="seguro-semaforo verde">🟢 Autorizado: se puede reparar. Seguro ${eur(deCent(rs.seguroCent))} · cliente ${eur(deCent(rs.franquiciaCent+rs.clienteCent))}.</div>`
-   :`<div class="seguro-semaforo rojo">🔴 NO REPARAR hasta que el seguro autorice${rs.estado==="rechazado"?" (rechazado: habla con el cliente)":""}.</div>`)
+   ?`<div class="seguro-semaforo verde">Autorizado: se puede reparar. Seguro ${eur(deCent(rs.seguroCent))} · cliente ${eur(deCent(rs.franquiciaCent+rs.clienteCent))}.</div>`
+   :`<div class="seguro-semaforo rojo">NO REPARAR hasta que el seguro autorice${rs.estado==="rechazado"?" (rechazado: habla con el cliente)":""}.</div>`)
   :`<p class="sub" style="margin:12px 0 2px">Parte, fotos y autorización. Rojo hasta autorizar; luego cobro separado a cada uno.</p>`}
  <div class="seguro-grid">
   <div><label>Aseguradora</label><input id="seg-aseguradora" value="${esc(seg.aseguradora||"")}" placeholder="Ej.: Mapfre"></div>
   <div><label>Nº de parte</label><input id="seg-parte" value="${esc(seg.parte||"")}" placeholder="Ej.: 2026-12345"></div>
   <div><label>Estado</label><select id="seg-estado">${Object.entries(ESTADOS_SEGURO).map(([k,v])=>`<option value="${k}" ${rs.estado===k?"selected":""}>${v}</option>`).join("")}</select></div>
-  <div><label>📷 Fotos del golpe</label><input id="seg-fotos" type="file" accept="image/*" capture="environment" multiple></div>
+  <div><label>Fotos del golpe</label><input id="seg-fotos" type="file" accept="image/*" capture="environment" multiple></div>
   <div><label>Paga el seguro €</label><input id="seg-importe" inputmode="decimal" value="${rs.activo?deCent(rs.seguroCent):""}" placeholder="726"></div>
   <div><label>Franquicia cliente €</label><input id="seg-franquicia" inputmode="decimal" value="${rs.activo?deCent(rs.franquiciaCent):""}" placeholder="242"></div>
  </div>
@@ -2164,15 +2309,15 @@ function pintarDetalle(){
   <div class="seguro-cifra"><span>Cliente</span><b id="seg-cifra-cliente">${eur(deCent(rs.franquiciaCent+rs.clienteCent))}</b><small id="seg-cifra-cliente-sub">${rs.faltaClienteCent>0?"falta "+eur(deCent(rs.faltaClienteCent)):"cobrado"}</small></div>
  </div>
  <p class="sub" id="seg-check" style="margin:8px 0 0"></p>
- <label>✍️ Firma del cliente (acepta su parte)</label>
- <button class="firma-cta ${seg.firma?"hecha":""}" id="seg-abrir-firma" type="button"><span class="firma-icono">${seg.firma?"✓":"✍️"}</span><span><b id="seg-firma-titulo">${seg.firma?"Firma guardada":"Que firme el cliente"}</b><span id="seg-firma-estado">${seg.firma?"Toca para volver a firmar":"Pantalla completa, sin ver el programa"}</span></span></button>
+ <label>Firma del cliente (acepta su parte)</label>
+ <button class="firma-cta ${seg.firma?"hecha":""}" id="seg-abrir-firma" type="button"><span class="firma-icono">${seg.firma?"":""}</span><span><b id="seg-firma-titulo">${seg.firma?"Firma guardada":"Que firme el cliente"}</b><span id="seg-firma-estado">${seg.firma?"Toca para volver a firmar":"Pantalla completa, sin ver el programa"}</span></span></button>
  <img class="firma-previa" id="seg-firma-previa" alt="Firma del cliente" src="${seg.firma||""}" style="display:${seg.firma?"block":"none"}">
  <div class="seguro-botones">
-  <button type="button" class="ancho" id="seg-guardar">💾 Guardar seguro y reparto</button>
-  <button type="button" class="verde" id="seg-autorizar">🟢 Seguro autoriza</button>
-  <button type="button" id="seg-factura">${o.factura_numero?"✉️ Factura "+esc(o.factura_numero):"✉️ Emitir factura"}</button>
-  <button type="button" id="seg-cobrar-seguro">💶 Cobrar al seguro${rs.faltaSeguroCent>0?" "+eur(deCent(rs.faltaSeguroCent)):""}</button>
-  <button type="button" id="seg-cobrar-cliente">💶 Cobrar al cliente${rs.faltaClienteCent>0?" "+eur(deCent(rs.faltaClienteCent)):""}</button>
+  <button type="button" class="ancho" id="seg-guardar">Guardar seguro y reparto</button>
+  <button type="button" class="verde" id="seg-autorizar">Seguro autoriza</button>
+  <button type="button" id="seg-factura">${o.factura_numero?"Factura "+esc(o.factura_numero):"Emitir factura"}</button>
+  <button type="button" id="seg-cobrar-seguro">Cobrar al seguro${rs.faltaSeguroCent>0?" "+eur(deCent(rs.faltaSeguroCent)):""}</button>
+  <button type="button" id="seg-cobrar-cliente">Cobrar al cliente${rs.faltaClienteCent>0?" "+eur(deCent(rs.faltaClienteCent)):""}</button>
  </div>
  </div>
  </details>`:""}
@@ -2185,13 +2330,13 @@ function pintarDetalle(){
  ${tel&&faltaCobro>0&&o.factura_numero?`<a class="btn" target="_blank" href="${waPago}">WhatsApp: recordar pago</a>`:""}
  <a class="btn" style="background:var(--blue)" target="_blank" href="${link}">Ver como cliente</a>
  <button class="small" id="abrir-qr-link" type="button">▦ QR del link</button>
- <button class="small" id="abrir-audio-cliente" type="button">🎙️ Audio para el cliente${audioValido(o.datos?.audio_cliente)?" ✓":""}</button></div>
+ <button class="small" id="abrir-audio-cliente" type="button">Audio para el cliente${audioValido(o.datos?.audio_cliente)?" ":""}</button></div>
  <p class="sub">WhatsApp se abre con el mensaje ya escrito y tú pulsas enviar. No es automático ni se paga API.</p>
  <section class="presencial"><div class="modulo-cabecera"><div><h3 style="margin-top:0">Cliente en persona</h3><p class="sub">Sin WhatsApp: marca tareas, el cliente firma aquí y quedan aprobadas.</p></div><span class="badge blue">En taller</span></div>
- ${pendientesPresencial(rt).length?pendientesPresencial(rt).map(t=>`<label class="check"><input type="checkbox" class="aprobar-presencial" value="${t.i}" checked><span><b>${esc(t.concepto)}</b> · ${eur(t.precio)} sin IVA</span></label>`).join(""):'<p class="sub">✅ Todas las tareas están aprobadas.</p>'}
+ ${pendientesPresencial(rt).length?pendientesPresencial(rt).map(t=>`<label class="check"><input type="checkbox" class="aprobar-presencial" value="${t.i}" checked><span><b>${esc(t.concepto)}</b> · ${eur(t.precio)} sin IVA</span></label>`).join(""):'<p class="sub">Todas las tareas están aprobadas.</p>'}
  ${o.datos?.aprobacion_presencial?.firma?`<p class="sub">Última firma presencial: ${fecha(o.datos.aprobacion_presencial.cuando)} · ${esc((o.datos.aprobacion_presencial.conceptos||[]).join(", "))}</p><img class="foto" style="aspect-ratio:auto;object-fit:contain;background:#fff" src="${o.datos.aprobacion_presencial.firma}" alt="Firma presencial del cliente">`:""}
  ${pendientesPresencial(rt).length?`<label>Firma del cliente</label>
- <button class="firma-cta" id="abrir-firma-presencial" type="button"><span class="firma-icono">✍️</span><span><b id="presencial-firma-titulo">Que firme el cliente</b><span id="presencial-firma-estado">Pantalla completa, sin ver el programa</span></span></button>
+ <button class="firma-cta" id="abrir-firma-presencial" type="button"><span class="firma-icono"></span><span><b id="presencial-firma-titulo">Que firme el cliente</b><span id="presencial-firma-estado">Pantalla completa, sin ver el programa</span></span></button>
  <img class="firma-previa" id="presencial-firma-previa" alt="Firma presencial del cliente" style="display:none">
  <div class="acciones"><button class="small" id="aprobar-presencial" type="button">Aprobar marcadas y guardar firma</button></div>`:""}
  </section>
@@ -2212,31 +2357,31 @@ function pintarDetalle(){
  <details class="ficha-det"><summary>Tareas y presupuesto<span>${rt.hechas.length}/${rt.ts.length} hechas · ${eur(o.total)}</span></summary><div class="ficha-det-cuerpo">
  <h3>Presupuesto por tareas</h3>
  <p class="sub">Cada tarea se aprueba y avanza por separado: si falta el permiso de frenos, el aceite aprobado sigue.</p>
- ${rt.ts.map(t=>`<div class="tarea">${t.estado==="hecha"?"✅":t.puede?"🟢":"🔴"} <b>${esc(t.concepto)}</b> · ${eur(t.precio)} sin IVA
+ ${rt.ts.map(t=>`<div class="tarea">${t.estado==="hecha"?"":t.puede?"":""} <b>${esc(t.concepto)}</b> · ${eur(t.precio)} sin IVA
   <span class="badge ${t.estado==="hecha"||t.puede?"ok":"bad"}">${t.estado==="hecha"?"Hecha":t.puede?(t.estado==="en_curso"?"En curso":"Puede avanzar"):esc(t.motivo)}</span>
-  <div class="sub">${t.aprobada?"Aprobada":"Sin aprobar"} · ${t.asignado_nombre?"🔧 "+esc(t.asignado_nombre):"sin mecánico asignado"}${t.piezas.length?" · Pieza pendiente: "+esc(t.piezas.map(p=>p.nombre+(p.referencia?" ("+p.referencia+")":"")+(p.fecha_prometida?" · "+fechaCorta(p.fecha_prometida):"")).join(", ")):""}</div>
+  <div class="sub">${t.aprobada?"Aprobada":"Sin aprobar"} · ${t.asignado_nombre?""+esc(t.asignado_nombre):"sin mecánico asignado"}${t.piezas.length?" · Pieza pendiente: "+esc(t.piezas.map(p=>p.nombre+(p.referencia?" ("+p.referencia+")":"")+(p.fecha_prometida?" · "+fechaCorta(p.fecha_prometida):"")).join(", ")):""}</div>
   <div class="acciones">
   ${!t.aprobada?`<button class="small" onclick="aprobarTareaTaller('${o.id}',${t.i})">Registrar aprobación de esta tarea</button>`:""}
   ${!t.aprobada&&tel?`<a class="btn" target="_blank" href="${urlWA(o,mensajeAprobacion(o,[t]))}">WhatsApp: aprobar esta tarea</a>`:""}
   ${!t.aprobada?`<button class="small" onclick="copiar('${linkCliente(o,t.i)}')">Copiar link de esta tarea</button>`:""}
-  ${t.puede&&t.estado!=="en_curso"?`<button class="small" onclick="empezarTarea('${o.id}',${t.i})">▶ Empezar tarea</button>`:""}
-  ${t.estado==="en_curso"?`<button class="small" onclick="terminarTarea('${o.id}',${t.i})">✓ Terminar tarea</button>`:""}
-  ${!t.puede&&t.estado!=="hecha"?`<button class="small" disabled>🔴 ${esc(t.motivo)}</button>`:""}
+  ${t.puede&&t.estado!=="en_curso"?`<button class="small" onclick="empezarTarea('${o.id}',${t.i})">Empezar tarea</button>`:""}
+  ${t.estado==="en_curso"?`<button class="small" onclick="terminarTarea('${o.id}',${t.i})">Terminar tarea</button>`:""}
+  ${!t.puede&&t.estado!=="hecha"?`<button class="small" disabled>${esc(t.motivo)}</button>`:""}
   ${o.lineas[t.i].aprobada&&!o.aprobado_cliente&&!o.autorizacion?`<button class="small" onclick="desaprobarTareaTaller('${o.id}',${t.i})">Deshacer aprobación</button>`:""}
   </div>
   <label>Asignar a mecánico</label><select onchange="asignarTarea('${o.id}',${t.i},this.value)">
    <option value="">Sin asignar</option>
    ${empleadosMecanicos.map(m=>`<option value="${esc(m.id)}" ${String(t.asignado_id||"")===String(m.id)?"selected":""}>${esc(m.nombre)}</option>`).join("")}
-  </select>${empleadosMecanicos.length?"":'<p class="sub">Crea mecánicos en 👥 Equipo para poder asignar.</p>'}
+  </select>${empleadosMecanicos.length?"":'<p class="sub">Crea mecánicos en Equipo para poder asignar.</p>'}
   </div>`).join("")||'<p class="sub">Sin líneas de presupuesto.</p>'}
  <p class="sub">Aprobado ${eur(deCent(rt.aprobadoCent))} sin IVA · Pendiente de aprobar ${eur(deCent(rt.pendienteCent))} sin IVA</p>
  <div class="totales"><div><span>Base</span><span>${eur(o.base)}</span></div><div><span>IVA 21%</span><span>${eur(o.iva)}</span></div><div class="total"><span>Total</span><span>${eur(o.total)}</span></div></div>
 
  </div></details>
- <details class="ficha-det"><summary>🔩 Piezas<span>${(o.piezas||[]).length?(o.piezas||[]).length+" pieza(s)":"Sin piezas"}</span></summary><div class="ficha-det-cuerpo">
+ <details class="ficha-det"><summary>Piezas<span>${(o.piezas||[]).length===1?"1 pieza":(o.piezas||[]).length?(o.piezas||[]).length+" piezas":"Sin piezas"}</span></summary><div class="ficha-det-cuerpo">
  <h3>Piezas: qué pedir y dónde está</h3>
  <p class="sub">Para pedir: matrícula <b>${esc(o.matricula)}</b>${o.datos?.vin?" · VIN <b>"+esc(o.datos.vin)+"</b>":" · sin VIN guardado"}. Foto, zona, referencia y ubicación para no perder la pieza rota ni la nueva.</p>
- <div class="acciones"><button class="small" id="copiardatospieza" type="button">📋 Copiar matrícula y VIN</button>
+ <div class="acciones"><button class="small" id="copiardatospieza" type="button">Copiar matrícula y VIN</button>
  <button class="small" onclick="vista='piezas';detalleId=null;pintar()">Ver todas las piezas</button></div>
  <div id="piezas">${(o.piezas||[]).map((p,i)=>tarjetaPieza(o,p,i,false)).join("")||'<p class="sub">Sin piezas.</p>'}</div>
  <h3 id="pieza-form-titulo">Añadir pieza</h3>
@@ -2245,9 +2390,9 @@ function pintarDetalle(){
  <div class="row"><div><label>¿Nueva o rota?</label><select id="piezacondicion">
   <option value="nueva">Nueva: hay que pedirla</option><option value="rota">Rota: la que se quita</option></select></div>
  <div><label>Estado</label><select id="piezaestado">
-  <option value="pendiente">⏳ Por pedir</option><option value="pedida">📨 Pedida</option><option value="en_camino">🚚 En camino</option>
-  <option value="recibida">✅ Recibida</option><option value="instalada">🔧 Instalada</option><option value="guardada">📦 Guardada (rota)</option>
-  <option value="entregada">🤲 Entregada al cliente</option><option value="tirada">🗑️ Tirada</option></select></div></div>
+  <option value="pendiente">⏳ Por pedir</option><option value="pedida">Pedida</option><option value="en_camino">En camino</option>
+  <option value="recibida">Recibida</option><option value="instalada">Instalada</option><option value="guardada">Guardada (rota)</option>
+  <option value="entregada">Entregada al cliente</option><option value="tirada">Tirada</option></select></div></div>
  <div class="row"><div><label>Zona del coche</label><select id="piezazona"><option value="">Sin zona</option>
   ${ZONAS_PIEZA.map(z=>`<option value="${z}">${z}</option>`).join("")}</select></div>
  <div><label>Lado</label><select id="piezalado"><option value="">Sin lado</option>
@@ -2256,13 +2401,13 @@ function pintarDetalle(){
  <div><label>Coste €</label><input id="piezacoste" inputmode="decimal" placeholder="0"></div></div>
  <div class="row"><div><label>Fecha prometida</label><input id="fechapieza" type="date"></div>
  <div><label>Fecha de llegada</label><input id="fechallegadapieza" type="date"></div></div>
- <label>📍 Dónde está guardada en el taller</label>
+ <label>Dónde está guardada en el taller</label>
  <input id="piezaubicacion" list="ubicacionespieza" placeholder="Ej.: Estantería B2, caja del cliente, elevador 1">
  <datalist id="ubicacionespieza"><option value="Estantería A"><option value="Estantería B"><option value="Estantería C">
  <option value="Caja del cliente"><option value="Mostrador"><option value="Almacén"><option value="Elevador 1"><option value="Elevador 2"></datalist>
  <label>¿Qué tarea bloquea esta pieza?</label><select id="piezatarea"><option value="">General: bloquea todo el coche</option>
  ${rt.ts.map(t=>`<option value="${t.i}">Solo: ${esc(t.concepto)}</option>`).join("")}</select>
- <label>📷 Foto de la pieza o de su etiqueta</label>
+ <label>Foto de la pieza o de su etiqueta</label>
  <input id="piezafoto" type="file" accept="image/*" capture="environment">
  <img id="piezafotoprevia" class="foto" style="display:none;margin-top:10px" alt="Foto de la pieza">
  <div class="acciones"><button class="small" id="quitarpiezafoto" type="button" style="display:none">Quitar foto</button></div>
@@ -2270,7 +2415,7 @@ function pintarDetalle(){
  <button class="small" id="cancelareditarpieza" type="button" style="display:none">Cancelar edición</button></div>
 
  </div></details>
- <details class="ficha-det"><summary>💶 Dinero y factura<span>${o.factura_numero?esc(o.factura_numero):"Sin factura"} · ${faltaCobro>0?"falta "+eur(faltaCobro):"cobrado"}</span></summary><div class="ficha-det-cuerpo">
+ <details class="ficha-det"><summary>Dinero y factura<span>${o.factura_numero?esc(o.factura_numero):"Sin factura"} · ${faltaCobro>0?"falta "+eur(faltaCobro):"cobrado"}</span></summary><div class="ficha-det-cuerpo">
  <h3>Factura simple</h3><p class="sub">${o.factura_numero?"Factura "+esc(o.factura_numero):"Sin factura todavía."}</p>
  <button class="small" id="facturar">Emitir factura</button> <button class="small" id="enviar-factura" type="button">Enviar: WhatsApp / correo / QR</button> <button class="small" id="imprimirfactura">Imprimir / PDF</button> ${esJefe()?`<button class="small" onclick="exportarFacturaCSV('${o.id}')">Descargar CSV gestor</button>`:""}
  <section class="correo-factura"><h3 style="margin-top:0">Factura por correo + recordatorios</h3>
@@ -2292,7 +2437,7 @@ function pintarDetalle(){
  <div class="row"><select id="pagode"><option value="cliente">Cliente</option><option value="aseguradora">Aseguradora</option><option value="franquicia">Franquicia</option></select>
  <input id="pagoimporte" inputmode="decimal" placeholder="Importe €"></div>
  <div class="acciones"><button class="small" id="registrarpago">Registrar cobro</button></div>
- ${(o.pagos||[]).map(p=>`<div class="sub">💶 ${eur(p.importe)} de ${esc(p.de)}${p.metodo?" · "+esc(p.metodo):""} · ${fecha(p.cuando)}</div>`).join("")}
+ ${(o.pagos||[]).map(p=>`<div class="sub">${eur(p.importe)} de ${esc(p.de)}${p.metodo?" · "+esc(p.metodo):""} · ${fecha(p.cuando)}</div>`).join("")}
 
  ${esJefe()&&config.modulos?.rentabilidad?`<h3>Rentabilidad</h3>
  <div class="row"><div><label>Horas de mecánico</label><input id="horas" inputmode="decimal" value="${o.datos?.horas||""}" placeholder="2"></div>
@@ -2301,9 +2446,9 @@ function pintarDetalle(){
  <p class="sub" id="horasvivas">Horas fichadas hoy: cargando…</p>${(()=>{const r=rentabilidadCoche(o);return `<div class="totales"><div><span>Cobrado con IVA</span><span>${eur(deCent(r.cobradoCent))}</span></div><div><span>Cobrado sin IVA</span><span>${eur(deCent(r.cobradoBaseCent))}</span></div><div><span>Piezas</span><span>− ${eur(deCent(r.costePiezasCent))}${r.piezasSinCoste?" + "+r.piezasSinCoste+" sin coste":""}</span></div><div><span>Horas mecánico</span><span>${r.horas?"− "+eur(deCent(r.costeHorasCent)):"sin datos"}</span></div><div class="total"><span>Beneficio estimado</span><span>${r.calculable?eur(deCent(r.beneficioCent)):"No calculable"}</span></div></div><p class="sub">${r.calculable?`Si cobra todo: <b>${eur(deCent(r.beneficioTotalCent))}</b>. Antes de gastos generales del taller.`:`Falta ${esc(r.faltan.join(" y "))}; no se inventa ningún coste.`}</p>`;})()}`:""}
 
  </div></details>
- <details class="ficha-det"><summary>🔔 Recordatorios e historial<span>ITV · aceite</span></summary><div class="ficha-det-cuerpo">
+ <details class="ficha-det"><summary>Recordatorios e historial<span>ITV · aceite</span></summary><div class="ficha-det-cuerpo">
  <h3>Recordatorios ITV y aceite</h3>
- <p class="sub">Para que el cliente vuelva: próxima ITV y próximo aceite por fecha o km. Salen en 🔔 Avisos con WhatsApp listo.</p>
+ <p class="sub">Para que el cliente vuelva: próxima ITV y próximo aceite por fecha o km. Salen en Avisos con WhatsApp listo.</p>
  <div class="row"><div><label>Próxima ITV (fecha)</label><input id="rec-itv" type="date" value="${esc(o.datos?.recordatorios?.itv_fecha||"")}"></div>
  <div><label>Próximo aceite (fecha)</label><input id="rec-aceite-fecha" type="date" value="${esc(o.datos?.recordatorios?.aceite_fecha||"")}"></div></div>
  <div class="row"><div><label>Aceite a los km</label><input id="rec-aceite-km" inputmode="numeric" placeholder="135000" value="${esc(o.datos?.recordatorios?.aceite_km||"")}"></div>
@@ -2328,15 +2473,15 @@ function pintarDetalle(){
  function abrirHojaQR(titulo,sub,opciones={}){
   const fondo=abrirHoja({titulo,sub,html:`<div class="qr-zona"><div class="qr-caja"><canvas id="qr-canvas" aria-label="Código QR del enlace del cliente"></canvas></div>
    <p class="qr-link">${esc(link)}</p>
-   ${opciones.marcarAvisadoQR?'<button type="button" class="qr-confirmar" id="qr-ya-escaneado">✅ Ya lo ha escaneado</button>':""}
-   <div class="opciones">${opcionHTML("qr-copiar","🔗","Copiar enlace","Por si el cliente no puede escanear")}
-   ${opcionHTML("qr-audio","🎙️","Audio para el cliente",audioValido(o.datos?.audio_cliente)?"Ya hay audio: se escucha en su enlace":"Graba un mensaje corto y lo escucha en su enlace")}</div></div>`});
+   ${opciones.marcarAvisadoQR?'<button type="button" class="qr-confirmar" id="qr-ya-escaneado">Ya lo ha escaneado</button>':""}
+   <div class="opciones">${opcionHTML("qr-copiar","","Copiar enlace","Por si el cliente no puede escanear")}
+   ${opcionHTML("qr-audio","","Audio para el cliente",audioValido(o.datos?.audio_cliente)?"Ya hay audio: se escucha en su enlace":"Graba un mensaje corto y lo escucha en su enlace")}</div></div>`});
   pintarQR(fondo.querySelector("#qr-canvas"),link).catch(e=>{fondo.querySelector(".qr-caja").innerHTML=`<p class="sub">${esc(e.message)}</p>`;});
   const btnEscaneado=fondo.querySelector("#qr-ya-escaneado");
   if(btnEscaneado)btnEscaneado.onclick=async()=>{
    btnEscaneado.disabled=true;btnEscaneado.textContent="Guardando…";
-   try{await marcarAvisado("QR");cerrarHoja();aviso("✅ Cliente avisado por QR.",true);}
-   catch(e){btnEscaneado.disabled=false;btnEscaneado.textContent="✅ Ya lo ha escaneado";aviso(e.message);}
+   try{await marcarAvisado("QR");cerrarHoja();aviso("Cliente avisado por QR.",true);}
+   catch(e){btnEscaneado.disabled=false;btnEscaneado.textContent="Ya lo ha escaneado";aviso(e.message);}
   };
   fondo.querySelector("#qr-copiar").onclick=()=>copiar(link);
   fondo.querySelector("#qr-audio").onclick=()=>abrirHojaAudio();
@@ -2347,7 +2492,7 @@ function pintarDetalle(){
    sub:"Graba un mensaje corto (máx. 60 s). El cliente lo escucha en su link mágico. Nada se envía solo.",
    html:`<div class="audio-caja">
     ${audioValido(actual)?`<b>Audio guardado</b> <span class="sub">${esc(actual.quien||"")}${actual.cuando?" · "+fecha(actual.cuando):""}${actual.duracion?" · "+duracionAudio(actual.duracion):""}</span><audio controls preload="metadata" src="${actual.data}"></audio>`:'<p class="sub" style="margin:0">Todavía no hay audio para este coche.</p>'}
-    <p class="audio-estado" id="audio-estado">🔴 Grabando… 0:00</p>
+    <p class="audio-estado" id="audio-estado">Grabando… 0:00</p>
     <audio id="audio-previa" controls style="display:none"></audio>
     <div class="audio-botones">
      <button type="button" class="grabar" id="audio-grabar">● Grabar</button>
@@ -2394,7 +2539,7 @@ function pintarDetalle(){
     recorder.start();estado.classList.add("on");btnGrabar.textContent="■ Parar";
     timer=setInterval(()=>{
      const seg=(Date.now()-inicio)/1000;
-     estado.textContent="🔴 Grabando… "+duracionAudio(seg)+" / 1:00";
+     estado.textContent="Grabando… "+duracionAudio(seg)+" / 1:00";
      if(seg>=60)pararGrabacion(true);
     },250);
    }catch(e){aviso("Sin permiso de micrófono. Actívalo o usa «Subir audio».");}
@@ -2415,7 +2560,7 @@ function pintarDetalle(){
     o.datos={...o.datos,audio_cliente:pendiente};
     hist("Audio para el cliente guardado","Se escucha en su link mágico · "+duracionAudio(pendiente.duracion));
     await guardar(o);cerrarHoja();pintar();
-    aviso("🎧 Audio guardado. El cliente lo escucha en su enlace.",true);
+    aviso("Audio guardado. El cliente lo escucha en su enlace.",true);
    }catch(e){aviso(e.message);btnGuardar.disabled=false;btnGuardar.textContent="Guardar en el link";}
   };
   const btnBorrar=fondo.querySelector("#audio-borrar");
@@ -2431,17 +2576,17 @@ function pintarDetalle(){
   const fondo=abrirHoja({titulo:"Avisar al cliente",
    sub:o.matricula+" · "+(o.cliente||"Sin nombre")+" · Total "+eur(o.total)+". Nada se envía solo.",
    html:`<div class="opciones">
-    ${tel?opcionHTML("avisar-wa","💬","WhatsApp","Mensaje listo, tú pulsas enviar","wa"):opcionHTML("avisar-wa","💬","WhatsApp","Sin teléfono guardado")}
-    ${tel?opcionHTML("avisar-llamada","📞","Llamar ahora","Llamada normal desde este móvil"):opcionHTML("avisar-llamada","📞","Llamar","Sin teléfono guardado")}
-    ${opcionHTML("avisar-llamada-ia","🤖","Llamada IA coche listo",estadoLlamada.lista?"Sinfonai llama y dice que el coche está listo":"Falta: "+estadoLlamada.faltan.join(", "))}
-    ${opcionHTML("avisar-persona","🙋","Ya está avisado","Está esperando en el taller o apareció")}
-    ${opcionHTML("avisar-qr","▦","QR de su enlace","Que lo escanee aquí mismo")}
-    ${opcionHTML("avisar-audio","🎙️","Grabar audio",audioValido(o.datos?.audio_cliente)?"Ya hay audio en su enlace":"Lo escucha en su link mágico")}
+    ${tel?opcionHTML("avisar-wa",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-16.6 4.6L3 21l4.5-1.3A9 9 0 0 1 21 12z"/></svg>',"WhatsApp","Mensaje listo, tú pulsas enviar","wa"):opcionHTML("avisar-wa",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-16.6 4.6L3 21l4.5-1.3A9 9 0 0 1 21 12z"/></svg>',"WhatsApp","Sin teléfono guardado")}
+    ${tel?opcionHTML("avisar-llamada",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>',"Llamar ahora","Llamada normal desde este móvil"):opcionHTML("avisar-llamada",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>',"Llamar","Sin teléfono guardado")}
+    ${opcionHTML("avisar-llamada-ia",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M5 10a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><circle cx="9" cy="14" r=".5" fill="currentColor"/><circle cx="15" cy="14" r=".5" fill="currentColor"/></svg>',"Llamada IA coche listo",estadoLlamada.lista?"Sinfonai llama y dice que el coche está listo":"Falta: "+estadoLlamada.faltan.join(", "))}
+    ${opcionHTML("avisar-persona",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',"Ya está avisado","Está esperando en el taller o apareció")}
+    ${opcionHTML("avisar-qr",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg>',"QR de su enlace","Que lo escanee aquí mismo")}
+    ${opcionHTML("avisar-audio",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',"Grabar audio",audioValido(o.datos?.audio_cliente)?"Ya hay audio en su enlace":"Lo escucha en su link mágico")}
    </div>`});
   fondo.querySelector("#avisar-wa").onclick=async()=>{
    if(!tel)return aviso("Sin teléfono: usa QR o avísale en persona.");
    window.open(urlWA(o,textoCocheListo(o,config,link)),"_blank");
-   try{await marcarAvisado("WhatsApp");cerrarHoja();aviso("📣 WhatsApp abierto, pulsa enviar tú.",true);}catch(e){aviso(e.message);}
+   try{await marcarAvisado("WhatsApp");cerrarHoja();aviso("WhatsApp abierto, pulsa enviar tú.",true);}catch(e){aviso(e.message);}
   };
   fondo.querySelector("#avisar-llamada").onclick=async()=>{
    if(!tel)return aviso("Sin teléfono guardado.");
@@ -2454,7 +2599,7 @@ function pintarDetalle(){
    btn.disabled=false;
   };
   fondo.querySelector("#avisar-persona").onclick=async()=>{
-   try{await marcarAvisado("En persona");cerrarHoja();aviso("🙋 Marcado como avisado en persona.",true);}catch(e){aviso(e.message);}
+   try{await marcarAvisado("En persona");cerrarHoja();aviso("Marcado como avisado en persona.",true);}catch(e){aviso(e.message);}
   };
   fondo.querySelector("#avisar-qr").onclick=()=>abrirHojaQR("▦ QR del cliente","El cliente escanea y ve su coche, factura y audio. Cuando lo escanee, pulsa «Ya lo ha escaneado».",{marcarAvisadoQR:true});
   fondo.querySelector("#avisar-audio").onclick=()=>abrirHojaAudio();
@@ -2476,17 +2621,17 @@ function pintarDetalle(){
   const fondo=abrirHoja({titulo:"Factura "+o.factura_numero,
    sub:o.matricula+" · Total "+eur(o.total)+" con IVA. Elige cómo entregarla; nada se envía solo.",
    html:`<div class="opciones">
-    ${opcionHTML("factura-wa","💬","WhatsApp",tel?"Factura y enlace listos, tú pulsas enviar":"Sin teléfono guardado","wa")}
-    ${opcionHTML("factura-correo","✉️","Correo",emailActual||"Te pedirá el correo del cliente")}
+    ${opcionHTML("factura-wa","","WhatsApp",tel?"Factura y enlace listos, tú pulsas enviar":"Sin teléfono guardado","wa")}
+    ${opcionHTML("factura-correo","","Correo",emailActual||"Te pedirá el correo del cliente")}
     ${opcionHTML("factura-qr","▦","QR en persona","El cliente escanea y ve su factura")}
-    ${opcionHTML("factura-audio","🎙️","Audio para el cliente",audioValido(o.datos?.audio_cliente)?"Ya hay audio en su enlace":"Graba un mensaje corto para su enlace")}
-    ${opcionHTML("factura-copiar","🔗","Copiar enlace","Para pegarlo donde quieras")}
+    ${opcionHTML("factura-audio","","Audio para el cliente",audioValido(o.datos?.audio_cliente)?"Ya hay audio en su enlace":"Graba un mensaje corto para su enlace")}
+    ${opcionHTML("factura-copiar","","Copiar enlace","Para pegarlo donde quieras")}
    </div>`});
   fondo.querySelector("#factura-wa").onclick=async()=>{
    if(!tel)return aviso("Sin teléfono: usa correo o QR.");
    window.open(urlWA(o,textoFacturaWhatsApp(o,config,link)),"_blank");
    hist("Factura preparada por WhatsApp","Envío manual del taller");
-   try{await guardar(o);cerrarHoja();pintar();aviso("💬 WhatsApp abierto, pulsa enviar tú.",true);}catch(e){aviso(e.message);}
+   try{await guardar(o);cerrarHoja();pintar();aviso("WhatsApp abierto, pulsa enviar tú.",true);}catch(e){aviso(e.message);}
   };
   fondo.querySelector("#factura-correo").onclick=async()=>{
    let email=emailActual;
@@ -2498,7 +2643,7 @@ function pintarDetalle(){
    cerrarHoja();pintar();
    const asunto="Factura "+o.factura_numero+" · "+o.matricula+" · "+config.nombre;
    location.href="mailto:"+encodeURIComponent(email)+"?subject="+encodeURIComponent(asunto)+"&body="+encodeURIComponent(textoFacturaCorreo(o,config,link));
-   aviso("✉️ Correo abierto: revísalo y pulsa enviar tú.",true);
+   aviso("Correo abierto: revísalo y pulsa enviar tú.",true);
   };
   fondo.querySelector("#factura-qr").onclick=()=>abrirHojaQR("▦ QR de la factura","El cliente escanea y ve la factura "+o.factura_numero+" y su audio.");
   fondo.querySelector("#factura-audio").onclick=()=>abrirHojaAudio();
@@ -2519,7 +2664,7 @@ function pintarDetalle(){
   o.datos={...o.datos,hecho_at:new Date().toISOString()};
   if(!["facturado","cobrado","entregado"].includes(o.estado))o.estado="listo";
   hist("Coche hecho","Listo para avisar y cobrar");
-  await guardarY("✅ Coche hecho. Ahora avisa al cliente.");};
+  await guardarY("Coche hecho. Ahora avisa al cliente.");};
  document.getElementById("flujo-avisado").onclick=()=>abrirHojaAvisar();
  document.getElementById("flujo-cobrar").onclick=()=>{
   if(flujo.cobrado)return aviso("Ya está cobrado del todo: "+eur(o.total),true);
@@ -2536,7 +2681,7 @@ function pintarDetalle(){
   const completo=r2(pag+imp)===r2(o.total);
   if(completo&&o.estado!=="entregado")o.estado="cobrado";
   hist("Cobro "+eur(imp)+" · "+metodoCobro,completo?"Cobrado del todo":"Quedan "+eur(r2(o.total-pag-imp)));
-  await guardarY(completo?"💶 Cobrado del todo con "+metodoCobro+".":"💶 Cobro guardado. Quedan "+eur(r2(o.total-pag-imp))+".");};
+  await guardarY(completo?"Cobrado del todo con "+metodoCobro+".":"Cobro guardado. Quedan "+eur(r2(o.total-pag-imp))+".");};
  document.getElementById("flujo-factura").onclick=()=>abrirHojaFactura();
  document.getElementById("flujo-cerrar").onclick=async()=>{
   if(flujo.cerrado){exportarFacturaCSV(o.id);return;}
@@ -2551,7 +2696,7 @@ function pintarDetalle(){
   hist("Coche cerrado y guardado","Historial fiscal · factura "+(o.factura_numero||"")+" · "+eur(o.total));
   try{await guardar(o);}catch(e){return aviso(e.message);}
   pintar();exportarFacturaCSV(o.id);
-  aviso("🔒 Cerrado y guardado para Hacienda. CSV descargado.",true);};
+  aviso("Cerrado y guardado para Hacienda. CSV descargado.",true);};
  let firmaPresencial="";
  const abrirFirmaPresencial=document.getElementById("abrir-firma-presencial");
  if(abrirFirmaPresencial)abrirFirmaPresencial.onclick=async()=>{
@@ -2567,7 +2712,7 @@ function pintarDetalle(){
   firmaPresencial=firma;
   const previa=document.getElementById("presencial-firma-previa");previa.src=firma;previa.style.display="block";
   abrirFirmaPresencial.classList.add("hecha");
-  document.getElementById("presencial-firma-titulo").textContent="✓ Firma guardada";
+  document.getElementById("presencial-firma-titulo").textContent="Firma guardada";
   document.getElementById("presencial-firma-estado").textContent="Ahora pulsa «Aprobar marcadas y guardar firma»";
  };
  const botonPresencial=document.getElementById("aprobar-presencial");
@@ -2599,14 +2744,14 @@ function pintarDetalle(){
    segFirma=firma;
    const previa=document.getElementById("seg-firma-previa");previa.src=firma;previa.style.display="block";
    document.getElementById("seg-abrir-firma").classList.add("hecha");
-   document.getElementById("seg-firma-titulo").textContent="✓ Firma guardada";
+   document.getElementById("seg-firma-titulo").textContent="Firma guardada";
    document.getElementById("seg-firma-estado").textContent="Guarda el seguro para dejarla registrada";
   };
   const segCheck=()=>{
    const r=repartoSeguro(o.total,document.getElementById("seg-importe").value,document.getElementById("seg-franquicia").value);
    const el=document.getElementById("seg-check");
-   if(!r.ok){el.textContent="⚠️ "+r.error;el.style.color="var(--red)";return r;}
-   el.textContent="✅ Cuadra: seguro "+eur(r.aseguradora)+" + franquicia "+eur(r.franquicia)+(r.clienteCent?" + cliente "+eur(r.cliente):"")+" = "+eur(o.total);
+   if(!r.ok){el.textContent=""+r.error;el.style.color="var(--red)";return r;}
+   el.textContent="Cuadra: seguro "+eur(r.aseguradora)+" + franquicia "+eur(r.franquicia)+(r.clienteCent?" + cliente "+eur(r.cliente):"")+" = "+eur(o.total);
    el.style.color="var(--green)";
    document.getElementById("seg-cifra-seguro").textContent=eur(r.aseguradora);
    document.getElementById("seg-cifra-cliente").textContent=eur(deCent(r.franquiciaCent+r.clienteCent));
@@ -2639,8 +2784,8 @@ function pintarDetalle(){
    hist("Seguros Plus: "+(ESTADOS_SEGURO[estado]||estado),
     [aseguradora,parte?"parte "+parte:"","seguro "+eur(r.aseguradora),"franquicia "+eur(r.franquicia),r.clienteCent?"cliente "+eur(r.cliente):"",firma?"con firma del cliente":""].filter(Boolean).join(" · "));
    await guardarY(estado==="autorizado"
-    ?"🟢 Seguro autorizado: se puede reparar. Seguro "+eur(r.aseguradora)+" · cliente "+eur(deCent(r.franquiciaCent+r.clienteCent))+"."
-    :"🔴 Guardado. No reparar hasta que el seguro autorice.");
+    ?"Seguro autorizado: se puede reparar. Seguro "+eur(r.aseguradora)+" · cliente "+eur(deCent(r.franquiciaCent+r.clienteCent))+"."
+    :"Guardado. No reparar hasta que el seguro autorice.");
   };
   document.getElementById("seg-guardar").onclick=()=>segGuardar(null);
   document.getElementById("seg-autorizar").onclick=()=>{document.getElementById("seg-estado").value="autorizado";segGuardar("autorizado");};
@@ -2655,7 +2800,7 @@ function pintarDetalle(){
   const segCobrar=async(quien)=>{
    const r=resumenSeguro(o);
    if(!r.activo)return aviso("Guarda primero el seguro y el reparto.");
-   if(quien==="aseguradora"&&!r.autorizado)return aviso("🔴 El seguro aún no ha autorizado: no se le cobra todavía.");
+   if(quien==="aseguradora"&&!r.autorizado)return aviso("El seguro aún no ha autorizado: no se le cobra todavía.");
    const faltaCent=quien==="aseguradora"?r.faltaSeguroCent:r.faltaClienteCent;
    if(faltaCent<=0)return aviso(quien==="aseguradora"?"El seguro ya pagó su parte.":"El cliente ya pagó su parte.",true);
    if(!confirm("Cobrar "+eur(deCent(faltaCent))+" "+(quien==="aseguradora"?"al seguro":"al cliente")+"?"))return;
@@ -2669,7 +2814,7 @@ function pintarDetalle(){
    }
    if(aCent(pagado(o))===aCent(o.total)&&o.estado!=="entregado")o.estado="cobrado";
    hist("Cobro "+eur(deCent(faltaCent))+" "+(quien==="aseguradora"?"del seguro":"del cliente (franquicia/parte)"),"Seguros Plus");
-   await guardarY("💶 Cobrado "+eur(deCent(faltaCent))+" "+(quien==="aseguradora"?"al seguro.":"al cliente."));
+   await guardarY("Cobrado "+eur(deCent(faltaCent))+" "+(quien==="aseguradora"?"al seguro.":"al cliente."));
   };
   document.getElementById("seg-cobrar-seguro").onclick=()=>segCobrar("aseguradora");
   document.getElementById("seg-cobrar-cliente").onclick=()=>segCobrar("cliente");
@@ -2707,7 +2852,7 @@ function pintarDetalle(){
   o.datos={...o.datos,llamada:{...(o.datos?.llamada||{}),estado:"llamada_solicitada",proveedor:"Sinfonai",guion:estado.guion,ultima_at:new Date().toISOString(),call_id:d.call_id||null,por:nombreUsuario()},
    avisado_at:new Date().toISOString(),avisado_por:"Llamada IA Sinfonai"};
   hist("Llamada coche listo solicitada a Sinfonai",d.call_id?"ID "+d.call_id:"Sin ID devuelto");
-  await guardarY("🤖 Llamada IA solicitada a Sinfonai.");
+  await guardarY("Llamada IA solicitada a Sinfonai.");
   return true;
  }
  document.getElementById("preparar-llamada-plus").onclick=async()=>{try{await ejecutarLlamadaIA();}catch(e){aviso(e.message);}};
@@ -2838,7 +2983,7 @@ function pintarDetalle(){
   o.estado="facturado";hist("Factura emitida "+o.factura_numero);await guardarY("Factura "+o.factura_numero+" emitida.");
  };
  const checkCobro=()=>{const s=deCent(["cob-aseg","cob-franq","cob-cli"].reduce((sum,id)=>sum+aCent(document.getElementById(id).value),0));
-  document.getElementById("cobrocheck").textContent=s===r2(o.total)?"✅ Cuadra con el total "+eur(o.total):"⚠️ Suma "+eur(s)+" y el total es "+eur(o.total);return s;};
+  document.getElementById("cobrocheck").textContent=s===r2(o.total)?"Cuadra con el total "+eur(o.total):"Suma "+eur(s)+" y el total es "+eur(o.total);return s;};
  ["cob-aseg","cob-franq","cob-cli"].forEach(id=>document.getElementById(id).oninput=checkCobro);checkCobro();
  document.getElementById("guardarcobro").onclick=async()=>{
   if(["cob-aseg","cob-franq","cob-cli"].some(id=>(parseFloat(document.getElementById(id).value.replace(",","."))||0)<0))return aviso("El reparto no puede tener cantidades negativas");
@@ -2919,19 +3064,19 @@ function pintarRentabilidad(){
  <div class="rent-grid">
   <div class="rent-kpi"><span>Cobrado</span><b>${eur(deCent(res.cobradoCent))}</b><small>con IVA</small></div>
   <div class="rent-kpi"><span>Por cobrar</span><b>${eur(deCent(res.pendienteCent))}</b><small>con IVA</small></div>
-  <div class="rent-kpi"><span>Beneficio calculable</span><b class="${res.beneficioCent<0?"rent-neg":"rent-pos"}">${eur(deCent(res.beneficioCent))}</b><small>${res.calculables.length} coche(s) con costes completos</small></div>
+  <div class="rent-kpi"><span>Beneficio calculable</span><b class="${res.beneficioCent<0?"rent-neg":"rent-pos"}">${eur(deCent(res.beneficioCent))}</b><small>${res.calculables.length===1?"1 coche con costes completos":res.calculables.length+" coches con costes completos"}</small></div>
   <div class="rent-kpi"><span>Si cobra todo</span><b class="${res.beneficioTotalCent<0?"rent-neg":"rent-pos"}">${eur(deCent(res.beneficioTotalCent))}</b><small>solo coches calculables</small></div>
   <div class="rent-kpi"><span>Pierden dinero</span><b class="${res.perdidas.length?"rent-neg":"rent-pos"}">${res.perdidas.length}</b><small>con costes completos</small></div>
   <div class="rent-kpi"><span>Sin calcular</span><b class="${res.incompletos.length?"rent-falta":"rent-pos"}">${res.incompletos.length}</b><small>faltan costes u horas</small></div>
  </div>
- ${res.perdidas.length?`<h3>🔴 Coches que pierden dinero</h3>${res.perdidas.map(fila).join("")}`:`<p class="sub">✅ Ningún coche calculable pierde dinero ahora.</p>`}
+ ${res.perdidas.length?`<h3>Coches que pierden dinero</h3>${res.perdidas.map(fila).join("")}`:`<p class="sub">Ningún coche calculable pierde dinero ahora.</p>`}
  <h3>Todos los coches</h3>${ordenadas.map(fila).join("")||'<p class="sub">Aún no hay coches.</p>'}
  </section>`;
 }
 function pintarAgenda(){
  const citas=ordenes.filter(o=>o.datos?.cita).sort((a,b)=>new Date(a.datos.cita)-new Date(b.datos.cita));
  document.getElementById("app").innerHTML=`<section class="card"><h2>Agenda por elevador</h2>
- ${["Elevador 1","Elevador 2","Sin elevador"].map(e=>`<h3>${e}</h3>${citas.filter(o=>(o.datos.elevador||"Sin elevador")===e).map(o=>`<div class="orden"><b>${fecha(o.datos.cita)}</b> · ${esc(o.matricula)} · ${esc(o.cliente||"")}${o.datos.mecanico?" · 🔧 "+esc(o.datos.mecanico):""}${citas.some(x=>x.id!==o.id&&(x.datos.elevador||"Sin elevador")===e&&Math.abs(new Date(x.datos.cita)-new Date(o.datos.cita))<3600000)?' <span class="badge bad">⚠️ Solapa con otro coche</span>':""}<div class="acciones"><button class="small" onclick="abrir('${o.id}')">Abrir</button></div></div>`).join("")||'<p class="sub">Libre.</p>'}`).join("")}
+ ${["Elevador 1","Elevador 2","Sin elevador"].map(e=>`<h3>${e}</h3>${citas.filter(o=>(o.datos.elevador||"Sin elevador")===e).map(o=>`<div class="orden"><b>${fecha(o.datos.cita)}</b> · ${esc(o.matricula)} · ${esc(o.cliente||"")}${o.datos.mecanico?" · "+esc(o.datos.mecanico):""}${citas.some(x=>x.id!==o.id&&(x.datos.elevador||"Sin elevador")===e&&Math.abs(new Date(x.datos.cita)-new Date(o.datos.cita))<3600000)?' <span class="badge bad">Solapa con otro coche</span>':""}<div class="acciones"><button class="small" onclick="abrir('${o.id}')">Abrir</button></div></div>`).join("")||'<p class="sub">Libre.</p>'}`).join("")}
  <p class="sub">Las citas se ponen al crear la recepción.</p></section>`;
 }
 async function pintarFichaje(){
@@ -2941,9 +3086,9 @@ async function pintarFichaje(){
  <div class="row" style="margin-top:14px"><button class="green" id="entrada">Entrar</button><button id="salida">Salir</button></div>
  <h3>Fichar en una tarea</h3><p class="sub">Cada tarea va por separado: la aprobada se ficha aunque otra del mismo coche esté bloqueada. Solo el encargado puede saltar un bloqueo con motivo escrito.</p>
  ${ordenes.filter(o=>!["cobrado","entregado","listo"].includes(o.estado)&&(!esMecanico()||tareas(o).some(t=>tareaMia(o,t)))).map(o=>{const[s,cls,txt]=semaforo(o),r=resumenTareas(o);return`<div class="orden"><span class="semaforo">${s}</span> <b>${esc(o.matricula)}</b> · ${esc(o.cliente||"")} <span class="badge ${cls}">${esc(txt)}</span>
-  ${r.ts.filter(t=>tareaMia(o,t)).map(t=>`<div class="tarea">${t.estado==="hecha"?"✅":t.puede?"🟢":"🔴"} <b>${esc(t.concepto)}</b> <span class="sub">${t.estado==="hecha"?"Hecha":t.puede?(t.estado==="en_curso"?"En curso":"Puede avanzar"):esc(t.motivo)}</span>
-  <div class="acciones"><button class="small" ${!t.puede?"disabled":""} onclick="ficharTarea('${o.id}',${t.i})">▶ Fichar esta tarea</button>
-  ${t.estado==="en_curso"?`<button class="small" onclick="terminarTarea('${o.id}',${t.i})">✓ Terminar tarea</button>`:""}
+  ${r.ts.filter(t=>tareaMia(o,t)).map(t=>`<div class="tarea">${t.estado==="hecha"?"":t.puede?"":""} <b>${esc(t.concepto)}</b> <span class="sub">${t.estado==="hecha"?"Hecha":t.puede?(t.estado==="en_curso"?"En curso":"Puede avanzar"):esc(t.motivo)}</span>
+  <div class="acciones"><button class="small" ${!t.puede?"disabled":""} onclick="ficharTarea('${o.id}',${t.i})">Fichar esta tarea</button>
+  ${t.estado==="en_curso"?`<button class="small" onclick="terminarTarea('${o.id}',${t.i})">Terminar tarea</button>`:""}
   ${t.motivo&&esJefe()?`<button class="small danger" onclick="excepcionTarea('${o.id}',${t.i})">Excepción encargado</button>`:""}</div></div>`).join("")}</div>`;}).join("")||'<p class="sub">Sin coches en curso.</p>'}
  <h3>Últimos fichajes</h3><div id="lista">Cargando…</div></section>`;
  const fichar=async tipo=>{try{const nombre=document.getElementById("empleado").value.trim();if(!nombre)throw new Error("Pon tu nombre");
@@ -2968,7 +3113,7 @@ async function pintarFichaje(){
    if(f.tipo==="entrada")desde=new Date(f.created_at);
    else if(desde){mins+=(new Date(f.created_at)-desde)/60000;desde=null;}});
   if(desde)mins+=(Date.now()-desde)/60000;
-  document.getElementById("lista").innerHTML=(mins?`<p class="sub">Hoy ${esMecanico()?"llevas":"lleva el taller"} <b>${Math.floor(mins/60)} h ${Math.round(mins%60)} min</b> fichado.</p>`:"")+d.map(f=>`<div class="orden">${f.tipo==="entrada"?"🟢 Entra":"🔴 Sale"} <b>${esc(f.empleado)}</b> · ${fecha(f.created_at)}</div>`).join("")||'<p class="sub">Sin fichajes.</p>';
+  document.getElementById("lista").innerHTML=(mins?`<p class="sub">Hoy ${esMecanico()?"llevas":"lleva el taller"} <b>${Math.floor(mins/60)} h ${Math.round(mins%60)} min</b> fichado.</p>`:"")+d.map(f=>`<div class="orden">${f.tipo==="entrada"?"Entra":"Sale"} <b>${esc(f.empleado)}</b> · ${fecha(f.created_at)}</div>`).join("")||'<p class="sub">Sin fichajes.</p>';
  }catch(e){document.getElementById("lista").textContent=e.message;}
 }
 async function pintarEquipo(){
@@ -3055,7 +3200,7 @@ function pintarAjustes(){
  document.getElementById("salir").onclick=()=>cerrarSesion();
  fetch("/api/llamada").then(r=>r.json()).then(d=>{
   const el=document.getElementById("estado-sinfonai");if(!el)return;
-  el.textContent=d?.configurado?"✅ Configurado en el servidor.":"⚠️ Falta la clave en el servidor (Vercel).";
+  el.textContent=d?.configurado?"Configurado en el servidor.":"Falta la clave en el servidor (Vercel).";
  }).catch(()=>{const el=document.getElementById("estado-sinfonai");if(el)el.textContent="No se pudo comprobar el servidor.";});
 }
 async function vistaCliente(tok){
@@ -3082,8 +3227,8 @@ async function vistaCliente(tok){
   ${c.aseguradora?`<div><span>Paga la aseguradora</span><span>${eur(c.aseguradora)}</span></div>`:""}
   ${(c.aseguradora||c.franquicia)?`<div class="total"><span>Tu parte${c.franquicia?" (con franquicia "+eur(c.franquicia)+")":""}</span><span>${eur(tuParte)}</span></div>`:""}
   ${esFactura?`<div><span>Pagado</span><span>${eur(pagadoFactura)}</span></div><div><span>Pendiente</span><span>${eur(pendienteFactura)}</span></div>`:""}</div>
-  ${esFactura?`<div class="factura-estado ${pendienteFactura>0?"pendiente":"pagada"}">${pendienteFactura>0?"Pendiente de pago: "+eur(pendienteFactura):"✅ Factura pagada"}</div>`:""}
-  ${o.seguro?.activo?`<div class="seguro-semaforo ${o.seguro.estado==="autorizado"?"verde":"rojo"}">${o.seguro.estado==="autorizado"?"🟢 Tu seguro ya autorizó la reparación.":"🔴 Esperando autorización de tu seguro: aún no se repara."}<br><span style="font-weight:650">${esc(o.seguro.aseguradora||"")}${o.seguro.parte?" · Parte "+esc(o.seguro.parte):""} · El seguro paga ${eur(c.aseguradora||0)} y tú ${eur(tuParte)}.</span></div>`:""}
+  ${esFactura?`<div class="factura-estado ${pendienteFactura>0?"pendiente":"pagada"}">${pendienteFactura>0?"Pendiente de pago: "+eur(pendienteFactura):"Factura pagada"}</div>`:""}
+  ${o.seguro?.activo?`<div class="seguro-semaforo ${o.seguro.estado==="autorizado"?"verde":"rojo"}">${o.seguro.estado==="autorizado"?"Tu seguro ya autorizó la reparación.":"Esperando autorización de tu seguro: aún no se repara."}<br><span style="font-weight:650">${esc(o.seguro.aseguradora||"")}${o.seguro.parte?" · Parte "+esc(o.seguro.parte):""} · El seguro paga ${eur(c.aseguradora||0)} y tú ${eur(tuParte)}.</span></div>`:""}
   ${o.audio?.data?`<section class="cliente-audio"><h3 style="margin-top:0">Audio de tu taller</h3>
   <p class="sub" style="margin:0">Te han dejado un mensaje de voz sobre tu coche${o.audio.cuando?" · "+fecha(o.audio.cuando):""}.</p>
   <audio controls preload="metadata" src="${esc(o.audio.data)}"></audio></section>`:""}

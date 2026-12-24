@@ -653,6 +653,27 @@ body.con-hoja{overflow:hidden;overscroll-behavior:none}
 .resultado-global b{display:block}.resultado-global span{color:var(--muted);font-size:13.5px}.resultado-global i{margin-left:auto;font-style:normal;color:var(--blue);font-weight:800}
 .conflicto-caja{background:#fffaf0;border:2px solid var(--orange);border-radius:14px;padding:14px;margin:12px 0;line-height:1.5}
 .copia-revision{background:#f5f5f7;border-radius:14px;padding:14px;margin-top:12px;line-height:1.55}
+
+/* Proveedores v52: tarjetas Apple, comprar en su web */
+.prov-zona{display:flex;background:#e9e9ee;border-radius:12px;padding:3px;margin:14px 0 6px}
+.prov-zona button{flex:1;min-height:44px;border:0;border-radius:9px;background:transparent;font-size:16px;font-weight:650;color:#1d1d1f}
+.prov-zona button.act{background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.14);font-weight:800}
+.prov-lista{display:grid;gap:12px;margin-top:12px}
+@media(min-width:760px){.prov-lista{grid-template-columns:1fr 1fr}}
+.prov-card{background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:20px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.05)}
+.prov-cab{display:flex;gap:12px;align-items:center}
+.prov-ini{flex:none;width:48px;height:48px;border-radius:14px;background:#e3f0ff;color:#004a99;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900}
+.prov-card h5{margin:0;font-size:18px;letter-spacing:-.02em;line-height:1.15}
+.prov-meta{color:#6e6e73;font-size:14px;margin-top:2px}
+.prov-nota{color:#3a3a3c;font-size:15px;line-height:1.35;margin:10px 0 14px}
+.prov-acciones{display:grid;grid-template-columns:1.25fr 1fr;gap:9px}
+.prov-comprar,.prov-pedir{min-height:54px;border-radius:14px;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;font-size:16px;font-weight:850;padding:8px 10px;border:0;cursor:pointer}
+.prov-comprar{background:#0071e3;color:#fff}
+.prov-comprar:active{background:#005bb8}
+.prov-pedir{background:#e6f4ea;color:#0b5c24}
+.prov-pedir:active{background:#cdeeda}
+.prov-fav-badge{display:inline-block;background:#fff4d6;color:#7a5200;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:800;margin-left:6px;vertical-align:2px}
+@media(max-width:380px){.prov-acciones{grid-template-columns:1fr}}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -1691,9 +1712,46 @@ const PROVEEDORES_PIEZAS=[
 function opcionesProveedores(seleccionado,nombreOtro=""){
  const opt=x=>`<option value="${x.id}" ${seleccionado===x.id?"selected":""}>${esc(x.id==="otro"&&nombreOtro?nombreOtro:x.nombre)} · ${esc(x.pais)}</option>`;
  return `<optgroup label="España · oficiales primero">${PROVEEDORES_PIEZAS.filter(x=>x.zona==="espana").map(opt).join("")}</optgroup><optgroup label="Europa · oficiales">${PROVEEDORES_PIEZAS.filter(x=>x.zona==="europa").map(opt).join("")}</optgroup><optgroup label="Tuyo">${PROVEEDORES_PIEZAS.filter(x=>x.zona==="otro").map(opt).join("")}</optgroup>`;}
+let zonaProveedores="espana";
+window.setZonaProveedores=z=>{zonaProveedores=z==="europa"?"europa":"espana";pintar();};
+window.pedirPrecioProveedor=async id=>{
+ const x=PROVEEDORES_PIEZAS.find(y=>y.id===id);if(!x)return;
+ const cfg=configProveedores(typeof config!=="undefined"?config:null);
+ const ref=(typeof busquedaHero!=="undefined"&&busquedaHero.consulta)?busquedaHero.consulta:"";
+ const texto=["Hola, soy de "+((typeof config!=="undefined"&&config?.nombre)||"mi taller")+". ¿Me das precio, stock y plazo de esta pieza?",
+  ref?"Referencia: "+ref:"Referencia: (te la paso ahora)","Proveedor: "+x.nombre,"Gracias."].join("\n");
+ const tel=telProveedorWA(cfg.whatsapp);
+ if(tel){window.open("https://wa.me/"+tel+"?text="+encodeURIComponent(texto),"_blank","noopener");return;}
+ if(cfg.correo){location.href="mailto:"+cfg.correo+"?subject="+encodeURIComponent("Precio de pieza"+(ref?" · "+ref:""))+"&body="+encodeURIComponent(texto);return;}
+ try{await navigator.clipboard.writeText(texto);aviso("Mensaje copiado. Guarda el WhatsApp o correo de tu proveedor en Ajustes y saldrá directo.",true);}
+ catch(e){prompt("Copia el mensaje para tu proveedor:",texto);}
+};
 function listaOficialesPiezas(){
- const fila=x=>`<div class="oficial"><div><b>${esc(x.nombre)}</b><div class="sub">${esc(x.pais)} · ${esc(x.tipo)}</div></div>${x.url?`<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(x.url)}">Web oficial</a>`:""}</div>`;
- return `<div class="oficiales"><h4 style="margin:14px 0 6px">Distribuidores oficiales · España y Europa</h4><p class="sub">Solo oficiales. Los precios de distribuidor exigen cuenta del taller: Asentra no los inventa.</p><h4>España primero</h4>${PROVEEDORES_PIEZAS.filter(x=>x.zona==="espana").map(fila).join("")}<h4>Europa después</h4>${PROVEEDORES_PIEZAS.filter(x=>x.zona==="europa").map(fila).join("")}</div>`;}
+ const favId=configProveedores(typeof config!=="undefined"?config:null).favorito;
+ const iniciales=n=>n.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+ const notaCorta=x=>x.id==="tecdoc"?"Identifica la pieza exacta. No vende: compras en tu distribuidor."
+  :x.tipo.includes("Alianza")?"Alianza de distribuidores. Compras a su distribuidor de tu zona."
+  :x.id==="recambiofacil"?"Compara y pide con tu cuenta de profesional."
+  :"Precio y stock reales con tu cuenta del taller.";
+ const tarjeta=x=>`<article class="prov-card">
+  <div class="prov-cab"><div class="prov-ini" aria-hidden="true">${esc(iniciales(x.nombre))}</div>
+  <div><h5>${esc(x.nombre)}${x.id===favId?'<span class="prov-fav-badge">★ Tu favorito</span>':""}</h5>
+  <div class="prov-meta">${esc(x.pais)} · ${esc(x.tipo.replace(" oficial","").replace(" de distribuidores",""))}</div></div></div>
+  <p class="prov-nota">${esc(notaCorta(x))}</p>
+  <div class="prov-acciones">
+   ${x.url?`<a class="prov-comprar" target="_blank" rel="noopener noreferrer" href="${esc(x.url)}">${x.id==="tecdoc"?"Abrir catálogo ↗":"Comprar en su web ↗"}</a>`:'<span class="prov-comprar" style="background:#e9e9ee;color:#6e6e73">Falta tu enlace</span>'}
+   <button class="prov-pedir" type="button" onclick="pedirPrecioProveedor('${x.id}')">Pedir precio</button>
+  </div></article>`;
+ const lista=PROVEEDORES_PIEZAS.filter(x=>x.zona===zonaProveedores);
+ return `<div class="oficiales">
+  <h4 style="margin:16px 0 2px;font-size:20px;letter-spacing:-.02em">Comprar a tu distribuidor</h4>
+  <p class="sub" style="margin:0">Toca, entra con tu cuenta y compra. Asentra no guarda tu contraseña.</p>
+  <div class="prov-zona" role="tablist" aria-label="Zona de proveedores">
+   <button type="button" role="tab" aria-selected="${zonaProveedores==="espana"}" class="${zonaProveedores==="espana"?"act":""}" onclick="setZonaProveedores('espana')">España</button>
+   <button type="button" role="tab" aria-selected="${zonaProveedores==="europa"}" class="${zonaProveedores==="europa"?"act":""}" onclick="setZonaProveedores('europa')">Europa</button>
+  </div>
+  <div class="prov-lista">${lista.map(tarjeta).join("")}</div></div>`;
+}
 function configProveedores(configuracion){
  const c=configuracion?.modulos?.proveedores_piezas||{};
  const favorito=PROVEEDORES_PIEZAS.some(x=>x.id===c.favorito)?c.favorito:"adparts";
@@ -2402,7 +2460,7 @@ function comparadorPieza(o,p,i){
  const mailProv=emailValido(cfgProv.correo)?"mailto:"+encodeURIComponent(cfgProv.correo)+"?subject="+encodeURIComponent("Precio pieza "+o.matricula+" · "+p.nombre)+"&body="+encodeURIComponent(msgPrecio):"";
  return bloquePreciosPublicos(o,p,i)+`<div class="pedir-precio"><h4>Precio real de tu distribuidor</h4>
  <p class="sub">${esc(prov.nombre)} · mensaje listo, tú lo envías.</p>
- <div class="acciones">${prov.url?`<a class="btn proveedor-abrir" target="_blank" rel="noopener noreferrer" href="${esc(prov.url)}">Abrir buscador</a>`:'<button class="small" disabled>Falta tu enlace en Ajustes</button>'}
+ <div class="acciones">${prov.url?`<a class="btn proveedor-abrir" target="_blank" rel="noopener noreferrer" href="${esc(prov.url)}">Comprar en su web ↗</a>`:'<button class="small" disabled>Falta tu enlace en Ajustes</button>'}
  ${waProv?`<a class="btn" style="background:#248a3d;color:#fff" target="_blank" rel="noopener noreferrer" href="${esc(waProv)}">WhatsApp proveedor</a>`:""}
  ${mailProv?`<a class="btn" style="background:var(--blue);color:#fff" href="${esc(mailProv)}">Correo proveedor</a>`:""}
  <button class="small" onclick="copiarMensajePrecio('${o.id}',${i})">Copiar mensaje</button></div>
@@ -2545,7 +2603,7 @@ function pintarPiezas(){
  <div class="proveedor-fav"><div><label>Proveedor favorito del taller</label>
  <select id="proveedor-favorito" ${esJefe()?"":"disabled"}>${opcionesProveedores(configProveedores(config).favorito,configProveedores(config).otro_nombre)}</select>
  <p class="sub">${esc(provFav.nota)}${esJefe()?"":" El jefe lo cambia en Ajustes."}</p></div>
- ${provFav.url?`<a class="proveedor-abrir" target="_blank" rel="noopener noreferrer" href="${esc(provFav.url)}">Abrir web oficial</a>`:'<button class="small" disabled>Falta enlace en Ajustes</button>'}</div>${listaOficialesPiezas()}</div>
+ ${provFav.url?`<a class="proveedor-abrir" target="_blank" rel="noopener noreferrer" href="${esc(provFav.url)}">Comprar en su web ↗</a>`:'<button class="small" disabled>Falta enlace en Ajustes</button>'}</div>${listaOficialesPiezas()}</div>
  <h3 style="margin:18px 0 6px">Piezas de tus coches</h3>
  <input id="buscarpieza" placeholder="Filtrar por matrícula, referencia o pieza" value="${esc(busquedaPiezas)}">
  <div class="chips">${filtros.map(([k,t,n])=>`<button class="chip ${filtroPiezas===k?"act":""}" onclick="setFiltroPiezas('${k}')">${t} (${n})</button>`).join("")}</div>

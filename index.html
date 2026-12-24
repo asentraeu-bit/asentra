@@ -875,6 +875,61 @@ function evidenciaAprobacionValida(tipo,datos){
 }
 const llamadasIAEnCurso=new Set(),comprobacionesIAEnCurso=new Set();
 // AUDITORIA48-FIN
+// AUDITORIA53-INICIO (Grok: prueba aprobación, métricas piloto, sin duplicar)
+const TEXTO_SIN_DUPLICAR="Asentra va al lado de tu programa de siempre: no dupliques la factura. Aquí solo recepción, aprobación, estados y avisos; la factura fiscal sigue en tu programa o con tu gestor.";
+const TEXTO_PRECIO_ORIENTATIVO="Precio público orientativo de internet, no el de tu distribuidor. Tú pones el precio de venta final.";
+function pruebaAprobacion(o){
+ const lineas=(o?.lineas||[]).map((l,i)=>({i,concepto:l.concepto||"Tarea",baseCent:aCent(l.precio),
+  aprobada:!!(l.aprobada||o?.aprobado_cliente||o?.autorizacion),
+  cuando:l.aprobada_at||o?.aprobado_at||o?.datos?.autorizacion_evidencia?.cuando||o?.datos?.aprobacion_presencial?.cuando||null,
+  por:l.aprobada_por||(o?.aprobado_cliente?"Cliente desde su enlace":o?.datos?.autorizacion_evidencia?.tipo==="pin_jefe"?"PIN jefe":"")}))
+  .filter(l=>l.aprobada);
+ const baseCent=lineas.reduce((t,l)=>t+l.baseCent,0),ivaCent=Math.round(baseCent*21/100);
+ const cuando=lineas.map(l=>l.cuando).filter(Boolean).sort().pop()||null;
+ const firma=o?.datos?.aprobacion_presencial?.firma||o?.datos?.firma||"";
+ return{lineas,baseCent,ivaCent,totalCent:baseCent+ivaCent,cuando,
+  firma:String(firma).startsWith("data:image/")?firma:"",
+  enviado_at:o?.datos?.presupuesto_enviado_at||null};
+}
+function metricasPiloto(lista){
+ const horas=[];let avisos=0,llamadasOk=0,llamadasSinExito=0;
+ for(const o of lista||[]){
+  const env=o?.datos?.presupuesto_enviado_at;
+  const apr=o?.aprobado_at||(o?.lineas||[]).map(l=>l.aprobada_at).filter(Boolean).sort().pop();
+  if(env&&apr){const h=(new Date(apr)-new Date(env))/3600000;if(Number.isFinite(h)&&h>=0)horas.push(h);}
+  if(o?.datos?.avisado_at)avisos++;
+  const ll=o?.datos?.llamada;
+  if(ll?.estado==="llamada_hecha"&&llamadaContestadaValida({contestada:true,duracion_seg:ll.duracion_seg,resumen:ll.resumen}))llamadasOk++;
+  else if(ll&&["llamada_no_contestada","llamada_fallida"].includes(ll.estado))llamadasSinExito++;
+ }
+ horas.sort((a,b)=>a-b);
+ const media=horas.length?horas.reduce((a,b)=>a+b,0)/horas.length:null;
+ const mediana=horas.length?(horas.length%2?horas[(horas.length-1)/2]:(horas[horas.length/2-1]+horas[horas.length/2])/2):null;
+ return{cochesMedidos:horas.length,horasMedia:media,horasMediana:mediana,avisos,llamadasOk,llamadasSinExito};
+}
+function fmtHoras(h){if(h==null)return"sin datos aún";if(h<1)return Math.round(h*60)+" min";return (Math.round(h*10)/10).toString().replace(".",",")+" h";}
+function bloquePruebaAprobacion(o){
+ const pr=pruebaAprobacion(o);if(!pr.lineas.length)return"";
+ return`<details class="ficha-det" open><summary>Prueba de aprobación<span>${eur(deCent(pr.totalCent))} con IVA</span></summary><div class="ficha-det-cuerpo">
+ <p class="sub">Lo que aprobó el cliente, guardado en Asentra. No es una firma legal certificada.</p>
+ ${pr.lineas.map(l=>`<div class="sub"><b>${esc(l.concepto)}</b> · ${eur(deCent(l.baseCent))} sin IVA${l.cuando?" · "+fechaHoraCompleta(l.cuando):""}${l.por?" · "+esc(l.por):""}</div>`).join("")}
+ <div class="totales"><div><span>Base aprobada</span><span>${eur(deCent(pr.baseCent))}</span></div><div><span>IVA 21%</span><span>${eur(deCent(pr.ivaCent))}</span></div><div class="total"><span>Total aprobado</span><span>${eur(deCent(pr.totalCent))}</span></div></div>
+ ${pr.enviado_at?`<p class="sub">Presupuesto enviado: ${fechaHoraCompleta(pr.enviado_at)}${pr.cuando?" · aprobado: "+fechaHoraCompleta(pr.cuando)+" · tardó "+fmtHoras((new Date(pr.cuando)-new Date(pr.enviado_at))/3600000):""}</p>`:""}
+ ${pr.firma?`<h3>Firma guardada</h3><img class="foto" style="aspect-ratio:auto;object-fit:contain;background:#fff" src="${pr.firma}" alt="Firma guardada del cliente">`:""}
+ </div></details>`;
+}
+function bloqueMetricasPiloto(){
+ const m=metricasPiloto(ordenes);
+ return`<p class="sub"><b>Piloto:</b> aprobación en ${fmtHoras(m.horasMediana)} (mediana${m.horasMedia!=null?", media "+fmtHoras(m.horasMedia):""}, ${m.cochesMedidos} ${m.cochesMedidos===1?"coche medido":"coches medidos"}) · ${m.avisos} ${m.avisos===1?"aviso de coche listo":"avisos de coche listo"} sin llamar tú · llamada IA: ${m.llamadasOk} contestadas, ${m.llamadasSinExito} sin éxito (buzón/no contesta no cuenta como avisado).</p>
+ <p class="sub">${esc(TEXTO_SIN_DUPLICAR)}</p>`;
+}
+window.marcarPresupuestoEnviado=async id=>{
+ const o=ordenes.find(x=>x.id===id);if(!o)return;
+ o.datos={...o.datos,presupuesto_enviado_at:new Date().toISOString()};
+ o.historial=[...(o.historial||[]),{cuando:o.datos.presupuesto_enviado_at,quien:nombreUsuario(),que:"Presupuesto enviado al cliente para aprobar",porque:"Empieza a contar el tiempo hasta la aprobación"}];
+ try{await guardar(o);}catch(e){}
+};
+// AUDITORIA53-FIN
 
 // AUDITORIA49B-INICIO (pasada 5: conflicto offline, buscador, copia jefe)
 // Sin cobertura nunca se pisa en silencio lo que otro móvil guardó después:
@@ -2122,6 +2177,7 @@ window.abrirAprobacionManual=(id,i)=>{
  };
  fondo.querySelector("#aprob-enlace").onclick=()=>{
   const pendientes=tareas(o).filter(t=>indices.includes(t.i));
+  marcarPresupuestoEnviado(o.id);
   if(tel)window.open(urlWA(o,mensajeAprobacion(o,pendientes)),"_blank");
   else copiar(linkCliente(o,indices.length===1?indices[0]:null));
   cerrarHoja();
@@ -2394,7 +2450,7 @@ function bloquePreciosPublicos(o,p,i){
   const totalMejor=mejor.total??mejor.precio;
   cuerpo=`<div class="mejor-precio"><div class="desde">${cad.caducado?"Precio caducado · busca otra vez":"Mejor precio "+(mejor.exacta?"exacto":"parecido")+" · "+esc(mejor.pais_nombre||mejor.pais||"España")}</div>
    <div class="importe">${eur(totalMejor)}</div>
-   <div class="cobrar">Cobrar al cliente ~${eur(precioSugeridoCliente(totalMejor))} <span style="opacity:.8;font-weight:600">(margen ${esc(margen)}%)</span></div>
+   <div class="cobrar">Cobrar al cliente ~${eur(precioSugeridoCliente(totalMejor))} <span style="opacity:.8;font-weight:600">(margen ${esc(margen)}%)</span></div><p class="sub">Precio público orientativo, no el de tu distribuidor. El precio de venta final lo pones tú al guardar.</p>
    <div class="sub">${esc(mejor.proveedor)}${mejor.envio==null?" · envío sin publicar":" · envío incluido"}${r?.mejor_es!=null&&r?.mejor_europa!=null?" · España "+eur(r.mejor_es)+" · Europa "+eur(r.mejor_europa):""}</div>
    <button ${cad.caducado?"disabled":""} onclick="elegirPrecioPublico('${o.id}',${i},0)">${cad.caducado?"Caducado: busca de nuevo":"✓ Guardar en esta pieza"}</button></div>`
    +(datos.ofertas.length>1?`<div class="otros-precios"><h5>Otros precios</h5>${datos.ofertas.slice(1,7).map((x,j)=>filaPrecioSimple(x,j+1,o,p,i,cad)).join("")}</div>`:"")
@@ -2760,6 +2816,7 @@ function bloqueCierreDia(){
   <div class="kpi"><b>${c.resenasHoy}</b><span>reseñas pedidas hoy</span></div>
  </div>
  <p class="sub">Pendientes: <b>${c.pendientesAprobacion}</b> esperando aprobación · <b>${c.pendientesPieza}</b> esperando pieza${c.piezasRetrasadas?" ("+c.piezasRetrasadas+" con retraso)":""} · <b>${c.solicitudesPendientes}</b> solicitudes de cita · <b>${c.citasManana}</b> citas mañana.</p>
+ ${bloqueMetricasPiloto()}
  <p class="sub"><b>Siguiente acción mañana:</b> ${esc(c.siguiente.texto)}</p>
  <div class="acciones"><button class="primary" onclick="vista='${c.siguiente.vista}';pintar()">${esc(c.siguiente.boton)}</button></div>
  </section>`;
@@ -3732,11 +3789,12 @@ function pintarDetalle(){
  </div>
  </div>
  </details>`:""}
+ ${bloquePruebaAprobacion(o)}
  <details class="ficha-det"><summary>Cliente y avisos<span>${esc(o.cliente||"Sin nombre")}</span></summary><div class="ficha-det-cuerpo">
  <p class="sub">${esc(o.cliente||"")} · ${esc(o.telefono||"")} · ${esc(o.averia||"")}<br>${o.datos?.vehiculo?.modelo?esc([o.datos.vehiculo.modelo,o.datos.vehiculo.motor,o.datos.vehiculo.ano,o.datos.vehiculo.variante,o.datos.vehiculo.version,o.datos.vehiculo.carroceria,o.datos.vehiculo.caja,o.datos.vehiculo.traccion].filter(Boolean).join(" · "))+"<br>":""}${vinRealVisible(o)?"VIN "+esc(vinRealVisible(o))+" · ":""}${o.datos?.km?esc(o.datos.km)+" km · ":""}${esc(o.datos?.combustible||"")} ${o.datos?.elevador?"· "+esc(o.datos.elevador):""} ${o.datos?.cita?"· Cita "+fecha(o.datos.cita):""}</p>
  ${(o.datos?.fotos||[]).length?`<div class="fotos">${o.datos.fotos.map(f=>`<img src="${f}">`).join("")}</div>`:""}
  ${o.datos?.firma?`<h3>Firma de recepción</h3><img class="foto" style="aspect-ratio:auto;object-fit:contain;background:#fff" src="${o.datos.firma}">`:""}
- <div class="acciones"><button class="small" onclick="copiar('${link}')">Enlace del cliente</button>${tel?`<a class="btn" target="_blank" href="${wa}">${pendientesAprobar.length?"WhatsApp: pedir aprobación":"WhatsApp al cliente"}</a>`:`<span class="badge bad">Sin teléfono: no se puede enviar por WhatsApp</span>`}
+ <div class="acciones"><button class="small" onclick="copiar('${link}')">Enlace del cliente</button>${tel?`<a class="btn" target="_blank" ${pendientesAprobar.length?`onclick="marcarPresupuestoEnviado('${o.id}')"`:""} href="${wa}">${pendientesAprobar.length?"WhatsApp: pedir aprobación":"WhatsApp al cliente"}</a>`:`<span class="badge bad">Sin teléfono: no se puede enviar por WhatsApp</span>`}
  ${tel&&o.estado==="listo"&&hechoCompleto(o)?`<a class="btn" target="_blank" href="${waListo}">WhatsApp: coche listo</a>`:""}
  ${tel&&faltaCobro>0&&o.factura_numero?`<a class="btn" target="_blank" href="${waPago}">WhatsApp: recordar pago</a>`:""}
  <a class="btn" style="background:var(--blue)" target="_blank" href="${link}">Ver como cliente</a>
@@ -3775,7 +3833,7 @@ function pintarDetalle(){
   <div class="sub">${t.aprobada?"Aprobada":"Sin aprobar"} · ${t.asignado_nombre?""+esc(t.asignado_nombre):"sin mecánico asignado"}${t.piezas.length?" · Pieza pendiente: "+esc(t.piezas.map(p=>p.nombre+(p.referencia?" ("+p.referencia+")":"")+(p.fecha_prometida?" · "+fechaCorta(p.fecha_prometida):"")).join(", ")):""}</div>
   <div class="acciones">
   ${!t.aprobada?`<button class="small" onclick="aprobarTareaTaller('${o.id}',${t.i})">Aprobar con evidencia: firma, enlace o PIN jefe</button>`:""}
-  ${!t.aprobada&&tel?`<a class="btn" target="_blank" href="${urlWA(o,mensajeAprobacion(o,[t]))}">WhatsApp: aprobar esta tarea</a>`:""}
+  ${!t.aprobada&&tel?`<a class="btn" target="_blank" onclick="marcarPresupuestoEnviado('${o.id}')" href="${urlWA(o,mensajeAprobacion(o,[t]))}">WhatsApp: aprobar esta tarea</a>`:""}
   ${!t.aprobada?`<button class="small" onclick="copiar('${linkCliente(o,t.i)}')">Copiar link de esta tarea</button>`:""}
   ${t.puede&&t.estado!=="en_curso"?`<button class="small" onclick="empezarTarea('${o.id}',${t.i})">Empezar tarea</button>`:""}
   ${t.estado==="en_curso"?`<button class="small" onclick="terminarTarea('${o.id}',${t.i})">Terminar tarea</button>`:""}
@@ -3830,7 +3888,7 @@ function pintarDetalle(){
  </div></details>
  <details class="ficha-det"><summary>Dinero y factura<span>${o.factura_numero?esc(o.factura_numero):"Sin factura"} · ${faltaCobro>0?"falta "+eur(faltaCobro):"cobrado"}</span></summary><div class="ficha-det-cuerpo">
  <h3>Factura interna</h3><p class="sub">${o.factura_numero?"Factura emitida "+esc(o.factura_numero)+". Todavía no significa enviada: enviar es el paso 2.":"Sin factura todavía. Primero se emite (paso 1) y después, si quieres, se envía (paso 2)."}</p>
- <p class="nota-confianza">Documento interno de Asentra con los datos para tu gestor. No se envía a Hacienda ni es Verifactu: tu gestor decide cómo declararlo.</p>
+ <p class="nota-confianza">Documento interno de Asentra con los datos para tu gestor. No se envía a Hacienda ni es Verifactu: tu gestor decide cómo declararlo.</p><p class="sub">${esc(TEXTO_SIN_DUPLICAR)}</p>
  <button class="small" id="facturar" type="button">${o.factura_numero?"1 · Factura emitida "+esc(o.factura_numero):"1 · Emitir factura"}</button> <button class="small" id="enviar-factura" type="button">2 · Enviar: WhatsApp / correo / QR</button> <button class="small" id="pedir-resena" type="button">${resenaYaPedida(o)?"Reseña pedida":"Pedir reseña Google"}</button> <button class="small" id="imprimirfactura">Imprimir / PDF</button> ${esJefe()?`<button class="small" onclick="exportarFacturaCSV('${o.id}')">Descargar CSV gestor</button>`:""}
  <section class="correo-factura"><h3 style="margin-top:0">Factura por correo + recordatorios</h3>
  <p class="sub">Asentra prepara el correo y el taller lo envía. Incluye enlace para que el cliente acepte o rechace avisos ITV/aceite con ${comercial.descuento_recordatorios}% de descuento configurable.</p>

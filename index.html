@@ -685,6 +685,52 @@ body.con-hoja{overflow:hidden;overscroll-behavior:none}
 .prov-pedir:active{background:#cdeeda}
 .prov-fav-badge{display:inline-block;background:#fff4d6;color:#7a5200;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:800;margin-left:6px;vertical-align:2px}
 @media(max-width:380px){.prov-acciones{grid-template-columns:1fr}}
+
+/* ===== v56 diseño Grok: una acción, colores con significado ===== */
+:root{--blue:#0066d6;--muted:#59595f;--label-3:#59595f}
+label{font-size:15px}
+button:disabled{opacity:1;background:#e5e5ea;color:#48484a;cursor:not-allowed;box-shadow:none}
+.opcion[disabled]{opacity:1;color:#59595f}
+nav button{color:#59595f}
+nav button span{font-size:12px;font-weight:500}
+nav button.act{color:#0066d6}
+body.en-mecanico nav{display:none!important}
+body.en-mecanico .wrap{padding-bottom:calc(24px + env(safe-area-inset-bottom))!important}
+.mec-botones{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mec-botones button{min-height:88px;font-size:22px;font-weight:700;border-radius:16px}
+.mec-empezar{background:#0066d6;color:#fff}
+.mec-terminado{background:#1d7a35;color:#fff}
+.mec-pausa{background:#e8e8ed;color:#1d1d1f}
+.mec-pieza{background:#fff4e0;color:#9a4200;box-shadow:inset 0 0 0 2px #e8a33d}
+.mec-botones button:disabled{background:#e5e5ea;color:#48484a;box-shadow:none}
+.mec-bloqueada{opacity:1}
+.mec-bloqueada .mec-pieza{background:#fff8ec;color:#9a4200;box-shadow:inset 0 0 0 2px dashed #c98a2d}
+.mec-motivo{color:#c40012}
+body.en-ficha #app{display:flex;flex-direction:column}
+body.en-ficha #app>.ficha{order:0}
+body.en-ficha #app>.seguro-plus{order:1}
+body.en-ficha #app>.det-tareas{order:2}
+body.en-ficha #app>.det-cliente{order:3}
+body.en-ficha #app>.det-piezas{order:4}
+body.en-ficha #app>.det-dinero{order:5}
+body.en-ficha #app>.det-recordatorios{order:6}
+body.en-ficha #app>.det-prueba{order:7}
+body.en-ficha #app>.seguro-inactivo{order:8}
+.ficha-det>summary{min-height:56px}
+.ficha-bloqueo{margin:14px 0 0;padding:12px 14px;border-radius:12px;font-weight:700;font-size:16px}
+.ficha-bloqueo.rojo{background:#fdecea;color:#c40012}
+.ficha-bloqueo.naranja{background:#fff4e0;color:#9a4200}
+.ficha-principal{min-height:60px;width:100%;font-size:18px}
+.ficha-principal.accion-pieza{background:#9a4200;color:#fff}
+.ficha-principal.accion-hecho{background:#1d7a35;color:#fff}
+.ficha-principal.accion-seguro{background:#c40012;color:#fff}
+.ficha-otras .ficha-det{margin-top:10px;border:1px solid var(--line);border-radius:12px}
+.cliente-aprobar,.cliente-no{width:100%;min-height:56px;font-size:17px;font-weight:700;border-radius:12px}
+.cliente-aprobar{background:#1d7a35;color:#fff}
+.cliente-no{background:#fdecea;color:#c40012}
+.recepcion .sub,.recepcion .ayuda p,.recepcion .ayuda summary{font-size:16px}
+.crear-fijo{position:sticky;bottom:calc(78px + env(safe-area-inset-bottom));z-index:4;margin:14px 0 0}
+.crear-fijo .primary{min-height:60px;font-size:18px;box-shadow:0 10px 26px rgba(0,102,214,.30)}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -921,7 +967,7 @@ function metricasPiloto(lista){
 function fmtHoras(h){if(h==null)return"sin datos aún";if(h<1)return Math.round(h*60)+" min";return (Math.round(h*10)/10).toString().replace(".",",")+" h";}
 function bloquePruebaAprobacion(o){
  const pr=pruebaAprobacion(o);if(!pr.lineas.length)return"";
- return`<details class="ficha-det" open><summary>Prueba de aprobación<span>${eur(deCent(pr.totalCent))} con IVA</span></summary><div class="ficha-det-cuerpo">
+ return`<details class="ficha-det det-prueba" open><summary>Prueba de aprobación<span>${eur(deCent(pr.totalCent))} con IVA</span></summary><div class="ficha-det-cuerpo">
  <p class="sub">Lo que aprobó el cliente, guardado en Asentra. No es una firma legal certificada.${(o.datos?.aprobaciones_snapshot||[]).length?" Copia guardada al aprobar: "+o.datos.aprobaciones_snapshot.map(x=>eur(x.total)+" con IVA · "+fechaHoraCompleta(x.cuando)+(x.por?" · "+esc(x.por):"")).join(" · "):""}</p>
  ${pr.lineas.map(l=>`<div class="sub"><b>${esc(l.concepto)}</b> · ${eur(deCent(l.baseCent))} sin IVA${l.cuando?" · "+fechaHoraCompleta(l.cuando):""}${l.por?" · "+esc(l.por):""}</div>`).join("")}
  <div class="totales"><div><span>Base aprobada</span><span>${eur(deCent(pr.baseCent))}</span></div><div><span>IVA 21%</span><span>${eur(deCent(pr.ivaCent))}</span></div><div class="total"><span>Total aprobado</span><span>${eur(deCent(pr.totalCent))}</span></div></div>
@@ -1107,7 +1153,8 @@ function guardarUsuario(u){usuarioActual=u||null;try{u?localStorage.setItem("ase
 function pintarUsuario(){const el=document.getElementById("usuariochip");document.body.classList.toggle("con-usuario",!!usuarioActual);if(!el)return;
  if(!usuarioActual){el.innerHTML="";return;}
  const inicial=(usuarioActual.nombre||"A").trim().charAt(0).toUpperCase()||"A";
- el.innerHTML=`<div class="usuario-bar"><div class="usuario-identidad"><span class="avatar" aria-hidden="true">${esc(inicial)}</span><span class="usuario-nombre">${esc(usuarioActual.nombre)}</span><span class="usuario-rol">${esc(ROLES[usuarioActual.rol]||usuarioActual.rol)}</span></div><button class="cambiar-usuario" type="button" onclick="abrirCambioUsuario()">Cambiar</button></div>`;}
+ const rolTxt=ROLES[usuarioActual.rol]||usuarioActual.rol;const rolDuplicado=String(usuarioActual.nombre||"").trim().toLowerCase()===String(rolTxt).trim().toLowerCase();
+ el.innerHTML=`<div class="usuario-bar"><div class="usuario-identidad"><span class="avatar" aria-hidden="true">${esc(inicial)}</span><span class="usuario-nombre">${esc(usuarioActual.nombre)}</span>${rolDuplicado?"":`<span class="usuario-rol">${esc(rolTxt)}</span>`}</div><button class="cambiar-usuario" type="button" onclick="abrirCambioUsuario()">Cambiar</button></div>`;}
 window.cerrarSesion=()=>{cerrarCambioUsuario();sesion="";ordenes=[];empleadosMecanicos=[];empleadosEquipo=[];detalleId=null;vista="hoy";localStorage.removeItem("asentra_sesion");guardarUsuario(null);login();};
 window.cerrarCambioUsuario=()=>{const el=document.getElementById("cambiador");if(el)el.innerHTML="";};
 window.abrirCambioUsuario=()=>{
@@ -1671,13 +1718,13 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=49b",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=56",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
-  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v49b"))return;recargando=true;sessionStorage.setItem("asentra_sw_v49b","1");location.reload();});
+  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v56"))return;recargando=true;sessionStorage.setItem("asentra_sw_v56","1");location.reload();});
  }catch(e){}}
  window.addEventListener("online",()=>{modoOffline=false;pintarConexion();sincronizarPendientes();});
  window.addEventListener("offline",()=>{modoOffline=true;pintarConexion();});
- try{config=await rpc("taller_estado");document.getElementById("subtitulo").textContent=config.nombre+" · fácil y rápido";guardarCache();
+ try{config=await rpc("taller_estado");document.getElementById("subtitulo").textContent=nombreTallerVisible(config.nombre)+" · fácil y rápido";guardarCache();
   if(sesion){try{const d=await rpc("panel_sesion",{p_sesion:sesion});guardarUsuario(d.usuario);config=d.taller||config;
     if(esMecanico())vista="mecanico";await cargar();await cargarMecanicos();pintar();sincronizarPendientes();return;}
    catch(e){if(esFalloRed(e)&&usuarioActual&&leerCache()){ordenes=leerCache().ordenes||[];modoOffline=true;if(esMecanico())vista="mecanico";pintar();return;}
@@ -1685,7 +1732,7 @@ async function arranque(){
   login();
  }catch(e){
   const cache=leerCache();
-  if(sesion&&usuarioActual&&cache&&esFalloRed(e)){config=cache.config||config;ordenes=cache.ordenes||[];modoOffline=true;if(esMecanico())vista="mecanico";document.getElementById("subtitulo").textContent=config.nombre+" · sin cobertura";pintarUsuario();pintar();return;}
+  if(sesion&&usuarioActual&&cache&&esFalloRed(e)){config=cache.config||config;ordenes=cache.ordenes||[];modoOffline=true;if(esMecanico())vista="mecanico";document.getElementById("subtitulo").textContent=nombreTallerVisible(config.nombre)+" · sin cobertura";pintarUsuario();pintar();return;}
   document.getElementById("app").innerHTML=`<section class="card"><h2>No se pudo conectar</h2><p class="sub">${esc(e.message)}</p><p class="sub">Si ya entraste antes en este móvil, vuelve a abrir Asentra con la misma sesión para usar la copia guardada sin cobertura.</p></section>`;
  }
  pintarConexion();
@@ -2456,6 +2503,7 @@ function pintar(){
  if(btnMas)btnMas.onclick=()=>{abrirHoja({titulo:"Más",html:`<div class="mas-lista">${resto.map(([k,t])=>`<button class="mas-fila ${vista===k?"act":""}" data-mas-v="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONOS_NAV[k]||""}</svg><span>${t}</span><i>›</i></button>`).join("")}</div>`});
   document.querySelectorAll("[data-mas-v]").forEach(b=>b.onclick=async()=>{cerrarHoja();vista=b.dataset.masV;detalleId=null;try{await cargar();}catch(e){}pintar();});};
  document.body.classList.toggle("en-ficha",!!detalleId);
+ document.body.classList.toggle("en-mecanico",vista==="mecanico"&&!detalleId);
  if(detalleId)return pintarDetalle();
  if(vista==="agenda"&&!config.modulos?.agenda)vista="hoy";if(vista==="fichaje"&&!config.modulos?.fichaje)vista="hoy";
  ({hoy:pintarHoy,nueva:pintarNueva,ordenes:pintarOrdenes,mecanico:pintarMecanico,piezas:pintarPiezas,avisos:pintarAvisos,agenda:pintarAgenda,fichaje:pintarFichaje,rentabilidad:pintarRentabilidad,equipo:pintarEquipo,ajustes:pintarAjustes}[vista]||pintarHoy)();
@@ -3255,7 +3303,7 @@ function pintarRevisionPdf(fondo,d){
 
 function pintarNueva(){
  fotosNuevas=[];firmaNueva="";cronoInicio=Date.now();clearInterval(cronoTimer);
- document.getElementById("app").innerHTML=`<section class="card"><h2>Recepción en 60 segundos <span class="badge blue" id="crono">0:00</span></h2><p class="sub">Matrícula, teléfono, trabajo y precio. El precio puede ir a 0. Lo demás está plegado abajo.</p>
+ document.getElementById("app").innerHTML=`<section class="card recepcion"><h2>Recepción en 60 segundos <span class="badge blue" id="crono">0:00</span></h2><p class="sub">Matrícula, teléfono, trabajo y precio. El precio puede ir a 0. Lo demás está plegado abajo.</p>
  <details class="ayuda"><summary>Cliente que ya vino: buscar por teléfono o matrícula</summary><div class="recurrente"><label for="buscar-recurrente">Cliente que ya vino: busca por teléfono o matrícula</label>
  <input id="buscar-recurrente" inputmode="search" autocomplete="off" placeholder="600 123 456 o 1234BCD">
  <p class="sub" style="margin:6px 0 0">Si ya estuvo, ves sus coches, facturas y recordatorios y rellenas con un toque. No se crea otro cliente: se reusa su historial.</p>
@@ -3290,7 +3338,7 @@ function pintarNueva(){
  <label>Presupuesto sin IVA (puede ir a 0 y ponerlo luego)</label><div id="lineas"></div><button class="small" id="add">+ Añadir línea</button>
  <div class="totales" id="totales"></div>
  <label class="check"><input type="checkbox" id="autorizacion"><span>Autorización con firma del cliente en esta pantalla (sin firma, que apruebe desde su enlace)</span></label>
- <p><button class="primary" id="crear">Crear coche</button></p></section>`;
+ <p class="crear-fijo"><button class="primary" id="crear">Crear coche</button></p></section>`;
  const lineasEl=document.getElementById("lineas");
  const leer=()=>[...lineasEl.children].map(d=>{const[a,b]=d.querySelectorAll("input");return{concepto:a.value.trim(),precio:importe(b.value)};}).filter(l=>l.concepto||l.precio);
  const pintarT=()=>{const t=totales(leer());document.getElementById("totales").innerHTML=`<div><span>Base</span><span>${eur(t.base)}</span></div><div><span>IVA 21%</span><span>${eur(t.iva)}</span></div><div class="total"><span>Total</span><span>${eur(t.total)}</span></div>`;};
@@ -3921,7 +3969,22 @@ function pintarDetalle(){
  const pasosFlujo=[["hecho",parcialFlujo?"Hecho parcial":"Hecho","flujo-hecho",parcialFlujo?"Terminar lo que queda ("+pendientesFlujo.length+")":"Marcar coche hecho"],["avisado","Avisado","flujo-avisado","Avisar al cliente"],["cobrado","Cobrar","flujo-cobrar","Cobrar "+eur(faltaCobro)],["factura","Factura","flujo-factura",o.factura_numero?"Enviar factura":"Emitir factura"],["cerrado","Cerrar","flujo-cerrar","Cerrar y guardar"]];
  const idxPaso=flujo.cerrado?4:pasosFlujo.findIndex(p=>!flujo[p[0]]);
  const pasoActual=pasosFlujo[idxPaso<0?4:idxPaso];
- const ayudaPaso=flujo.cerrado?"Cerrado. Datos guardados para tu gestor; Asentra no envía nada a Hacienda."
+ // v56: la acción principal es la que desbloquea el coche, no "Marcar hecho".
+ const tareasPieza=rt.bloqueadas.filter(t=>t.aprobada&&t.piezas.length);
+ const seguroBloqueaFicha=rt.bloqueadas.some(t=>t.motivo.startsWith("Seguro sin autorizar"));
+ const bloqueoFicha=flujo.cerrado?"":pendientesAprobar.length?"aprobacion":seguroBloqueaFicha?"seguro":tareasPieza.length?"pieza":"";
+ const piezasBloqueo=[...new Map(tareasPieza.flatMap(t=>t.piezas).map(p=>[p.nombre,p])).values()];
+ const pendienteAprobarCent=pendientesAprobar.reduce((sum,t)=>sum+aCent(t.precio),0);
+ const textoPrincipal=flujo.cerrado?"Cerrado · Descargar CSV"
+  :bloqueoFicha==="aprobacion"?(tel?"Pedir aprobación por WhatsApp":"Pedir aprobación: copiar enlace")
+  :bloqueoFicha==="seguro"?"Seguro sin autorizar: no reparar"
+  :bloqueoFicha==="pieza"?"Ver la pieza que falta"
+  :pasoActual[3];
+ const clasePrincipal=flujo.cerrado?"cerrada":bloqueoFicha==="pieza"?"accion-pieza":bloqueoFicha==="seguro"?"accion-seguro":(!bloqueoFicha&&pasoActual[0]==="hecho"?"accion-hecho":"");
+ const ayudaPaso=bloqueoFicha==="aprobacion"?"Falta aprobar: "+pendientesAprobar.map(t=>t.concepto).join(", ")+" · "+eur(deCent(Math.round(pendienteAprobarCent*121/100)))+" con IVA. El cliente aprueba desde su enlace, sin registro."
+  :bloqueoFicha==="pieza"?"Esperando pieza: "+piezasBloqueo.map(p=>p.nombre+(p.fecha_prometida?" · prometida "+fechaCorta(p.fecha_prometida):"")).join(", ")+". Esa tarea no avanza hasta que llegue."
+  :bloqueoFicha==="seguro"?"El seguro aún no ha autorizado: no se repara. Abre Seguros Plus para ver el parte."
+  :flujo.cerrado?"Cerrado. Datos guardados para tu gestor; Asentra no envía nada a Hacienda."
   :pasoActual[0]==="hecho"?(parcialFlujo?"Hecho parcial: quedan "+pendientesFlujo.length+" tareas ("+pendientesFlujo.map(l=>l.concepto).join(", ")+"). El paso Hecho no se pone verde hasta terminarlas.":"Cuando el trabajo esté terminado, marca el coche hecho.")
   :pasoActual[0]==="avisado"?"WhatsApp, llamada, en persona, QR o audio. Tú eliges."
   :pasoActual[0]==="cobrado"?"Elige efectivo, tarjeta o Bizum y confirma."
@@ -3934,17 +3997,18 @@ function pintarDetalle(){
   <div class="ficha-cliente">${esc(o.cliente||"Sin nombre")}${o.averia?" · "+esc(o.averia):""}</div></div>
   <div class="ficha-total"><b>${eur(o.total)}</b><span class="${faltaCobro>0?"falta":""}">${faltaCobro>0?"Falta "+eur(faltaCobro):"Cobrado"}</span></div>
  </div>
- <ol class="ficha-pasos" aria-label="Progreso del coche">
+ ${bloqueoFicha?`<p class="ficha-bloqueo ${bloqueoFicha==="pieza"?"naranja":"rojo"}">Parado: ${bloqueoFicha==="aprobacion"?"falta aprobación del cliente":bloqueoFicha==="seguro"?"seguro sin autorizar, no reparar":"esperando pieza"}</p>`
+ :`<ol class="ficha-pasos" aria-label="Progreso del coche">
  ${pasosFlujo.map((p,i)=>`<li class="${flujo[p[0]]?"ok":i===idxPaso?"actual":""}"><span class="circulo">${flujo[p[0]]?"":i+1}</span><span class="etiqueta">${p[1]}</span></li>`).join("")}
  </ol>
  <div class="ficha-progreso" role="progressbar" aria-valuenow="${pasosFlujo.filter(p=>flujo[p[0]]).length*20}" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso del coche"><i style="width:${pasosFlujo.filter(p=>flujo[p[0]]).length*20}%"></i></div>
- <p class="ficha-ahora">${flujo.cerrado?"Coche cerrado":`Paso ${idxPaso+1} de 5 · ${pasoActual[1]}${5-idxPaso===1?" · te queda 1 paso":" · te quedan "+(5-idxPaso)+" pasos"}`}</p>
+ <p class="ficha-ahora">${flujo.cerrado?"Coche cerrado":`Ahora: ${pasoActual[1]} · paso ${idxPaso+1} de 5`}</p>`}
  ${parcialFlujo?'<div class="aviso-matricula on" role="status"><b>Hecho parcial, no listo:</b> quedan '+pendientesFlujo.length+' tareas sin terminar. Siguen visibles en Mecánico y el paso Hecho no va en verde.</div>':""}
  ${esCochePruebaInfoCoche(o)?'<div class="banner-prueba on" role="alert"><b>InfoCoche en pruebas: coche de ejemplo</b>El VIN de ejemplo no es real: no se guarda ni se usa para pedir piezas. Para un coche real, crea su ficha con su matrícula y escanea su VIN.</div>':""}
  ${flujo.cerrado?`<div class="cierre-ok"><div class="check-grande">✓</div><div><b>Coche entregado</b><span>Cobrado, facturado (documento interno) y datos listos para tu gestor. Buen trabajo.</span></div></div>`:""}
- <button type="button" id="${pasoActual[2]}" class="ficha-principal ${flujo.cerrado?"cerrada":""}">${flujo.cerrado?"Cerrado · Descargar CSV":pasoActual[3]}</button>
+ <button type="button" id="accion-principal" class="ficha-principal ${clasePrincipal}">${esc(textoPrincipal)}</button>
  <p class="ficha-ayuda">${esc(ayudaPaso)}${o.factura_numero?" Factura "+esc(o.factura_numero)+".":""}</p>
- <button type="button" class="falta-pieza-btn" onclick="abrirFaltaPieza('${o.id}')">🔩 Falta una pieza</button>
+ ${bloqueoFicha?"":`<button type="button" class="falta-pieza-btn" onclick="abrirFaltaPieza('${o.id}')">🔩 Falta una pieza</button>`}
  <div class="flujo-cobro" id="flujo-cobro-panel" style="display:none">
    <b>Cobrar ${eur(faltaCobro)}</b> <span class="sub">Total ${eur(o.total)} · pagado ${eur(pag)}</span>
    <div class="flujo-metodos">
@@ -3957,11 +4021,19 @@ function pintarDetalle(){
  </div>
  <details class="ficha-otras"><summary>Otras acciones</summary>
   <div class="ficha-otras-botones">
-  ${pasosFlujo.filter((p,i)=>i!==idxPaso).map(p=>`<button type="button" id="${p[2]}" class="${flujo[p[0]]?"hecho":""}">${flujo[p[0]]?"":""}${p[1]==="Cobrar"&&flujo.cobrado?"Cobrado":p[1]}</button>`).join("")}
+  ${pasosFlujo.map(p=>`<button type="button" id="${p[2]}" class="${flujo[p[0]]?"hecho":""}">${flujo[p[0]]?"":""}${p[1]==="Cobrar"&&flujo.cobrado?"Cobrado":p[1]}</button>`).join("")}
   </div>
+ <details class="ficha-det"><summary>Estado manual (otras acciones)<span>${esc(ESTADOS[o.estado]||o.estado)}</span></summary><div class="ficha-det-cuerpo">
+ <h3>Estado del coche</h3><div class="row"><select id="estado">${Object.entries(ESTADOS).map(([k,v])=>`<option value="${k}" ${o.estado===k?"selected":""}>${v}</option>`).join("")}</select>
+ <button id="guardarestado">Guardar estado</button></div>
+ <label class="check"><input type="checkbox" id="autorizacion" ${o.autorizacion?"checked":""} disabled><span>Autorización registrada ${o.datos?.autorizacion_evidencia?"· evidencia: "+esc({firma_presencial:"firma del cliente",firma_recepcion:"firma en recepción",pin_jefe:"PIN del jefe"+(o.datos.autorizacion_evidencia.autorizadoPor?" ("+o.datos.autorizacion_evidencia.autorizadoPor+")":"")}[o.datos.autorizacion_evidencia.tipo]||o.datos.autorizacion_evidencia.tipo):o.aprobado_cliente?"· aprobada por el cliente desde su enlace":"· solo con firma, enlace del cliente o PIN del jefe"}</span></label>
+ <p class="sub">Esta casilla ya no se marca a mano: la aprobación necesita evidencia real.</p>
+ ${pendientesPresencial(rt).length?`<div class="acciones"><button class="small" type="button" onclick="abrirAprobacionManual('${o.id}')">Aprobar pendientes con evidencia</button></div>`:""}
+
+ </div></details>
  </details>
  </section>
- ${config.modulos?.seguros?`<details class="card seguro-plus" id="seguros-plus" ${rs.activo?"open":""}>
+ ${config.modulos?.seguros?`<details class="card seguro-plus ${rs.activo?"":"seguro-inactivo"}" id="seguros-plus" ${rs.activo?"open":""}>
  <summary class="seguro-resumen"><span class="seguro-icono">${iconoSF("")}</span>
   <span class="seguro-resumen-texto"><b>Seguros Plus</b><span>${rs.activo?esc(ESTADOS_SEGURO[rs.estado]||rs.estado)+(seg.aseguradora?" · "+esc(seg.aseguradora):""):"Solo si es un golpe con seguro"}</span></span>
   ${rs.activo?`<span class="badge ${rs.autorizado?"ok":"bad"}">${rs.autorizado?"Autorizado":"No reparar"}</span>`:`<span class="seguro-activar">Activar ›</span>`}
@@ -4001,7 +4073,7 @@ function pintarDetalle(){
  </div>
  </details>`:""}
  ${bloquePruebaAprobacion(o)}
- <details class="ficha-det"><summary>Cliente y avisos<span>${esc(o.cliente||"Sin nombre")}</span></summary><div class="ficha-det-cuerpo">
+ <details class="ficha-det det-cliente"><summary>Cliente y avisos<span>${esc(o.cliente||"Sin nombre")}</span></summary><div class="ficha-det-cuerpo">
  <p class="sub">${esc(o.cliente||"")} · ${esc(o.telefono||"")} · ${esc(o.averia||"")}<br>${o.datos?.vehiculo?.modelo?esc([o.datos.vehiculo.modelo,o.datos.vehiculo.motor,o.datos.vehiculo.ano,o.datos.vehiculo.variante,o.datos.vehiculo.version,o.datos.vehiculo.carroceria,o.datos.vehiculo.caja,o.datos.vehiculo.traccion].filter(Boolean).join(" · "))+"<br>":""}${vinRealVisible(o)?"VIN "+esc(vinRealVisible(o))+" · ":""}${o.datos?.km?esc(o.datos.km)+" km · ":""}${esc(o.datos?.combustible||"")} ${o.datos?.elevador?"· "+esc(o.datos.elevador):""} ${o.datos?.cita?"· Cita "+fecha(o.datos.cita):""}</p>
  ${(o.datos?.fotos||[]).length?`<div class="fotos">${o.datos.fotos.map(f=>`<img src="${f}">`).join("")}</div>`:""}
  ${o.datos?.firma?`<h3>Firma de recepción</h3><img class="foto" style="aspect-ratio:auto;object-fit:contain;background:#fff" src="${o.datos.firma}">`:""}
@@ -4028,15 +4100,7 @@ function pintarDetalle(){
  <button class="small" id="preparar-llamada-plus" type="button" ${llamada.call_id&&["llamada_solicitada","llamada_en_curso"].includes(llamada.estado)?"disabled":""}>${llamada.call_id&&["llamada_solicitada","llamada_en_curso"].includes(llamada.estado)?"Llamada pedida… comprobando":"Llamar coche listo"}</button>${llamada.call_id&&["llamada_solicitada","llamada_en_curso"].includes(llamada.estado)?'<button class="small" id="comprobar-llamada-ia" type="button">Comprobar resultado</button>':""}</div></section>
 
  </div></details>
- <details class="ficha-det"><summary>Estado manual<span>${esc(ESTADOS[o.estado]||o.estado)}</span></summary><div class="ficha-det-cuerpo">
- <h3>Estado del coche</h3><div class="row"><select id="estado">${Object.entries(ESTADOS).map(([k,v])=>`<option value="${k}" ${o.estado===k?"selected":""}>${v}</option>`).join("")}</select>
- <button id="guardarestado">Guardar estado</button></div>
- <label class="check"><input type="checkbox" id="autorizacion" ${o.autorizacion?"checked":""} disabled><span>Autorización registrada ${o.datos?.autorizacion_evidencia?"· evidencia: "+esc({firma_presencial:"firma del cliente",firma_recepcion:"firma en recepción",pin_jefe:"PIN del jefe"+(o.datos.autorizacion_evidencia.autorizadoPor?" ("+o.datos.autorizacion_evidencia.autorizadoPor+")":"")}[o.datos.autorizacion_evidencia.tipo]||o.datos.autorizacion_evidencia.tipo):o.aprobado_cliente?"· aprobada por el cliente desde su enlace":"· solo con firma, enlace del cliente o PIN del jefe"}</span></label>
- <p class="sub">Esta casilla ya no se marca a mano: la aprobación necesita evidencia real.</p>
- ${pendientesPresencial(rt).length?`<div class="acciones"><button class="small" type="button" onclick="abrirAprobacionManual('${o.id}')">Aprobar pendientes con evidencia</button></div>`:""}
-
- </div></details>
- <details class="ficha-det"><summary>Tareas y presupuesto<span>${rt.hechas.length}/${rt.ts.length} hechas · ${eur(o.total)}</span></summary><div class="ficha-det-cuerpo">
+ <details class="ficha-det det-tareas" id="det-tareas"><summary>Tareas y presupuesto<span>${rt.hechas.length}/${rt.ts.length} hechas · ${eur(o.total)}</span></summary><div class="ficha-det-cuerpo">
  <h3>Presupuesto por tareas</h3>
  <p class="sub">Cada tarea se aprueba y avanza por separado: si falta el permiso de frenos, el aceite aprobado sigue.</p>
  ${rt.ts.map(t=>`<div class="tarea">${t.estado==="hecha"?"":t.puede?"":""} <b>${esc(t.concepto)}</b> · ${eur(t.precio)} sin IVA
@@ -4063,10 +4127,10 @@ function pintarDetalle(){
  <div class="row"><div><label>Trabajo nuevo</label><input id="nueva-linea-concepto" placeholder="Ej.: Bomba de agua"></div>
  <div><label>Precio sin IVA €</label><input id="nueva-linea-precio" inputmode="decimal" placeholder="120"></div></div>
  <div class="acciones"><button class="primary" type="button" onclick="anadirLineaPresupuesto('${o.id}')">+ Añadir trabajo sin aprobar</button></div>`}
- <div class="totales"><div><span>Base</span><span>${eur(o.base)}</span></div><div><span>IVA 21%</span><span>${eur(o.iva)}</span></div><div class="total"><span>Total</span><span>${eur(o.total)}</span></div></div>
+ <div class="totales"><div><span>Base</span><span>${eur(o.base)}</span></div><div><span>IVA 21%</span><span>${eur(o.iva)}</span></div><div class="total"><span>Total que pagas, con IVA</span><span>${eur(o.total)}</span></div></div>
 
  </div></details>
- <details class="ficha-det"><summary>Piezas<span>${(o.piezas||[]).length===1?"1 pieza":(o.piezas||[]).length?(o.piezas||[]).length+" piezas":"Sin piezas"}</span></summary><div class="ficha-det-cuerpo">
+ <details class="ficha-det det-piezas" id="det-piezas"><summary>Piezas<span>${(o.piezas||[]).length===1?"1 pieza":(o.piezas||[]).length?(o.piezas||[]).length+" piezas":"Sin piezas"}</span></summary><div class="ficha-det-cuerpo">
  <h3>Piezas: qué pedir y dónde está</h3>
  <p class="sub">Para pedir: matrícula <b>${esc(o.matricula)}</b>${vinRealVisible(o)?" · VIN <b>"+esc(vinRealVisible(o))+"</b>":esCochePruebaInfoCoche(o)?" · VIN de ejemplo de prueba, no usable":" · sin VIN guardado"}. Foto, zona, referencia y ubicación para no perder la pieza rota ni la nueva.</p>
  <button type="button" class="falta-pieza-btn" onclick="abrirFaltaPieza('${o.id}')">🔩 Falta una pieza</button>
@@ -4104,7 +4168,7 @@ function pintarDetalle(){
  <button class="small" id="cancelareditarpieza" type="button" style="display:none">Cancelar edición</button></div>
 
  </div></details>
- <details class="ficha-det"><summary>Dinero y factura<span>${o.factura_numero?esc(o.factura_numero):"Sin factura"} · ${faltaCobro>0?"falta "+eur(faltaCobro):"cobrado"}</span></summary><div class="ficha-det-cuerpo">
+ <details class="ficha-det det-dinero"><summary>Dinero y factura<span>${o.factura_numero?esc(o.factura_numero):"Sin factura"} · ${faltaCobro>0?"falta "+eur(faltaCobro):"cobrado"}</span></summary><div class="ficha-det-cuerpo">
  <h3>Resumen para tu gestor</h3><p class="sub">${o.factura_numero?"Factura emitida "+esc(o.factura_numero)+". Todavía no significa enviada: enviar es el paso 2.":"Sin factura todavía. Primero se emite (paso 1) y después, si quieres, se envía (paso 2)."}</p>
  <p class="nota-confianza">Documento interno de Asentra con los datos para tu gestor. No se envía a Hacienda ni es Verifactu: tu gestor decide cómo declararlo.</p><p class="sub">${esc(TEXTO_SIN_DUPLICAR)}</p>
  <button class="small" id="facturar" type="button">${o.factura_numero?"1 · Factura emitida "+esc(o.factura_numero):"1 · Emitir resumen"}</button> <button class="small" id="enviar-factura" type="button">2 · Enviar: WhatsApp / correo / QR</button> <button class="small" id="pedir-resena" type="button">${resenaYaPedida(o)?"Reseña pedida":"Pedir reseña Google"}</button> <button class="small" id="imprimirfactura">Imprimir / PDF</button> ${esJefe()?`<button class="small" onclick="exportarFacturaCSV('${o.id}')">Descargar CSV gestor</button>`:""}
@@ -4136,7 +4200,7 @@ function pintarDetalle(){
  <p class="sub" id="horasvivas">Horas fichadas hoy: cargando…</p>${(()=>{const r=rentabilidadCoche(o);return `<div class="totales"><div><span>Cobrado con IVA</span><span>${eur(deCent(r.cobradoCent))}</span></div><div><span>Cobrado sin IVA</span><span>${eur(deCent(r.cobradoBaseCent))}</span></div><div><span>Piezas</span><span>− ${eur(deCent(r.costePiezasCent))}${r.piezasSinCoste?" + "+r.piezasSinCoste+" sin coste":""}</span></div><div><span>Horas mecánico</span><span>${r.horas?"− "+eur(deCent(r.costeHorasCent)):"sin datos"}</span></div><div class="total"><span>Beneficio estimado</span><span>${r.calculable?eur(deCent(r.beneficioCent)):"No calculable"}</span></div></div><p class="sub">${r.calculable?`Si cobra todo: <b>${eur(deCent(r.beneficioTotalCent))}</b>. Antes de gastos generales del taller.`:`Falta ${esc(r.faltan.join(" y "))}; no se inventa ningún coste.`}</p>`;})()}`:""}
 
  </div></details>
- <details class="ficha-det"><summary>Recordatorios e historial<span>ITV · aceite</span></summary><div class="ficha-det-cuerpo">
+ <details class="ficha-det det-recordatorios"><summary>Recordatorios e historial<span>ITV · aceite</span></summary><div class="ficha-det-cuerpo">
  <h3>Recordatorios ITV y aceite</h3>
  <p class="sub">Para que el cliente vuelva: próxima ITV y próximo aceite por fecha o km. Salen en Avisos con WhatsApp listo.</p>
  <div class="row"><div><label>Próxima ITV (fecha)</label><input id="rec-itv" type="date" value="${esc(o.datos?.recordatorios?.itv_fecha||"")}"></div>
@@ -4427,6 +4491,14 @@ function pintarDetalle(){
  let metodoCobro="efectivo";
  document.querySelectorAll(".flujo-metodo").forEach(b=>b.onclick=()=>{metodoCobro=b.dataset.metodo;
   document.querySelectorAll(".flujo-metodo").forEach(x=>x.classList.toggle("act",x===b));});
+ document.getElementById("accion-principal").onclick=()=>{
+  if(bloqueoFicha==="aprobacion"){
+   if(tel){marcarPresupuestoEnviado(o.id);window.open(wa,"_blank");}
+   else copiar(link);
+   return;}
+  if(bloqueoFicha==="pieza"){const d=document.getElementById("det-piezas");if(d){d.open=true;d.scrollIntoView({behavior:"smooth",block:"start"});}return;}
+  if(bloqueoFicha==="seguro"){const d=document.getElementById("seguros-plus");if(d){d.open=true;d.scrollIntoView({behavior:"smooth",block:"start"});}return;}
+  document.getElementById(pasoActual[2])?.click();};
  document.getElementById("flujo-hecho").onclick=async()=>{
   if(flujo.cerrado)return aviso("Ese coche ya está cerrado.");
   const rr=resumenTareas(o);
@@ -5226,7 +5298,7 @@ function pintarAjustes(){
    proveedor_llamadas:"Sinfonai"};
   const nombreTaller=document.getElementById("nombre").value.trim();if(!nombreTaller||nombreTaller==="Taller Demo")throw new Error("Pon el nombre real de tu taller: es el que ve el cliente.");
   config=await rpc("panel_guardar_config",{p_sesion:sesion,p_nombre:nombreTaller,p_modulos:modulos});
-  document.getElementById("subtitulo").textContent=config.nombre+" · fácil y rápido";pintar();aviso("Ajustes guardados.",true);
+  document.getElementById("subtitulo").textContent=nombreTallerVisible(config.nombre)+" · fácil y rápido";pintar();aviso("Ajustes guardados.",true);
  }catch(e){aviso(e.message);}};
  document.getElementById("cambiarpin").onclick=async()=>{try{
    const pin=document.getElementById("nuevopin").value.trim();
@@ -5256,7 +5328,7 @@ async function vistaCliente(tok){
   :`<h2>Presupuesto de tu coche ${esc(o.matricula)}</h2>
   <p class="sub">${esc(nombreTallerVisible(o.taller))} · ${esc(o.averia||"")} · Estado: ${esc(ESTADOS[o.estado]||o.estado)}</p>`}
   ${(o.fotos||[]).length?`<div class="fotos">${o.fotos.map(f=>`<img src="${f}">`).join("")}</div>`:o.foto_url?`<img class="foto" src="${esc(o.foto_url)}">`:""}
-  ${(o.lineas||[]).map((l,i)=>{if(esFactura)return`<div class="factura-linea"><span>${esc(l.concepto)}</span><b>${eur(l.precio)}<br><small>sin IVA</small></b></div>`;const aprobada=!l.requiere_aprobacion&&!!(l.aprobada||o.aprobado_cliente);const destacada=String(i)===String(tareaCliente);return`<div class="tarea ${destacada?"destacada":""}" id="tarea-${i}"><b>${esc(l.concepto)}</b> · ${eur(l.precio)} sin IVA
+  ${(o.lineas||[]).map((l,i)=>{if(esFactura)return`<div class="factura-linea"><span>${esc(l.concepto)}</span><b>${eur(deCent(Math.round(aCent(l.precio)*121/100)))}<br><small>con IVA · ${eur(l.precio)} sin IVA</small></b></div>`;const aprobada=!l.requiere_aprobacion&&!!(l.aprobada||o.aprobado_cliente);const destacada=String(i)===String(tareaCliente);return`<div class="tarea ${destacada?"destacada":""}" id="tarea-${i}"><b>${esc(l.concepto)}</b> · ${eur(deCent(Math.round(aCent(l.precio)*121/100)))} con IVA <span class="sub">(${eur(l.precio)} sin IVA)</span>
   <span class="badge ${aprobada?"ok":""}">${aprobada?"Aprobada":"Pendiente de tu aprobación"}</span>${destacada&&!aprobada?' <span class="badge blue">Te piden aprobar esta</span>':""}
   ${!aprobada&&!["facturado","cobrado","entregado"].includes(o.estado)?`<div class="acciones"><button class="small aprobar-tarea" data-i="${i}">Aprobar solo esta tarea</button></div>`:""}</div>`;}).join("")}
   <div class="totales"><div><span>Base</span><span>${eur(o.base)}</span></div><div><span>IVA 21%</span><span>${eur(o.iva)}</span></div>
@@ -5265,8 +5337,8 @@ async function vistaCliente(tok){
   ${(c.aseguradora||c.franquicia)?`<div class="total"><span>Tu parte${c.franquicia?" (con franquicia "+eur(c.franquicia)+")":""}</span><span>${eur(tuParte)}</span></div>`:""}
   ${esFactura?`<div><span>Pagado</span><span>${eur(pagadoFactura)}</span></div><div><span>Pendiente</span><span>${eur(pendienteFactura)}</span></div>`:""}</div>
   ${esFactura?"":o.aprobado_cliente&&!(o.lineas||[]).some(l=>l.requiere_aprobacion)?`<p><span class="badge ok">Presupuesto aprobado</span></p><p class="sub">Gracias. El taller ya lo sabe${o.aprobado_at?" · "+fecha(o.aprobado_at):""}.</p>`
-  :`<p><button class="green" id="aprobar">Aprobar todo el presupuesto</button></p>
-  <p><button class="danger" style="width:100%" id="rechazar">No lo apruebo</button></p>
+  :`<p><button class="cliente-aprobar" id="aprobar">Aprobar todo el presupuesto</button></p>
+  <p><button class="cliente-no" id="rechazar">No lo apruebo</button></p>
   <p class="sub">Puedes aprobar una sola tarea arriba o todo el presupuesto. El taller lo sabe al momento.</p>`}
   ${esFactura?`<div class="factura-estado ${pendienteFactura>0?"pendiente":"pagada"}">${pendienteFactura>0?"Pendiente de pago: "+eur(pendienteFactura):"Resumen pagado"}</div>`:""}
   ${o.seguro?.activo?`<div class="seguro-semaforo ${o.seguro.estado==="autorizado"?"verde":"rojo"}">${o.seguro.estado==="autorizado"?"Tu seguro ya autorizó la reparación.":"Esperando autorización de tu seguro: aún no se repara."}<br><span style="font-weight:650">${esc(o.seguro.aseguradora||"")}${o.seguro.parte?" · Parte "+esc(o.seguro.parte):""} · El seguro paga ${eur(c.aseguradora||0)} y tú ${eur(tuParte)}.</span></div>`:""}

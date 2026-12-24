@@ -1441,3 +1441,116 @@ create unique index if not exists ordenes_token_unico
 -- Aviso de matrícula abierta: búsqueda rápida de coches no entregados.
 create index if not exists ordenes_matricula_abierta
   on public.ordenes(upper(replace(matricula,' ',''))) where estado<>'entregado';
+
+-- ===== v49 (2026-12-24): solicitud de cita desde el enlace del cliente =====
+-- Idempotente. PENDIENTE DE APLICAR en Supabase (sin conector autorizado):
+-- hasta aplicarlo, el cliente ve un aviso honesto y no se guarda ninguna
+-- cita falsa. La cita vive en ordenes.datos.cita_solicitud del coche cuyo
+-- token usa el cliente (enlace personal, no público abierto). El taller
+-- confirma/rechaza desde Agenda con panel_guardar_orden (ya existente);
+-- al confirmar pone datos.cita + elevador libre. Nada se envía solo.
+create or replace function public.cliente_ver(p_token text) returns jsonb
+language sql security definer set search_path=public,extensions as $$
+ select jsonb_build_object(
+  'matricula',o.matricula,'cliente',o.cliente,'averia',o.averia,'taller',o.taller,
+  'foto_url',o.foto_url,'lineas',o.lineas,'base',o.base,'iva',o.iva,'total',o.total,
+  'estado',o.estado,'aprobado_cliente',o.aprobado_cliente,'aprobado_at',o.aprobado_at,
+  'factura_numero',o.factura_numero,
+  'factura_at',o.datos->>'factura_at',
+  'pagado',coalesce((select sum(round((p->>'importe')::numeric,2))
+    from jsonb_array_elements(coalesce(o.pagos,'[]'::jsonb)) p),0),
+  'fotos',coalesce(o.datos->'fotos','[]'::jsonb),
+  'cobro',coalesce(o.datos->'cobro','{}'::jsonb),
+  'cita_solicitud',coalesce(o.datos->'cita_solicitud','null'::jsonb),
+  'cita_confirmada',o.datos->>'cita',
+  'audio',case
+    when coalesce(o.datos->'audio_cliente'->>'data','') like 'data:audio/%;base64,%'
+     and length(o.datos->'audio_cliente'->>'data')<=1200000
+    then jsonb_build_object(
+      'data',o.datos->'audio_cliente'->>'data',
+      'duracion',coalesce((o.datos->'audio_cliente'->>'duracion')::numeric,0),
+      'cuando',o.datos->'audio_cliente'->>'cuando')
+    else null end,
+  'seguro',case when coalesce((o.datos->'seguro'->>'activo')::boolean,false)
+    then jsonb_build_object('activo',true,
+      'aseguradora',coalesce(o.datos->'seguro'->>'aseguradora',''),
+      'parte',coalesce(o.datos->'seguro'->>'parte',''),
+      'estado',coalesce(o.datos->'seguro'->>'estado','sin_enviar'))
+    else jsonb_build_object('activo',false) end,
+  'recordatorios_optin',coalesce((o.datos->'facturacion'->>'recordatorios_optin')::boolean,false),
+  'descuento_recordatorios',coalesce((c.modulos->'comercial'->>'descuento_recordatorios')::numeric,10))
+ from ordenes o cross join taller_config c
+ where o.token=p_token and c.id=1;
+$$;
+
+create or replace function public.cliente_solicitar_cita(p_token text,p_solicitud jsonb)
+returns jsonb
+language plpgsql security definer set search_path=public,extensions as $$
+declare o public.ordenes; v_nombre text; v_tel text; v_mat text; v_servicio text;
+ v_cuando_txt text; v_cuando timestamp; v_ahora timestamp; v_ocupadas int; v_sol jsonb;
+begin
+ if p_token is null or length(p_token)<32 then raise exception 'Enlace no encontrado'; end if;
+ select * into o from ordenes where token=p_token for update;
+ if not found then raise exception 'Enlace no encontrado'; end if;
+ if coalesce(o.datos->'cita_solicitud'->>'estado','')='pendiente' then
+   raise exception 'Ya tienes una solicitud de cita pendiente. El taller te confirmará; si necesitas cambiarla, llámale.';
+ end if;
+ -- Anti-spam suave: una solicitud cada 10 minutos por enlace.
+ if coalesce(o.datos->'cita_solicitud'->>'creada_at','') ~ '^\d{4}-\d{2}-\d{2}'
+    and (o.datos->'cita_solicitud'->>'creada_at')::timestamptz > now()-interval '10 minutes' then
+   raise exception 'Espera unos minutos antes de pedir otra cita.';
+ end if;
+ v_nombre=trim(coalesce(p_solicitud->>'nombre',''));
+ v_tel=regexp_replace(coalesce(p_solicitud->>'telefono',''),'\D','','g');
+ if v_tel like '0034%' then v_tel=substring(v_tel from 5); end if;
+ if length(v_tel)=11 and v_tel like '34%' then v_tel=substring(v_tel from 3); end if;
+ v_mat=upper(regexp_replace(coalesce(p_solicitud->>'matricula',''),'[^A-Za-z0-9]','','g'));
+ v_servicio=trim(coalesce(p_solicitud->>'servicio',''));
+ v_cuando_txt=trim(coalesce(p_solicitud->>'cuando',''));
+ if length(v_nombre)<2 or length(v_nombre)>80 then raise exception 'Pon tu nombre'; end if;
+ if v_tel !~ '^[6789][0-9]{8}$' then raise exception 'Pon un teléfono español de 9 dígitos'; end if;
+ if length(v_mat)<5 or length(v_mat)>10 then raise exception 'Pon la matrícula del coche'; end if;
+ if v_servicio not in ('Aceite y filtros','Frenos','Pre-ITV','Diagnóstico / avería',
+   'Neumáticos','Aire acondicionado','Revisión general','Otro') then
+   raise exception 'Elige qué necesita el coche'; end if;
+ if v_cuando_txt !~ '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$' then
+   raise exception 'Elige día y hora'; end if;
+ v_cuando=v_cuando_txt::timestamp;
+ v_ahora=(now() at time zone 'Europe/Madrid')::timestamp;
+ if extract(minute from v_cuando) not in (0,30) then
+   raise exception 'Elige hora en punto o y media'; end if;
+ if extract(hour from v_cuando)<8 or extract(hour from v_cuando)>=20 then
+   raise exception 'Las citas son de 8:00 a 19:30'; end if;
+ if extract(dow from v_cuando)=0 then
+   raise exception 'El domingo el taller está cerrado. Elige otro día.'; end if;
+ if v_cuando < v_ahora+interval '30 minutes' then
+   raise exception 'Elige una hora con al menos 30 minutos de margen'; end if;
+ if v_cuando > v_ahora+interval '60 days' then
+   raise exception 'Solo se puede pedir cita hasta dentro de 60 días'; end if;
+ -- Sin solapes: dos elevadores. Cuentan citas confirmadas y solicitudes
+ -- pendientes de otros coches en la misma hora (ventana de 60 minutos).
+ select count(*) into v_ocupadas from ordenes x
+  where x.id<>o.id and (
+   (coalesce(x.datos->>'cita','') ~ '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}'
+     and abs(extract(epoch from ((x.datos->>'cita')::timestamp - v_cuando)))<3600)
+   or (coalesce(x.datos->'cita_solicitud'->>'estado','')='pendiente'
+     and coalesce(x.datos->'cita_solicitud'->>'cuando','') ~ '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}'
+     and abs(extract(epoch from ((x.datos->'cita_solicitud'->>'cuando')::timestamp - v_cuando)))<3600));
+ if v_ocupadas>=2 then
+   raise exception 'Esa hora ya está completa. Elige otra hora, por favor.'; end if;
+ v_sol=jsonb_build_object('estado','pendiente','nombre',v_nombre,'telefono',v_tel,
+  'matricula',v_mat,'servicio',v_servicio,'cuando',v_cuando_txt,
+  'nota',left(trim(coalesce(p_solicitud->>'nota','')),300),
+  'creada_at',now(),'canal','enlace_cliente');
+ update ordenes set
+  datos=coalesce(datos,'{}'::jsonb)||jsonb_build_object('cita_solicitud',v_sol),
+  historial=coalesce(historial,'[]'::jsonb)||jsonb_build_array(jsonb_build_object(
+   'cuando',now(),'quien','Cliente',
+   'que','Solicitud de cita: '||v_servicio||' · '||v_cuando_txt||' · '||v_mat,
+   'porque','Enlace del cliente, pendiente de confirmar')),
+  updated_at=now()
+ where id=o.id;
+ return cliente_ver(p_token);
+end $$;
+grant execute on function public.cliente_ver(text),
+  public.cliente_solicitar_cita(text,jsonb) to anon,authenticated;

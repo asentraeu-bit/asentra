@@ -603,6 +603,17 @@ body.con-hoja{overflow:hidden;overscroll-behavior:none}
 .precio-caducado{opacity:.75}.precio-caducado .importe{text-decoration:line-through}
 .banner-prueba{display:none;margin:12px 0;padding:14px 16px;border-radius:16px;background:#fff4e0;color:#7a3b00;border:1px solid #f0c36d;font-weight:650;line-height:1.45}.banner-prueba.on{display:block}.banner-prueba b{display:block;font-size:16px;margin-bottom:2px}
 .nota-confianza{margin:10px 0;padding:12px 14px;border-radius:14px;background:#f5f5f7;color:#3a3a3c;line-height:1.45;font-size:14px}
+/* v49: cliente recurrente, cita desde enlace y cierre del día */
+.recurrente{background:#f5f9ff;border:1px solid #cfe4fb;border-radius:14px;padding:12px 14px;margin:12px 0}
+.recurrente label{margin-top:0}
+.recurrente-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+.recurrente-card h3{margin:0 0 4px}
+.historial-mini{margin:8px 0;padding-left:18px;color:var(--label-2);font-size:14px;line-height:1.5}
+.cierre-dia{background:#f2fbf4;border:1px solid #bfe6cc}
+.cierre-dia .kpis{background:#fff}
+.solicitud-cita{border:2px solid var(--orange);background:#fffaf0;border-radius:14px;padding:12px 14px;margin:12px 0}
+.cita-cliente{border:2px solid var(--blue);background:#f5f9ff}
+.qr-zona{text-align:center;margin-top:12px}.qr-caja{display:inline-block;background:#fff;padding:12px;border-radius:12px;border:1px solid var(--line)}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -1376,13 +1387,13 @@ function detectarPlaca(lienzo){
  return{x:x/w,y:y/h,w:(x2-x)/w,h:(y2-y)/h};
 }
 const ESTADOS={recepcion:"Recepción",presupuesto_listo:"Presupuesto listo",aprobado:"Aprobado",en_reparacion:"En reparación",esperando_pieza:"Esperando pieza",listo:"Listo para entregar",facturado:"Facturado",cobrado:"Cobrado",entregado:"Entregado"};
-const paramsCliente=new URLSearchParams(location.search);const tokenCliente=paramsCliente.get("t");const tareaCliente=paramsCliente.get("tarea");
+const paramsCliente=new URLSearchParams(location.search);const tokenCliente=paramsCliente.get("t");const tareaCliente=paramsCliente.get("tarea");const citaCliente=paramsCliente.get("cita")==="1";
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=48",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=49",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
-  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v48"))return;recargando=true;sessionStorage.setItem("asentra_sw_v48","1");location.reload();});
+  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v49"))return;recargando=true;sessionStorage.setItem("asentra_sw_v49","1");location.reload();});
  }catch(e){}}
  window.addEventListener("online",()=>{modoOffline=false;pintarConexion();sincronizarPendientes();});
  window.addEventListener("offline",()=>{modoOffline=true;pintarConexion();});
@@ -1934,6 +1945,146 @@ window.marcarRecordatorioEnviado=async(id,tipo)=>{const o=ordenes.find(x=>x.id==
  o.datos={...o.datos,recordatorios:{...(o.datos?.recordatorios||{}),[tipo==="ITV"?"enviado_itv_at":"enviado_aceite_at"]:new Date().toISOString()}};
  o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Recordatorio "+tipo+" enviado por WhatsApp",porque:""}];
  try{await guardar(o);pintar();aviso("Recordatorio "+tipo+" marcado como enviado.",true);}catch(e){aviso(e.message);}};
+
+// V49-INICIO (lógica pura, probable sin navegador)
+// Cliente recurrente: se agrupa por teléfono o matrícula (sin crear ficha
+// nueva ni duplicar cliente). Cita: validación compartida pantalla/SQL.
+// Cierre del día: solo cuenta lo guardado (pagos con fecha, cierre, reseña).
+function cent49(v){return Math.round(Number(v||0)*100);}
+function normTelefono(v){let t=String(v||"").replace(/\D/g,"");if(t.startsWith("0034"))t=t.slice(4);if(t.startsWith("34")&&t.length===11)t=t.slice(2);return t;}
+function fechaOrden49(o){return new Date(o?.datos?.cerrado_at||o?.created_at||o?.updated_at||0).getTime()||0;}
+function buscarClientesRecurrentes(lista,consulta,ahora=new Date()){
+ const q=String(consulta||"").trim(),qTel=normTelefono(q),qMat=normMatricula(q);
+ if(qTel.length<3&&qMat.length<3)return[];
+ const ordenes49=[...(lista||[])];
+ const padre=ordenes49.map((_,i)=>i);
+ const raiz=i=>padre[i]===i?i:(padre[i]=raiz(padre[i]));
+ const unir=(a,b)=>{a=raiz(a);b=raiz(b);if(a!==b)padre[b]=a;};
+ const porTel={},porMat={};
+ ordenes49.forEach((o,i)=>{
+  const tel=normTelefono(o.telefono),mat=normMatricula(o.matricula);
+  if(tel.length===9){if(porTel[tel]!==undefined)unir(i,porTel[tel]);else porTel[tel]=i;}
+  if(mat){if(porMat[mat]!==undefined)unir(i,porMat[mat]);else porMat[mat]=i;}
+ });
+ const grupos={};
+ ordenes49.forEach((o,i)=>{(grupos[raiz(i)]=grupos[raiz(i)]||[]).push(o);});
+ const coincide=o=>{
+  const tel=normTelefono(o.telefono),mat=normMatricula(o.matricula);
+  return (qTel.length>=3&&tel.includes(qTel))||(qMat.length>=3&&mat.includes(qMat));
+ };
+ return Object.values(grupos).filter(g=>g.some(coincide)).map(g=>{
+  const ord=[...g].sort((a,b)=>fechaOrden49(b)-fechaOrden49(a));
+  const reciente=ord[0]||{};
+  const matriculas=[...new Set(ord.map(o=>normMatricula(o.matricula)).filter(Boolean))];
+  const coches=matriculas.map(mat=>{
+   const deEse=ord.filter(o=>normMatricula(o.matricula)===mat);
+   const ult=deEse[0];
+   return{matricula:mat,visitas:deEse.length,ultima:ult?.created_at||ult?.datos?.cerrado_at||null,
+    vehiculo:ult?.datos?.vehiculo||null,cliente:ult?.cliente||"",telefono:ult?.telefono||"",
+    email:ult?.datos?.email||"",orden:ult};
+  });
+  const facturas=ord.filter(o=>o.factura_numero).map(o=>({numero:o.factura_numero,
+   fecha:o.datos?.factura_at||o.created_at||null,matricula:o.matricula,total:Number(o.total||0),
+   pendiente:Math.max(0,cent49(o.total)-(o.pagos||[]).reduce((sum,x)=>sum+cent49(x.importe),0))/100}));
+  const recordatorios=[];
+  ord.forEach(o=>{const r=o.datos?.recordatorios||{};
+   if(r.itv_fecha)recordatorios.push({tipo:"ITV",matricula:o.matricula,fecha:r.itv_fecha,km:null});
+   if(r.aceite_fecha||r.aceite_km)recordatorios.push({tipo:"Aceite",matricula:o.matricula,fecha:r.aceite_fecha||null,km:r.aceite_km||null});
+  });
+  recordatorios.sort((a,b)=>String(a.fecha||"9999").localeCompare(String(b.fecha||"9999")));
+  return{cliente:reciente.cliente||"",telefono:reciente.telefono||"",
+   email:ord.find(o=>o.datos?.email)?.datos?.email||"",
+   visitas:ord.length,matriculas,coches,ordenes:ord,facturas,recordatorios,
+   gastadoCent:ord.reduce((sum,o)=>sum+(o.pagos||[]).reduce((x,p)=>x+cent49(p.importe),0),0),
+   ultimaVisita:reciente.created_at||reciente.datos?.cerrado_at||null};
+ }).sort((a,b)=>new Date(b.ultimaVisita||0)-new Date(a.ultimaVisita||0)).slice(0,3);
+}
+function datosRellenoCliente(grupo,matricula){
+ const mat=normMatricula(matricula||grupo?.matriculas?.[0]||"");
+ const coche=(grupo?.coches||[]).find(c=>c.matricula===mat)||grupo?.coches?.[0]||null;
+ const o=coche?.orden||grupo?.ordenes?.[0]||{};
+ const esPrueba=/^001[0-9]BBB$/.test(mat)||o?.datos?.vehiculo?.fuente==="infocoche_pruebas"||o?.datos?.vehiculo?.prueba===true;
+ return{cliente:coche?.cliente||grupo?.cliente||o.cliente||"",
+  telefono:coche?.telefono||grupo?.telefono||o.telefono||"",
+  email:coche?.email||grupo?.email||o.datos?.email||"",
+  matricula:mat,vin:esPrueba?"":String(o?.datos?.vin||""),
+  vehiculo:esPrueba?null:(coche?.vehiculo||o?.datos?.vehiculo||null)};
+}
+const SERVICIOS_CITA=["Aceite y filtros","Frenos","Pre-ITV","Diagnóstico / avería","Neumáticos","Aire acondicionado","Revisión general","Otro"];
+function validarSolicitudCita(datos,ahora=new Date()){
+ const nombre=String(datos?.nombre||"").trim(),telefono=normTelefono(datos?.telefono);
+ const matricula=normMatricula(datos?.matricula),servicio=String(datos?.servicio||"").trim();
+ const dia=String(datos?.dia||""),hora=String(datos?.hora||""),nota=String(datos?.nota||"").trim().slice(0,300);
+ if(nombre.length<2)return{error:"Pon tu nombre."};
+ if(!/^[6789]\d{8}$/.test(telefono))return{error:"Pon un teléfono español de 9 dígitos."};
+ if(matricula.length<5||matricula.length>10)return{error:"Pon la matrícula del coche."};
+ if(!SERVICIOS_CITA.includes(servicio))return{error:"Elige qué necesita el coche."};
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(dia)||!/^\d{2}:\d{2}$/.test(hora))return{error:"Elige día y hora."};
+ const cuando=new Date(dia+"T"+hora+":00");
+ if(isNaN(cuando))return{error:"Ese día u hora no vale."};
+ const [hh,mm]=hora.split(":").map(Number);
+ if(mm!==0&&mm!==30)return{error:"Elige hora en punto o y media."};
+ if(hh<8||hh>=20)return{error:"Las citas son de 8:00 a 19:30."};
+ if(cuando.getDay()===0)return{error:"El domingo el taller está cerrado. Elige otro día."};
+ if(cuando.getTime()<ahora.getTime()+30*60000)return{error:"Elige una hora con al menos 30 minutos de margen."};
+ if(cuando.getTime()>ahora.getTime()+60*86400000)return{error:"Solo se puede pedir cita hasta dentro de 60 días."};
+ return{solicitud:{nombre,telefono,matricula,servicio,cuando:dia+"T"+hora,nota}};
+}
+function ocupacionCita(lista,cuando,excluirId){
+ const t=new Date(cuando).getTime();let confirmadas=0,pendientes=0;const elevadores=[];
+ (lista||[]).forEach(o=>{
+  if(excluirId&&o.id===excluirId)return;
+  const cita=o?.datos?.cita;
+  if(cita&&Math.abs(new Date(cita).getTime()-t)<3600000){confirmadas++;elevadores.push(o.datos?.elevador||"Sin elevador");}
+  const sol=o?.datos?.cita_solicitud;
+  if(sol?.estado==="pendiente"&&sol.cuando&&Math.abs(new Date(sol.cuando).getTime()-t)<3600000)pendientes++;
+ });
+ return{confirmadas,pendientes,total:confirmadas+pendientes,elevadores,libre:confirmadas+pendientes<2};
+}
+function elevadorLibreCita(lista,cuando,excluirId){
+ const oc=ocupacionCita(lista,cuando,excluirId);
+ if(!oc.libre)return"";
+ if(!oc.elevadores.includes("Elevador 1"))return"Elevador 1";
+ if(!oc.elevadores.includes("Elevador 2"))return"Elevador 2";
+ return"Sin elevador";
+}
+function resumenCierreDia(lista,ahora=new Date()){
+ const mismoDia=f=>{if(!f)return false;const d=new Date(f);return !isNaN(d)&&d.getFullYear()===ahora.getFullYear()&&d.getMonth()===ahora.getMonth()&&d.getDate()===ahora.getDate();};
+ const ord=lista||[];
+ const activos=ord.filter(o=>o.estado!=="entregado"&&!o.datos?.cerrado_at);
+ const entregadosHoy=ord.filter(o=>mismoDia(o.datos?.cerrado_at)).length;
+ const cobradoHoyCent=ord.reduce((sum,o)=>sum+(o.pagos||[]).filter(p=>mismoDia(p.cuando)).reduce((x,p)=>x+cent49(p.importe),0),0);
+ const pendientesAprobacion=activos.filter(o=>(o.lineas||[]).some(l=>(l.estado_tarea||"pendiente")!=="hecha"&&!(l.aprobada||o.aprobado_cliente||o.autorizacion))).length;
+ const piezaBloquea49=p=>p?.condicion!=="rota"&&["pendiente","pedida","en_camino"].includes(p?.estado||"pendiente");
+ const pendientesPieza=activos.filter(o=>(o.piezas||[]).some(piezaBloquea49)).length;
+ const hoyTxt=ahora.getFullYear()+"-"+String(ahora.getMonth()+1).padStart(2,"0")+"-"+String(ahora.getDate()).padStart(2,"0");
+ const piezasRetrasadas=activos.reduce((sum,o)=>sum+(o.piezas||[]).filter(p=>piezaBloquea49(p)&&p.fecha_prometida&&String(p.fecha_prometida).slice(0,10)<hoyTxt).length,0);
+ const resenasHoy=ord.filter(o=>mismoDia(o.datos?.resena?.pedida_at)).length;
+ const solicitudesPendientes=ord.filter(o=>o.datos?.cita_solicitud?.estado==="pendiente").length;
+ const listos=activos.filter(o=>o.estado==="listo").length;
+ const manana=new Date(ahora);manana.setDate(manana.getDate()+1);
+ const citasManana=ord.filter(o=>o.datos?.cita&&new Date(o.datos.cita).getFullYear()===manana.getFullYear()&&new Date(o.datos.cita).getMonth()===manana.getMonth()&&new Date(o.datos.cita).getDate()===manana.getDate())
+  .sort((a,b)=>new Date(a.datos.cita)-new Date(b.datos.cita));
+ let siguiente;
+ if(solicitudesPendientes)siguiente={texto:"Confirmar o rechazar "+solicitudesPendientes+(solicitudesPendientes===1?" solicitud de cita":" solicitudes de cita"),vista:"agenda",boton:"Ir a Agenda"};
+ else if(listos)siguiente={texto:"Avisar y entregar "+listos+(listos===1?" coche listo":" coches listos"),vista:"hoy",boton:"Ver coches listos"};
+ else if(pendientesAprobacion)siguiente={texto:"Pedir aprobación en "+pendientesAprobacion+(pendientesAprobacion===1?" coche parado":" coches parados"),vista:"hoy",boton:"Ver en Hoy"};
+ else if(piezasRetrasadas)siguiente={texto:"Reclamar "+piezasRetrasadas+(piezasRetrasadas===1?" pieza con retraso":" piezas con retraso"),vista:"piezas",boton:"Ver piezas"};
+ else if(citasManana.length)siguiente={texto:"Primera cita de mañana: "+citasManana[0].matricula+" a las "+String(citasManana[0].datos.cita).slice(11,16),vista:"agenda",boton:"Ver Agenda"};
+ else if(activos.length)siguiente={texto:"Empezar por el primer coche de Hoy",vista:"hoy",boton:"Ver Hoy"};
+ else siguiente={texto:"Día limpio. Mañana, recepción en 60 segundos cuando entre el primer coche.",vista:"nueva",boton:"Nueva recepción"};
+ const totalDia=entregadosHoy+activos.length;
+ const progresoPct=totalDia?Math.round(entregadosHoy/totalDia*100):100;
+ const frase=entregadosHoy>0
+  ?(activos.length?"Buen trabajo: "+entregadosHoy+(entregadosHoy===1?" coche entregado hoy.":" coches entregados hoy.")+" Quedan "+activos.length+" en el taller."
+   :"Día limpio: todo entregado. Buen trabajo.")
+  :(activos.length?"Aún sin entregas hoy: una cosa cada vez, la siguiente acción manda.":"Sin coches hoy. Cuando entre uno, recepción en 60 segundos.");
+ return{entregadosHoy,cobradoHoyCent,pendientesAprobacion,pendientesPieza,piezasRetrasadas,
+  resenasHoy,solicitudesPendientes,listos,activos:activos.length,citasManana:citasManana.length,
+  progresoPct,frase,siguiente};
+}
+// V49-FIN
+
 function pintar(){
  pintarUsuario();
  const nav=document.getElementById("nav");nav.style.display="";
@@ -2327,6 +2478,23 @@ function bloqueGuiaHoy(){
  </section>`;
 }
 
+function bloqueCierreDia(){
+ const c=resumenCierreDia(ordenes);
+ return`<section class="card cierre-dia" aria-label="Cierre del día">
+ <div class="eyebrow">Solo jefe · Cierre del día</div>
+ <h2>${esc(c.frase)}</h2>
+ <div class="barra-dia" role="progressbar" aria-valuenow="${c.progresoPct}" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso del día"><i style="width:${c.progresoPct}%"></i></div>
+ <div class="kpis">
+  <div class="kpi"><b>${c.entregadosHoy}</b><span>entregados hoy</span></div>
+  <div class="kpi"><b>${eur(deCent(c.cobradoHoyCent))}</b><span>cobrado registrado hoy</span></div>
+  <div class="kpi"><b>${c.resenasHoy}</b><span>reseñas pedidas hoy</span></div>
+ </div>
+ <p class="sub">Pendientes: <b>${c.pendientesAprobacion}</b> esperando aprobación · <b>${c.pendientesPieza}</b> esperando pieza${c.piezasRetrasadas?" ("+c.piezasRetrasadas+" con retraso)":""} · <b>${c.solicitudesPendientes}</b> solicitudes de cita · <b>${c.citasManana}</b> citas mañana.</p>
+ <p class="sub"><b>Siguiente acción mañana:</b> ${esc(c.siguiente.texto)}</p>
+ <div class="acciones"><button class="primary" onclick="vista='${c.siguiente.vista}';pintar()">${esc(c.siguiente.boton)}</button></div>
+ </section>`;
+}
+
 function pintarHoy(){
  const activos=ordenes.filter(o=>!["cobrado","entregado"].includes(o.estado));
  const bandeja=[...activos].sort((a,b)=>{
@@ -2354,6 +2522,7 @@ function pintarHoy(){
  <h3 style="margin:14px 0 4px">Siguiente acción</h3>
  ${bandeja.map((o,i)=>tarjetaBandeja(o,i===0)).join("")||'<div class="vacio limpio"><div class="check-grande">✓</div><b>Día limpio</b>Ningún coche necesita acción. Buen trabajo.<p><button class="primary" onclick="vista=\'nueva\';pintar()">Nueva recepción</button></p></div>'}
  </section>
+ ${esJefe()?bloqueCierreDia():""}
  <section class="card"><h2>Resumen del día</h2>
  <div class="kpis"><div class="kpi"><b>${activos.length}</b><span>coches en taller</span></div>
  <div class="kpi"><b>${conBloqueo.length}</b><span>con tareas bloqueadas</span></div><div class="kpi"><b>${eur(pendiente)}</b><span>por cobrar</span></div></div>
@@ -2362,6 +2531,7 @@ function pintarHoy(){
  <button class="buscar-piezas-auto" type="button" onclick="abrirImportarPdf()">Importar PDF de valoración</button>
  <div class="hoy-lista">
   <button class="hoy-fila" onclick="vista='mecanico';pintar()"><span>Mecánico</span><i>›</i></button>
+  ${config.modulos?.agenda?`<button class="hoy-fila" onclick="vista='agenda';pintar()"><span>Agenda y solicitudes de cita</span><b>${ordenes.filter(o=>o.datos?.cita_solicitud?.estado==="pendiente").length||""}</b><i>›</i></button>`:""}
   <button class="hoy-fila" onclick="vista='avisos';pintar()"><span>Avisos ITV y aceite</span><b>${todosRecordatorios().filter(r=>r.vencido||r.pronto).length||""}</b><i>›</i></button>
   <button class="hoy-fila" onclick="vista='piezas';pintar()"><span>Piezas pendientes</span><b>${todasPiezas().filter(x=>piezaBloquea(x.p)).length||""}${todasPiezas().some(x=>piezaRetrasada(x.p))?" · "+todasPiezas().filter(x=>piezaRetrasada(x.p)).length+" con retraso":""}</b><i>›</i></button>
   <button class="hoy-fila" id="refrescarhoy"><span>Actualizar</span><i>›</i></button>
@@ -2534,6 +2704,10 @@ function pintarRevisionPdf(fondo,d){
 function pintarNueva(){
  fotosNuevas=[];firmaNueva="";cronoInicio=Date.now();clearInterval(cronoTimer);
  document.getElementById("app").innerHTML=`<section class="card"><h2>Recepción en 60 segundos <span class="badge blue" id="crono">0:00</span></h2><p class="sub">Matrícula, teléfono, trabajo y precio. Lo demás, solo si hace falta.</p>
+ <div class="recurrente"><label for="buscar-recurrente">Cliente que ya vino: busca por teléfono o matrícula</label>
+ <input id="buscar-recurrente" inputmode="search" autocomplete="off" placeholder="600 123 456 o 1234BCD">
+ <p class="sub" style="margin:6px 0 0">Si ya estuvo, ves sus coches, facturas y recordatorios y rellenas con un toque. No se crea otro cliente: se reusa su historial.</p>
+ <div id="resultado-recurrente"></div></div>
  <div class="row"><div><label>Matrícula *</label><input id="matricula" placeholder="1234 ABC"></div><div><label>Cliente</label><input id="cliente" placeholder="Nombre"></div></div>
  <div class="aviso-matricula" id="aviso-matricula" role="status"></div>
  <label>VIN / bastidor (opcional)</label><input id="vin" placeholder="17 caracteres" maxlength="17" style="text-transform:uppercase">
@@ -2586,6 +2760,40 @@ function pintarNueva(){
   if(b)b.onclick=()=>abrir(abierta.id);
  };
  document.getElementById("matricula").addEventListener("input",pintarAvisoMatricula);
+ // Cliente recurrente (v49): buscar en los coches ya cargados (últimos 100).
+ const pintarRecurrente=()=>{
+  const q=document.getElementById("buscar-recurrente").value;
+  const sal=document.getElementById("resultado-recurrente");if(!sal)return;
+  if(normTelefono(q).length<3&&normMatricula(q).length<3){sal.innerHTML="";return;}
+  const grupos=buscarClientesRecurrentes(ordenes,q);
+  if(!grupos.length){sal.innerHTML='<p class="sub">Sin historial con ese teléfono o matrícula en los últimos 100 coches. Sigue como cliente nuevo.</p>';return;}
+  sal.innerHTML=grupos.map((g,gi)=>{
+   const hist=g.ordenes.slice(0,4).map(o=>`<li>${fechaCorta(o.created_at)} · <b>${esc(o.matricula)}</b> · ${esc(o.averia||(o.lineas||[]).map(l=>l.concepto).join(", ")||"Sin avería")} · ${eur(o.total)}${o.factura_numero?" · Factura "+esc(o.factura_numero):""} · ${esc(ESTADOS[o.estado]||o.estado)}</li>`).join("");
+   const facs=g.facturas.slice(0,3).map(f=>esc(f.numero)+" ("+eur(f.total)+(f.pendiente>0?", pendiente "+eur(f.pendiente):", pagada")+")").join(" · ");
+   const recs=g.recordatorios.slice(0,3).map(r=>esc(r.tipo)+" "+esc(r.matricula)+(r.fecha?" · "+fechaCorta(r.fecha):"")+(r.km?" · "+Number(r.km).toLocaleString("es-ES")+" km":"")).join(" · ");
+   return`<div class="recurrente-card"><h3>${esc(g.cliente||"Sin nombre")} <span class="badge ok">${g.visitas} ${g.visitas===1?"visita":"visitas"}</span></h3>
+   <p class="sub">${esc(g.telefono||"Sin teléfono")}${g.email?" · "+esc(g.email):""} · Coches: ${g.coches.map(c=>esc(c.matricula)+(c.vehiculo?.marca?" ("+esc([c.vehiculo.marca,c.vehiculo.modelo].filter(Boolean).join(" "))+")":"")).join(", ")} · Cobrado en total ${eur(deCent(g.gastadoCent))}</p>
+   <ul class="historial-mini">${hist}</ul>
+   ${facs?`<p class="sub"><b>Facturas:</b> ${facs}</p>`:""}
+   ${recs?`<p class="sub"><b>Recordatorios:</b> ${recs}</p>`:""}
+   <div class="acciones">${g.coches.map(c=>`<button class="small" type="button" data-recurrente="${gi}" data-matricula="${esc(c.matricula)}">Usar ${esc(c.matricula)} y rellenar</button>`).join("")}</div></div>`;
+  }).join("");
+  sal.querySelectorAll("[data-recurrente]").forEach(b=>b.onclick=()=>{
+   const g=grupos[Number(b.dataset.recurrente)],d=datosRellenoCliente(g,b.dataset.matricula);
+   document.getElementById("matricula").value=d.matricula;
+   document.getElementById("cliente").value=d.cliente;
+   document.getElementById("telefono").value=d.telefono;
+   document.getElementById("emailcliente").value=d.email;
+   document.getElementById("vin").value=d.vin;
+   vehiculoDatos=d.vehiculo;
+   const dv=document.getElementById("datosvehiculo");
+   if(dv)dv.textContent=d.vehiculo?[d.vehiculo.marca,d.vehiculo.modelo,d.vehiculo.motor,d.vehiculo.ano].filter(Boolean).join(" · ")+" (de su visita anterior, revísalo)":"Datos coche busca marca y modelo si están disponibles.";
+   pintarAvisoMatricula();
+   aviso("Datos de "+(d.cliente||d.matricula)+" puestos con un toque. Revisa matrícula y teléfono; no se ha creado ningún cliente nuevo.",true);
+   document.getElementById("averia").focus();
+  });
+ };
+ document.getElementById("buscar-recurrente").addEventListener("input",pintarRecurrente);
  let plantillaElegida="",piezasAuto=[],ofertasAuto=[];
  const SUGERENCIAS_PIEZAS=[
   [/aceite|filtro|revisi/i,["Filtro de aceite coche","Filtro de aire coche","Aceite de motor 5W30","Filtro de habitáculo coche"]],
@@ -4191,11 +4399,80 @@ function pintarRentabilidad(){
  <h3>Todos los coches</h3>${ordenadas.map(fila).join("")||'<p class="sub">Aún no hay coches.</p>'}
  </section>`;
 }
+function enlaceCitaCliente(o){return linkCliente(o)+"&cita=1";}
+window.confirmarSolicitudCita=async id=>{
+ const o=ordenes.find(x=>x.id===id),sol=o?.datos?.cita_solicitud;
+ if(!o||!sol||sol.estado!=="pendiente")return aviso("Esa solicitud ya no está pendiente.");
+ const oc=ocupacionCita(ordenes,sol.cuando,id);
+ if(oc.confirmadas>=2)return aviso("Esa hora ya tiene los dos elevadores ocupados. No se confirma para no solapar: recházala o pide otra hora.");
+ const elevador=elevadorLibreCita(ordenes,sol.cuando,id)||"Sin elevador";
+ o.datos={...o.datos,cita:sol.cuando,elevador,
+  cita_solicitud:{...sol,estado:"confirmada",confirmada_at:new Date().toISOString(),confirmada_por:nombreUsuario(),elevador}};
+ o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),
+  que:"Cita confirmada: "+sol.servicio+" · "+fecha(sol.cuando)+" · "+elevador,porque:"Solicitud del cliente desde su enlace"}];
+ try{await guardar(o);pintar();aviso("Cita confirmada en "+elevador+". Nada se ha enviado solo: avisa al cliente por WhatsApp desde Agenda si quieres.",true);}
+ catch(e){aviso(e.message);}
+};
+window.rechazarSolicitudCita=async id=>{
+ const o=ordenes.find(x=>x.id===id),sol=o?.datos?.cita_solicitud;
+ if(!o||!sol||sol.estado!=="pendiente")return aviso("Esa solicitud ya no está pendiente.");
+ if(!confirm("¿Rechazar la cita de "+sol.nombre+" ("+sol.matricula+") el "+fecha(sol.cuando)+"? No se envía nada solo."))return;
+ o.datos={...o.datos,cita_solicitud:{...sol,estado:"rechazada",rechazada_at:new Date().toISOString(),rechazada_por:nombreUsuario()}};
+ o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),
+  que:"Cita rechazada: "+sol.servicio+" · "+fecha(sol.cuando),porque:"Solicitud del cliente desde su enlace"}];
+ try{await guardar(o);pintar();aviso("Solicitud rechazada. Nada se ha enviado solo.",true);}
+ catch(e){aviso(e.message);}
+};
 function pintarAgenda(){
  const citas=ordenes.filter(o=>o.datos?.cita).sort((a,b)=>new Date(a.datos.cita)-new Date(b.datos.cita));
+ const solicitudes=ordenes.filter(o=>o.datos?.cita_solicitud?.estado==="pendiente")
+  .sort((a,b)=>new Date(a.datos.cita_solicitud.cuando)-new Date(b.datos.cita_solicitud.cuando));
+ const confirmadasCliente=ordenes.filter(o=>o.datos?.cita_solicitud?.estado==="confirmada"&&o.datos.cita===o.datos.cita_solicitud.cuando&&new Date(o.datos.cita)>new Date(Date.now()-86400000));
+ // Un enlace por coche/cliente ya conocido: no es un enlace público abierto.
+ const vistos=new Set(),clientesCita=[];
+ for(const o of ordenes){const k=normMatricula(o.matricula);if(!o.token||vistos.has(k))continue;vistos.add(k);clientesCita.push(o);if(clientesCita.length>=30)break;}
  document.getElementById("app").innerHTML=`<section class="card"><h2>Agenda por elevador</h2>
- ${["Elevador 1","Elevador 2","Sin elevador"].map(e=>`<h3>${e}</h3>${citas.filter(o=>(o.datos.elevador||"Sin elevador")===e).map(o=>`<div class="orden"><b>${fecha(o.datos.cita)}</b> · ${esc(o.matricula)} · ${esc(o.cliente||"")}${o.datos.mecanico?" · "+esc(o.datos.mecanico):""}${citas.some(x=>x.id!==o.id&&(x.datos.elevador||"Sin elevador")===e&&Math.abs(new Date(x.datos.cita)-new Date(o.datos.cita))<3600000)?' <span class="badge bad">Solapa con otro coche</span>':""}<div class="acciones"><button class="small" onclick="abrir('${o.id}')">Abrir</button></div></div>`).join("")||'<p class="sub">Libre.</p>'}`).join("")}
- <p class="sub">Las citas se ponen al crear la recepción.</p></section>`;
+ <div class="solicitud-cita"><h3 style="margin-top:0">Solicitudes de cita pendientes (${solicitudes.length})</h3>
+ ${solicitudes.map(o=>{const sol=o.datos.cita_solicitud,oc=ocupacionCita(ordenes,sol.cuando,o.id);return`<div class="orden">
+  <b>${fecha(sol.cuando)}</b> · ${esc(sol.servicio)} · ${esc(sol.matricula)}<br>
+  <span class="sub">${esc(sol.nombre)} · ${esc(sol.telefono)}${sol.nota?" · "+esc(sol.nota):""} · Pedida ${fecha(sol.creada_at)}</span>
+  ${oc.confirmadas>=2?'<span class="badge bad">Hora completa: dos elevadores ocupados</span>':oc.confirmadas===1?'<span class="badge">Un elevador ocupado, queda hueco</span>':'<span class="badge ok">Hueco libre</span>'}
+  <div class="acciones"><button class="small" onclick="confirmarSolicitudCita('${o.id}')">Confirmar cita</button>
+  <button class="small danger" onclick="rechazarSolicitudCita('${o.id}')">Rechazar</button>
+  <button class="small" onclick="abrir('${o.id}')">Abrir coche</button></div></div>`;}).join("")
+  ||'<p class="sub">Ninguna pendiente. Cuando un cliente pida cita desde su enlace, saldrá aquí para confirmar o rechazar. Nada se confirma ni se envía solo.</p>'}
+ </div>
+ ${confirmadasCliente.length?`<h3>Citas pedidas por cliente y confirmadas</h3>${confirmadasCliente.map(o=>{const sol=o.datos.cita_solicitud;
+  const wa=urlWA(o,"Hola "+sol.nombre+", soy de "+config.nombre+". Tu cita queda confirmada el "+fecha(sol.cuando)+" para "+sol.servicio.toLowerCase()+" ("+sol.matricula+"). Gracias.");
+  return`<div class="orden"><b>${fecha(sol.cuando)}</b> · ${esc(sol.servicio)} · ${esc(sol.matricula)} · ${esc(o.datos.elevador||"Sin elevador")}
+  <div class="acciones">${wa?`<button class="small" onclick="window.open(decodeURIComponent('${encodeURIComponent(wa)}'),'_blank')">Avisar por WhatsApp (tú pulsas enviar)</button>`:""}
+  <button class="small" onclick="abrir('${o.id}')">Abrir coche</button></div></div>`;}).join("")}`:""}
+ <h3>Enlace de cita para un cliente</h3>
+ <p class="sub">Elige un coche ya conocido y copia su enlace personal o enséñale el QR. El cliente elige día, hora, servicio y matrícula; la solicitud queda pendiente aquí arriba hasta que tú confirmes. No es un enlace público abierto y nada se envía solo.</p>
+ <p class="sub"><b>Activación una vez:</b> para que el cliente pueda guardar su solicitud hay que aplicar el bloque SQL v49 en Supabase (como v45-v47). Hasta entonces, al cliente le saldrá que contacte con el taller y no se guardará ninguna cita falsa.</p>
+ ${clientesCita.length?`<label>Cliente / coche</label><select id="cita-cliente">${clientesCita.map(o=>`<option value="${o.id}">${esc(o.matricula)} · ${esc(o.cliente||"Sin nombre")}${o.telefono?" · "+esc(o.telefono):""}</option>`).join("")}</select>
+ <div class="acciones"><button class="small" id="cita-copiar" type="button">Copiar enlace de cita</button>
+ <button class="small" id="cita-qr" type="button">QR de cita</button>
+ <button class="small" id="cita-wa" type="button">WhatsApp con el enlace</button></div>
+ <div id="cita-qr-zona"></div>`:'<p class="sub">Primero crea un coche en Recepción: su enlace personal servirá también para pedir cita.</p>'}
+ ${["Elevador 1","Elevador 2","Sin elevador"].map(e=>`<h3>${e}</h3>${citas.filter(o=>(o.datos.elevador||"Sin elevador")===e).map(o=>`<div class="orden"><b>${fecha(o.datos.cita)}</b> · ${esc(o.matricula)} · ${esc(o.cliente||"")}${o.datos.mecanico?" · "+esc(o.datos.mecanico):""}${o.datos.cita_solicitud?.estado==="confirmada"&&o.datos.cita===o.datos.cita_solicitud.cuando?' <span class="badge blue">Pedida por el cliente</span>':""}${citas.some(x=>x.id!==o.id&&(x.datos.elevador||"Sin elevador")===e&&Math.abs(new Date(x.datos.cita)-new Date(o.datos.cita))<3600000)?' <span class="badge bad">Solapa con otro coche</span>':""}<div class="acciones"><button class="small" onclick="abrir('${o.id}')">Abrir</button></div></div>`).join("")||'<p class="sub">Libre.</p>'}`).join("")}
+ <p class="sub">Las citas también se pueden poner al crear la recepción.</p></section>`;
+ const sel=document.getElementById("cita-cliente");
+ if(sel){
+  const cocheCita=()=>ordenes.find(o=>o.id===sel.value);
+  document.getElementById("cita-copiar").onclick=()=>copiar(enlaceCitaCliente(cocheCita()));
+  document.getElementById("cita-qr").onclick=()=>{
+   const zona=document.getElementById("cita-qr-zona"),o=cocheCita();
+   zona.innerHTML=`<div class="qr-zona"><div class="qr-caja"><canvas id="qr-cita" aria-label="Código QR de cita"></canvas></div>
+   <p class="sub">Que lo escanee ${esc(o.cliente||"el cliente")} (${esc(o.matricula)}): pedirá día y hora y quedará pendiente de tu confirmación.</p></div>`;
+   pintarQR(zona.querySelector("#qr-cita"),enlaceCitaCliente(o)).catch(e=>{zona.innerHTML='<p class="sub">'+esc(e.message)+'</p>';});
+  };
+  document.getElementById("cita-wa").onclick=()=>{
+   const o=cocheCita(),wa=urlWA(o,"Hola "+(o.cliente||"")+", soy de "+config.nombre+". Desde este enlace puedes pedir cita eligiendo día y hora: "+enlaceCitaCliente(o)+" Te confirmo en cuanto la vea. Gracias.");
+   if(!wa)return aviso("Ese cliente no tiene teléfono guardado. Copia el enlace o enséñale el QR.");
+   window.open(wa,"_blank");
+  };
+ }
 }
 async function pintarFichaje(){
  document.getElementById("app").innerHTML=`<section class="card"><h2>Fichaje</h2>
@@ -4395,6 +4672,23 @@ async function vistaCliente(tok){
   ${o.audio?.data?`<section class="cliente-audio"><h3 style="margin-top:0">Audio de tu taller</h3>
   <p class="sub" style="margin:0">Te han dejado un mensaje de voz sobre tu coche${o.audio.cuando?" · "+fecha(o.audio.cuando):""}.</p>
   <audio controls preload="metadata" src="${esc(o.audio.data)}"></audio></section>`:""}
+  <section class="correo-factura ${citaCliente?"cita-cliente":""}" id="pedir-cita"><h3 style="margin-top:0">Pedir cita</h3>
+  ${o.cita_solicitud?.estado==="pendiente"?`<p class="sub"><span class="badge">Solicitud pendiente</span> Has pedido cita el <b>${fecha(o.cita_solicitud.cuando)}</b> para ${esc(o.cita_solicitud.servicio)} (${esc(o.cita_solicitud.matricula)}). Aún no está confirmada: el taller te confirmará.</p>`
+   :o.cita_solicitud?.estado==="confirmada"?`<p class="sub"><span class="badge ok">Cita confirmada</span> El <b>${fecha(o.cita_solicitud.cuando)}</b> para ${esc(o.cita_solicitud.servicio)} (${esc(o.cita_solicitud.matricula)}). Si necesitas otra, pide una nueva abajo.</p>`
+   :o.cita_solicitud?.estado==="rechazada"?`<p class="sub"><span class="badge bad">No se pudo esa hora</span> Tu solicitud del ${fecha(o.cita_solicitud.cuando)} no quedó confirmada. Elige otro día u hora abajo.</p>`
+   :`<p class="sub">Elige día, hora y servicio. Tu solicitud queda pendiente hasta que el taller la confirme; no es una cita cerrada todavía.</p>`}
+  ${o.cita_solicitud?.estado==="pendiente"?"":`
+  <label>Tu nombre</label><input id="cita-nombre" autocomplete="name" value="${esc(o.cliente||"")}">
+  <label>Tu teléfono</label><input id="cita-telefono" inputmode="tel" autocomplete="tel" placeholder="600 000 000">
+  <label>Matrícula</label><input id="cita-matricula" value="${esc(o.matricula||"")}" style="text-transform:uppercase">
+  <label>Servicio</label><select id="cita-servicio">${SERVICIOS_CITA.map(x=>`<option>${esc(x)}</option>`).join("")}</select>
+  <div class="row"><div><label>Día</label><input id="cita-dia" type="date"></div>
+  <div><label>Hora</label><select id="cita-hora">${Array.from({length:24},(_,i)=>{const h=8+Math.floor(i/2),m=i%2?"30":"00";return String(h).padStart(2,"0")+":"+m;}).map(h=>`<option>${h}</option>`).join("")}</select></div></div>
+  <label>Nota (opcional)</label><input id="cita-nota" maxlength="300" placeholder="Ej.: ruido al frenar">
+  <p class="sub">Horario de citas: lunes a sábado, 8:00 a 19:30.</p>
+  <div class="acciones"><button class="primary" id="enviar-cita" type="button">Solicitar cita</button></div>
+  <p class="sub" id="cita-resultado" role="status"></p>`}
+  </section>
   <section class="correo-factura"><h3 style="margin-top:0">Recordatorios ITV y aceite</h3>
   <p class="sub">Si aceptas, el taller te avisará antes de la ITV y del cambio de aceite y tendrás un ${esc(o.descuento_recordatorios??10)}% de descuento en la próxima visita según sus condiciones. Puedes cambiarlo aquí cuando quieras.</p>
   <label class="check"><input type="checkbox" id="cliente-optin" ${o.recordatorios_optin?"checked":""}><span>Acepto recibir recordatorios ITV/aceite</span></label>
@@ -4410,6 +4704,35 @@ async function vistaCliente(tok){
    try{await rpc("cliente_recordatorios",{p_token:tok,p_acepta:document.getElementById("cliente-optin").checked});
     aviso(document.getElementById("cliente-optin").checked?"Recordatorios aceptados. Gracias.":"Recordatorios rechazados. No te apuntamos.",true);}
    catch(e){aviso(e.message);}finally{optinBtn.disabled=false;}};
+  const citaDia=document.getElementById("cita-dia");
+  if(citaDia){const min=new Date();citaDia.min=min.toISOString().slice(0,10);
+   const max=new Date(Date.now()+60*86400000);citaDia.max=max.toISOString().slice(0,10);}
+  if(citaCliente){const el=document.getElementById("pedir-cita");if(el)setTimeout(()=>el.scrollIntoView({behavior:"smooth",block:"start"}),150);}
+  const btnCita=document.getElementById("enviar-cita");
+  if(btnCita)btnCita.onclick=async()=>{
+   const sal=document.getElementById("cita-resultado");
+   const v=validarSolicitudCita({nombre:document.getElementById("cita-nombre").value,
+    telefono:document.getElementById("cita-telefono").value,
+    matricula:document.getElementById("cita-matricula").value,
+    servicio:document.getElementById("cita-servicio").value,
+    dia:document.getElementById("cita-dia").value,
+    hora:document.getElementById("cita-hora").value,
+    nota:document.getElementById("cita-nota").value});
+   if(v.error){sal.textContent=v.error;aviso(v.error);return;}
+   btnCita.disabled=true;btnCita.textContent="Enviando solicitud…";
+   try{
+    await rpc("cliente_solicitar_cita",{p_token:tok,p_solicitud:v.solicitud});
+    sal.innerHTML="<b>Solicitud enviada al taller.</b> Queda pendiente de confirmación: aún no es una cita cerrada. El taller te confirmará.";
+    btnCita.textContent="Solicitud enviada";
+    aviso("Solicitud de cita enviada. Pendiente de confirmación del taller.",true);
+   }catch(e){
+    btnCita.disabled=false;btnCita.textContent="Solicitar cita";
+    const msg=esRpcNoExiste(e)
+     ?"El taller aún no ha activado las citas desde el enlace. Llámale o escríbele por WhatsApp para pedir cita; tu solicitud no se ha guardado."
+     :e.message;
+    sal.textContent=msg;aviso(msg);
+   }
+  };
   const rb=document.getElementById("rechazar");
   if(rb)rb.onclick=async()=>{if(!confirm("¿Seguro que no apruebas el presupuesto?"))return;rb.disabled=true;
    try{await rpc("cliente_rechazar",{p_token:tok});aviso("El taller ya sabe que no lo apruebas.",true);vistaCliente(tok);}

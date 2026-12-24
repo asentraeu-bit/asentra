@@ -125,11 +125,23 @@ nav button{min-height:48px;padding:10px 14px;color:#48484a;font-weight:700;white
 .piezas-auto{margin:12px 0;padding:14px;border-radius:16px;background:#f2f2f7}.piezas-auto h3{margin:0 0 6px;font-size:19px}.buscar-piezas-auto{min-height:56px;width:100%;font-size:17px;font-weight:800;background:var(--blue);color:#fff;border:0;border-radius:14px;margin:10px 0}.sugerencia-pieza{min-height:52px}.ambito-precios{display:flex;gap:8px;margin:10px 0}.ambito-precios button{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line,#d1d1d6);background:#f2f2f7;font-weight:700}.ambito-precios button.act{background:var(--blue);color:#fff;border-color:var(--blue)}.oficiales{margin-top:10px}.oficiales summary{min-height:48px;display:flex;align-items:center;font-weight:700}.oficial{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid #eee}.oficial a{min-height:44px;padding:10px 14px}.proveedor-fav{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}.proveedor-fav select{min-height:52px;font-size:17px}.proveedor-abrir{min-height:52px;padding:12px 18px;background:var(--blue);color:#fff;border-radius:12px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}.precios-publicos{margin-top:12px;padding:14px;border-radius:14px;background:#fff;border:1px solid var(--line,#e5e5ea)}.precios-publicos h4{margin:0 0 6px;font-size:17px}.buscar-precios{min-height:56px;width:100%;font-size:17px;font-weight:700;background:var(--blue);color:#fff;border:0;border-radius:12px}.precio-publico{display:grid;grid-template-columns:1fr auto;gap:10px;padding:12px 0;border-top:1px solid #eee}.precio-publico .importe{font-size:22px;font-weight:800}.precio-resumen{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border-radius:12px;background:#e6f4ea;margin-top:10px}.precio-resumen .mejor{font-size:34px;font-weight:900;letter-spacing:-.5px}.precio-publico.equivalente{opacity:.85}.pedir-precio{margin-top:12px;padding:14px;border-radius:14px;background:#f2f2f7}.pedir-precio h4{margin:0 0 6px;font-size:17px}.pedir-precio .acciones button,.pedir-precio .acciones a{min-height:50px;flex:1 1 140px}.pedir-precio a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}@media(max-width:640px){.proveedor-fav{grid-template-columns:1fr}.proveedor-abrir{width:100%}}
 .presencial,.correo-factura,.llamada-plus{border:1px solid var(--line);border-radius:19px;padding:16px;margin-top:14px;background:#fbfbfd}.presencial canvas{height:170px}.guion{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px;line-height:1.5}
 
-/* Piezas v50: buscar precio apetece */
+/* Piezas v51: mecánico con prisa. 1 Buscar azul, 2 Guardar verde. Nada escondido. */
+.btn-buscar-precio{background:#0071e3!important;color:#fff!important}
+.btn-guardar-precio{background:#248a3d!important;color:#fff!important;border:0!important}
+.otros-precios{margin-top:8px}.otros-precios h5{margin:14px 0 2px;font-size:15px}
+.ofertas-visibles{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.ofertas-visibles h4{margin:0 0 4px;font-size:17px}
+.btn-guardar-manual{width:100%;min-height:60px;font-size:18px;font-weight:900;border-radius:15px;margin-top:10px}
+.pasos-precio{display:flex;gap:8px;margin:10px 0 12px}
+.pasos-precio span{flex:1;text-align:center;padding:9px 6px;border-radius:12px;background:#f0f0f3;font-weight:850;font-size:14px}
+.pasos-precio span:first-child{background:#e3f0ff;color:#004a99}
+.pasos-precio span:last-child{background:#e6f4ea;color:#0b5c24}
+.chip-rapido{min-height:44px!important;font-size:14px!important;opacity:.85}
+
 .piezas-hero{background:linear-gradient(180deg,#fff,#f5f5f7);border:1px solid rgba(0,0,0,.05);border-radius:24px;padding:18px 16px;margin:12px 0;box-shadow:0 12px 30px rgba(0,0,0,.06)}
 .piezas-hero h3{margin:0;font-size:24px;letter-spacing:-.03em}.piezas-hero .sub{margin:6px 0 12px;font-size:15px}
-.buscador-grande{display:flex;gap:8px}.buscador-grande input{flex:1;min-width:0;min-height:60px;font-size:18px;font-weight:650;border-radius:16px;padding:14px 16px}
-.buscador-grande button{flex:none;min-height:60px;padding:0 20px;border-radius:16px;background:var(--blue);color:#fff;font-size:17px;font-weight:850;border:0}
+.buscador-grande{display:flex;flex-direction:column;gap:10px}.buscador-grande input{width:100%;min-width:0;min-height:64px;font-size:20px;font-weight:700;border-radius:16px;padding:14px 16px}
+.buscador-grande button{width:100%;min-height:64px;padding:0 20px;border-radius:16px;background:#0071e3;color:#fff;font-size:19px;font-weight:900;border:0}
 .chips-rapidos{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 4px;scrollbar-width:none}.chips-rapidos::-webkit-scrollbar{display:none}
 .chip-rapido{flex:none;min-height:48px;padding:10px 16px;border-radius:99px;background:#f0f0f3;font-size:15px;font-weight:750;border:0}
 .chip-rapido:active{background:#dbeafe}.recientes{margin-top:8px}.recientes .chip-rapido{background:#e6f4ea}
@@ -137,10 +149,10 @@ nav button{min-height:48px;padding:10px 14px;color:#48484a;font-weight:700;white
 .mejor-precio .desde{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
 .mejor-precio .importe{font-size:46px;font-weight:900;letter-spacing:-.04em;line-height:1.05}
 .mejor-precio .cobrar{font-size:17px;font-weight:750}.mejor-precio .sub{color:#d6f0dd}
-.mejor-precio button{width:100%;min-height:58px;margin-top:12px;border:0;border-radius:15px;background:#fff;color:#0b3d1e;font-size:17px;font-weight:900}
+.mejor-precio button{width:100%;min-height:64px;margin-top:12px;border:0;border-radius:15px;background:#30d158;color:#fff;font-size:19px;font-weight:900}
 .otras-ofertas{margin-top:10px}.otras-ofertas summary{min-height:48px;display:flex;align-items:center;font-weight:800;color:var(--blue);cursor:pointer}
 .precio-fila{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
-.precio-fila .importe{font-size:22px;font-weight:900}.precio-fila button{min-height:48px;padding:10px 16px;border-radius:13px;font-weight:800}
+.precio-fila .importe{font-size:22px;font-weight:900}.precio-fila button{min-height:56px;padding:12px 18px;border-radius:14px;font-weight:900;background:#248a3d;color:#fff;border:0}
 .vacio-guia{text-align:center;padding:22px 14px;background:#f5f5f7;border-radius:18px;margin-top:12px}
 .vacio-guia b{display:block;font-size:18px;margin-bottom:6px}
 .buscando{padding:18px;text-align:center;font-weight:750;color:var(--muted)}
@@ -1681,7 +1693,7 @@ function opcionesProveedores(seleccionado,nombreOtro=""){
  return `<optgroup label="España · oficiales primero">${PROVEEDORES_PIEZAS.filter(x=>x.zona==="espana").map(opt).join("")}</optgroup><optgroup label="Europa · oficiales">${PROVEEDORES_PIEZAS.filter(x=>x.zona==="europa").map(opt).join("")}</optgroup><optgroup label="Tuyo">${PROVEEDORES_PIEZAS.filter(x=>x.zona==="otro").map(opt).join("")}</optgroup>`;}
 function listaOficialesPiezas(){
  const fila=x=>`<div class="oficial"><div><b>${esc(x.nombre)}</b><div class="sub">${esc(x.pais)} · ${esc(x.tipo)}</div></div>${x.url?`<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(x.url)}">Web oficial</a>`:""}</div>`;
- return `<details class="oficiales"><summary>Distribuidores oficiales verificados · España y Europa</summary><p class="sub">Solo oficiales. Los precios de distribuidor exigen cuenta del taller: Asentra no los inventa.</p><h4>España primero</h4>${PROVEEDORES_PIEZAS.filter(x=>x.zona==="espana").map(fila).join("")}<h4>Europa después</h4>${PROVEEDORES_PIEZAS.filter(x=>x.zona==="europa").map(fila).join("")}</details>`;}
+ return `<div class="oficiales"><h4 style="margin:14px 0 6px">Distribuidores oficiales · España y Europa</h4><p class="sub">Solo oficiales. Los precios de distribuidor exigen cuenta del taller: Asentra no los inventa.</p><h4>España primero</h4>${PROVEEDORES_PIEZAS.filter(x=>x.zona==="espana").map(fila).join("")}<h4>Europa después</h4>${PROVEEDORES_PIEZAS.filter(x=>x.zona==="europa").map(fila).join("")}</div>`;}
 function configProveedores(configuracion){
  const c=configuracion?.modulos?.proveedores_piezas||{};
  const favorito=PROVEEDORES_PIEZAS.some(x=>x.id===c.favorito)?c.favorito:"adparts";
@@ -2308,7 +2320,7 @@ function filaPrecioSimple(x,j,o,p,i,cad){
  return `<div class="precio-fila"><div><b>${esc(x.proveedor)}</b> <span class="badge ${x.exacta?"ok":""}">${x.exacta?"Exacta":"Comprueba"}</span>
  <div class="sub">${esc(x.pais_nombre||x.pais||"España")}${x.envio==null?" · envío sin publicar":" · envío incluido"} · cobrar ~${eur(precioSugeridoCliente(total))}</div></div>
  <div style="text-align:right"><div class="importe">${eur(total)}</div>
- <button class="small" ${cad.caducado?"disabled":""} onclick="elegirPrecioPublico('${o.id}',${i},${j})">Usar esta</button></div></div>`;
+ <button class="small" ${cad.caducado?"disabled":""} class="btn-guardar-precio" onclick="elegirPrecioPublico('${o.id}',${i},${j})">Guardar</button></div></div>`;
 }
 function bloquePreciosPublicos(o,p,i){
  const clave=o.id+"-"+i,est=preciosPublicos[clave];
@@ -2326,18 +2338,18 @@ function bloquePreciosPublicos(o,p,i){
    <div class="importe">${eur(totalMejor)}</div>
    <div class="cobrar">Cobrar al cliente ~${eur(precioSugeridoCliente(totalMejor))} <span style="opacity:.8;font-weight:600">(margen ${esc(margen)}%)</span></div>
    <div class="sub">${esc(mejor.proveedor)}${mejor.envio==null?" · envío sin publicar":" · envío incluido"}${r?.mejor_es!=null&&r?.mejor_europa!=null?" · España "+eur(r.mejor_es)+" · Europa "+eur(r.mejor_europa):""}</div>
-   <button ${cad.caducado?"disabled":""} onclick="elegirPrecioPublico('${o.id}',${i},0)">${cad.caducado?"Caducado: busca de nuevo":"Usar este precio"}</button></div>`
-   +(datos.ofertas.length>1?`<details class="otras-ofertas"><summary>Ver ${datos.ofertas.length-1} precios más</summary>${datos.ofertas.slice(1).map((x,j)=>filaPrecioSimple(x,j+1,o,p,i,cad)).join("")}</details>`:"")
-   +'<p class="sub">Precio público orientativo. Tu distribuidor puede darte otro.</p>';
+   <button ${cad.caducado?"disabled":""} onclick="elegirPrecioPublico('${o.id}',${i},0)">${cad.caducado?"Caducado: busca de nuevo":"✓ Guardar en esta pieza"}</button></div>`
+   +(datos.ofertas.length>1?`<div class="otros-precios"><h5>Otros precios</h5>${datos.ofertas.slice(1,7).map((x,j)=>filaPrecioSimple(x,j+1,o,p,i,cad)).join("")}</div>`:"")
+   +'<p class="sub">Precio de internet. Tu distribuidor puede darte otro.</p>';
  }
  else if(est){
   const sug=(est.sugerencias||[]).slice(0,3).map(x=>`<div class="sub">· ${esc(x.titulo)} — ${eur(x.precio)}</div>`).join("");
   cuerpo=`<div class="vacio-guia"><b>Sin precio claro</b>Prueba con la referencia exacta o pide precio abajo.${sug}</div>`;
  }
- else cuerpo=`<div class="vacio-guia"><b>¿Cuánto vale esta pieza?</b>Toca Buscar y te enseño el mejor precio aquí mismo.</div>`;
- return`<div class="precios-publicos"><h4>Precio de esta pieza</h4>
+ else cuerpo=`<div class="vacio-guia"><b>1. Busca → 2. Guarda</b>Precio y cuánto cobrar, aquí mismo.</div>`;
+ return`<div class="precios-publicos"><h4>Precio de esta pieza</h4><div class="pasos-precio"><span>1 · Buscar</span><span>2 · Guardar</span></div>
  <div class="buscador-grande"><input id="consulta-precios-${o.id}-${i}" value="${esc(est?.consulta||consulta)}" placeholder="Referencia o pieza" aria-label="Referencia para buscar precios" onkeydown="if(event.key==='Enter')buscarPreciosPublicos('${o.id}',${i})">
- <button onclick="buscarPreciosPublicos('${o.id}',${i})" ${est?.cargando?"disabled":""}>${est?.cargando?"Buscando…":"Buscar"}</button></div>${cuerpo}</div>`;
+ <button class="btn-buscar-precio" onclick="buscarPreciosPublicos('${o.id}',${i})" ${est?.cargando?"disabled":""}>${est?.cargando?"Buscando…":"🔍 Buscar precio"}</button></div>${cuerpo}</div>`;
 }
 window.setAmbitoPrecios=async(ambito)=>{if(!esJefe())return aviso("El jefe cambia el ámbito en Ajustes.");
  try{const modulos={...(config.modulos||{}),proveedores_piezas:{...configProveedores(config),ambito_precios:ambito}};
@@ -2382,7 +2394,7 @@ function comparadorPieza(o,p,i){
  const ofertas=ofertasOrdenadas(p),mejor=ofertas[0];
  const filas=ofertas.map((x,j)=>`<div class="oferta ${j===0?"mejor":""}"><div><b>${esc(x.proveedor)}</b>${j===0?' <span class="badge ok">Más barata guardada</span>':""}
   <div class="sub">${eur(x.precio)}${x.envio==null?" · envío no publicado (total sin envío)":" + envío "+eur(x.envio)}${x.exacta===false?" · equivalente confirmado":""}${x.stock?" · stock: "+esc(x.stock):" · stock sin guardar"}${x.plazo_dias?" · plazo "+esc(x.plazo_dias)+(Number(x.plazo_dias)===1?" día":" días"):" · sin plazo"}${x.actualizada_at?" · guardada "+fechaHoraCompleta(x.actualizada_at):""}</div>
-  <div class="acciones"><button class="small" onclick="elegirOfertaPieza('${o.id}',${i},${j})">Elegir esta</button>
+  <div class="acciones"><button class="btn-guardar-precio" style="min-height:56px;padding:12px 18px;font-weight:900;border-radius:14px" onclick="elegirOfertaPieza('${o.id}',${i},${j})">✓ Guardar este</button>
   ${x.url?`<a class="btn" style="background:var(--blue)" target="_blank" rel="noopener noreferrer" href="${esc(x.url)}">Abrir compra</a>`:""}</div></div>
   <div class="precio">${eur(deCent(x.totalCent))}${x.envio==null?'<div class="sub">sin envío</div>':""}</div></div>`).join("");
  const prov=proveedorFavorito(config),cfgProv=configProveedores(config),telProv=telProveedorWA(cfgProv.whatsapp),msgPrecio=textoPedirPrecio(o,p,config);
@@ -2395,8 +2407,8 @@ function comparadorPieza(o,p,i){
  ${mailProv?`<a class="btn" style="background:var(--blue);color:#fff" href="${esc(mailProv)}">Correo proveedor</a>`:""}
  <button class="small" onclick="copiarMensajePrecio('${o.id}',${i})">Copiar mensaje</button></div>
  ${!telProv&&!mailProv?'<p class="sub">Guarda WhatsApp o correo del proveedor en Ajustes y aquí saldrá el botón directo.</p>':""}</div>
- <details class="ofertas" ${ofertas.length?"open":""}><summary><b>Comparar proveedores (${ofertas.length})</b>${mejor?" · mejor "+esc(mejor.proveedor)+" "+eur(deCent(mejor.totalCent)):" · añade precios reales"}</summary>
- <p class="sub">Guarda la respuesta real: precio + envío, plazo y stock. Asentra no inventa precios ni compra. La mejor sale primera.</p>${filas}
+ <div class="ofertas-visibles"><h4>Precios guardados (${ofertas.length})</h4>${mejor?`<p class="sub">Más barato: <b>${esc(mejor.proveedor)} · ${eur(deCent(mejor.totalCent))}</b></p>`:""}
+ <p class="sub">¿Te han dado precio por teléfono? Apúntalo aquí.</p>${filas}
  <div class="oferta-form">
   <input id="oferta-prov-${o.id}-${i}" placeholder="Proveedor" aria-label="Proveedor de la oferta" value="${esc(proveedorFavorito(config).nombre)}">
   <input id="oferta-precio-${o.id}-${i}" inputmode="decimal" placeholder="Precio €" aria-label="Precio de la oferta">
@@ -2404,7 +2416,7 @@ function comparadorPieza(o,p,i){
   <input id="oferta-plazo-${o.id}-${i}" inputmode="numeric" placeholder="Días" aria-label="Plazo en días">
   <input id="oferta-stock-${o.id}-${i}" placeholder="Stock: sí / no / 3 uds." aria-label="Stock de la oferta">
   <input class="url" id="oferta-url-${o.id}-${i}" inputmode="url" placeholder="Enlace de compra https://…" aria-label="Enlace de compra">
- </div><div class="acciones"><button class="small" onclick="anadirOfertaPieza('${o.id}',${i})">Guardar precio</button></div></details>`;
+ </div><button class="btn-guardar-precio btn-guardar-manual" onclick="anadirOfertaPieza('${o.id}',${i})">✓ Guardar precio</button></div>`;
 }
 window.anadirOfertaPieza=async(id,i)=>{
  const o=ordenes.find(x=>x.id===id),p=o?.piezas?.[i];if(!o||!p)return;
@@ -2501,14 +2513,14 @@ function heroPiezas(){
    <div class="importe">${eur(total)}</div>
    <div class="cobrar">Cobrar al cliente ~${eur(precioSugeridoCliente(total))} <span style="opacity:.8;font-weight:600">(margen ${esc(margenPiezas())}%)</span></div>
    <div class="sub">${esc(mejor.proveedor)}${mejor.envio==null?" · envío sin publicar":" · envío incluido"}${r?.mejor_es!=null&&r?.mejor_europa!=null?" · España "+eur(r.mejor_es)+" · Europa "+eur(r.mejor_europa):""}</div>
-   <button onclick="usarPrecioHero(0)">Usar este precio</button></div>`
-   +(b.ofertas.length>1?`<details class="otras-ofertas"><summary>Ver ${b.ofertas.length-1} precios más</summary>${b.ofertas.slice(1).map((x,j)=>`<div class="precio-fila"><div><b>${esc(x.proveedor)}</b> <span class="badge ${x.exacta?"ok":""}">${x.exacta?"Exacta":"Comprueba"}</span><div class="sub">${esc(x.pais_nombre||x.pais||"España")} · cobrar ~${eur(precioSugeridoCliente(x.total??x.precio))}</div></div><div style="text-align:right"><div class="importe">${eur(x.total??x.precio)}</div><button class="small" onclick="usarPrecioHero(${j+1})">Usar esta</button></div></div>`).join("")}</details>`:"");
+   <button class="btn-guardar-precio" onclick="usarPrecioHero(0)">✓ Guardar precio</button></div>`
+   +(b.ofertas.length>1?`<div class="otros-precios"><h5>Otros precios</h5>${b.ofertas.slice(1,7).map((x,j)=>`<div class="precio-fila"><div><b>${esc(x.proveedor)}</b> <span class="badge ${x.exacta?"ok":""}">${x.exacta?"Exacta":"Comprueba"}</span><div class="sub">${esc(x.pais_nombre||x.pais||"España")} · cobrar ~${eur(precioSugeridoCliente(x.total??x.precio))}</div></div><div style="text-align:right"><div class="importe">${eur(x.total??x.precio)}</div><button class="btn-guardar-precio" onclick="usarPrecioHero(${j+1})">Guardar</button></div></div>`).join("")}</div>`:"");
  }
  else if(b.consulta)resultado='<div class="vacio-guia"><b>Sin precio claro</b>Prueba con la referencia exacta, sin texto extra.</div>';
- else resultado='<div class="vacio-guia"><b>Escribe la referencia y listo</b>Te enseño el mejor precio y cuánto cobrar, sin salir de Asentra.</div>';
- return `<div class="piezas-hero"><h3>¿Qué pieza buscas?</h3><p class="sub">Referencia o pieza. Mejor precio España/Europa en segundos.</p>
+ else resultado='<div class="vacio-guia"><b>Escribe la referencia</b>Precio y cuánto cobrar, sin salir de Asentra.</div>';
+ return `<div class="piezas-hero"><h3>¿Qué pieza buscas?</h3><div class="pasos-precio"><span>1 · Buscar</span><span>2 · Guardar</span></div>
  <div class="buscador-grande"><input id="hero-pieza" value="${esc(b.consulta||"")}" placeholder="Ej. 0451103316" aria-label="Buscar pieza" onkeydown="if(event.key==='Enter')buscarHeroPiezas()">
- <button onclick="buscarHeroPiezas()" ${b.cargando?"disabled":""}>${b.cargando?"Buscando…":"Buscar"}</button></div>
+ <button class="btn-buscar-precio" onclick="buscarHeroPiezas()" ${b.cargando?"disabled":""}>${b.cargando?"Buscando…":"🔍 Buscar precio"}</button></div>
  <div class="chips-rapidos">${CHIPS_PIEZAS.map(([t,q])=>`<button class="chip-rapido" onclick="buscarHeroPiezas('${q}')">${t}</button>`).join("")}</div>
  ${rec.length?`<div class="recientes"><div class="sub" style="font-weight:800">Recientes</div><div class="chips-rapidos">${rec.map(x=>`<button class="chip-rapido" onclick="buscarHeroPiezas('${esc(String(x.consulta).replace(/'/g,""))}')">${esc(x.consulta)}${x.resumen?.mejor?" · "+eur(x.resumen.mejor):""}</button>`).join("")}</div></div>`:""}
  ${resultado}</div>`;
@@ -2529,11 +2541,11 @@ function pintarPiezas(){
  const provFav=proveedorFavorito(config);
  document.getElementById("app").innerHTML=`<section class="card"><h2>Piezas</h2>
  ${heroPiezas()}
- <details class="oficiales"><summary>Tu distribuidor oficial · ${esc(provFav.nombre)}</summary>
+ <div class="oficiales"><h4 style="margin:14px 0 6px">Tu distribuidor · ${esc(provFav.nombre)}</h4>
  <div class="proveedor-fav"><div><label>Proveedor favorito del taller</label>
  <select id="proveedor-favorito" ${esJefe()?"":"disabled"}>${opcionesProveedores(configProveedores(config).favorito,configProveedores(config).otro_nombre)}</select>
  <p class="sub">${esc(provFav.nota)}${esJefe()?"":" El jefe lo cambia en Ajustes."}</p></div>
- ${provFav.url?`<a class="proveedor-abrir" target="_blank" rel="noopener noreferrer" href="${esc(provFav.url)}">Abrir web oficial</a>`:'<button class="small" disabled>Falta enlace en Ajustes</button>'}</div>${listaOficialesPiezas()}</details>
+ ${provFav.url?`<a class="proveedor-abrir" target="_blank" rel="noopener noreferrer" href="${esc(provFav.url)}">Abrir web oficial</a>`:'<button class="small" disabled>Falta enlace en Ajustes</button>'}</div>${listaOficialesPiezas()}</div>
  <h3 style="margin:18px 0 6px">Piezas de tus coches</h3>
  <input id="buscarpieza" placeholder="Filtrar por matrícula, referencia o pieza" value="${esc(busquedaPiezas)}">
  <div class="chips">${filtros.map(([k,t,n])=>`<button class="chip ${filtroPiezas===k?"act":""}" onclick="setFiltroPiezas('${k}')">${t} (${n})</button>`).join("")}</div>
@@ -3026,13 +3038,13 @@ function pintarNueva(){
   const mat=document.getElementById("matricula").value.trim(),tarea=plantillaElegida||document.getElementById("averia").value.trim();
   const falta=!mat||!tarea;
   hoja.innerHTML=`<div class="piezas-auto"><h3>Piezas automáticas</h3>
-  <p class="sub">${esc([mat,cocheAuto(),tarea].filter(Boolean).join(" · ")||"Pon matrícula y tarea y te sugiero las piezas.")} Precio público orientativo España/Europa. <b>Comprueba referencia</b> antes de pedir: sin TecDoc/VIN exacto no confirmo compatibilidad.</p>
+  <div class="pasos-precio"><span>1 · Buscar</span><span>2 · Añadir al coche</span></div><p class="sub">${esc([mat,cocheAuto(),tarea].filter(Boolean).join(" · ")||"Pon matrícula y tarea.")} <b>Comprueba la referencia</b> antes de pedir.</p>
   ${falta?`<div class="row"><div><label>Matrícula *</label><input id="auto-matricula" value="${esc(mat)}" placeholder="1234 ABC"></div><div><label>Tarea *</label><input id="auto-tarea" value="${esc(tarea)}" placeholder="Aceite, frenos…"></div></div>
   <div class="acciones"><button class="small" id="auto-continuar" type="button">Ver piezas de esta tarea</button></div>`:""}
   ${mensaje?`<p class="sub">${esc(mensaje)}</p>`:""}
   ${!falta?`<label>Piezas típicas de esta tarea</label><div class="chips">${sugerenciasAuto().map(x=>`<button class="chip sugerencia-pieza" type="button" data-pieza-auto="${esc(x)}">${esc(x)}</button>`).join("")}</div>
-  <label>Referencia o pieza</label><input id="auto-consulta" placeholder="Ej. 0451103316">
-  <div class="acciones"><button class="buscar-precios" id="auto-buscar" type="button">Buscar precios dentro</button></div>
+  <label>Referencia o pieza</label><input id="auto-consulta" placeholder="Ej. 0451103316" style="min-height:64px;font-size:20px;font-weight:700" onkeydown="if(event.key==='Enter')document.getElementById('auto-buscar').click()">
+  <div class="acciones"><button class="buscar-precios btn-buscar-precio" id="auto-buscar" type="button" style="min-height:64px;font-size:19px;font-weight:900">🔍 Buscar precio</button></div>
   <div id="auto-resultados"></div>`:""}
   ${piezasAuto.length?`<p class="sub"><b>Añadidas al coche:</b> ${piezasAuto.map(x=>esc(x.nombre)+" "+eur(x.coste)).join(" · ")}</p>`:""}
   </div>`;
@@ -3046,7 +3058,7 @@ function pintarNueva(){
  async function buscarAuto(){
   const consulta=document.getElementById("auto-consulta")?.value.trim();const sal=document.getElementById("auto-resultados");
   if(!consulta){sal.innerHTML='<p class="sub">Pon una referencia o toca una pieza típica.</p>';return;}
-  sal.innerHTML='<p class="sub">Buscando precios públicos en España y Europa…</p>';
+  sal.innerHTML='<p class="sub">Buscando…</p>';
   try{
    const r=await fetch("/api/precios",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({sesion,referencia:consulta,pieza:consulta,coche:cocheAuto(),vin:document.getElementById("vin")?.value.trim()||"",ambito:configProveedores(config).ambito_precios})});
@@ -3058,7 +3070,7 @@ function pintarNueva(){
     ${x.envio==null?'<span class="badge">Envío no publicado</span>':""}
     <div class="sub">${esc(x.titulo||consulta)}${x.referencia_producto?" · ref. producto "+esc(x.referencia_producto):""}${x.envio!=null?" · envío "+eur(x.envio):" · importe sin envío"}</div>
     <div class="sub">Coste ${eur(x.total??x.precio)}${x.envio==null?" sin envío":""} · con margen ${esc(margenPiezas())}% cobrar ~<b>${eur(precioSugeridoCliente(x.total??x.precio))}</b> · consultado ${fechaHoraCompleta(x.consultada_at)}</div>
-    <div class="acciones"><button class="small" type="button" data-anadir-auto="${j}">${x.exacta?"Añadir al coche":"Añadir equivalente…"}</button></div></div>
+    <div class="acciones"><button class="btn-guardar-precio" style="width:100%;min-height:60px;font-size:18px;font-weight:900;border-radius:14px" type="button" data-anadir-auto="${j}">${x.exacta?"✓ Añadir al coche":"✓ Añadir al coche (comprueba)"}</button></div></div>
     <div class="importe">${eur(x.total??x.precio)}${x.envio==null?'<div class="sub">sin envío</div>':""}</div></div>`).join("");
    sal.querySelectorAll("[data-anadir-auto]").forEach(b=>b.onclick=()=>{
     const x=ofertasAuto[Number(b.dataset.anadirAuto)];

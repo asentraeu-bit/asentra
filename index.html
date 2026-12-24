@@ -548,6 +548,35 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  nav{left:50%;right:auto;transform:translateX(-50%);bottom:18px;width:min(560px,calc(100% - 32px));border:1px solid var(--line);border-radius:22px;box-shadow:0 10px 34px rgba(0,0,0,.12);padding:6px}
  .msg{left:50%;right:auto;transform:translateX(-50%);width:min(520px,calc(100% - 32px));bottom:104px}
 }
+
+/* ===== v32: progreso que se siente, sin trucos ===== */
+.primary,.ficha-principal{min-height:56px}
+.primary:active,.ficha-principal:active,.bandeja-accion:active{transform:scale(.98)}
+.msg.ok:before{content:"✓ ";font-weight:700}
+.msg{animation:toastSube .28s cubic-bezier(.32,.72,.24,1)}
+@keyframes toastSube{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+.hoy-mision{margin:2px 0 14px}
+.hoy-mision-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.hoy-mision-top b{font-size:15px;font-weight:600}
+.hoy-mision-top span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.barra-dia{height:8px;border-radius:99px;background:#e9e9eb;overflow:hidden;margin-top:8px}
+.barra-dia i{display:block;height:100%;border-radius:99px;background:var(--green);transition:width .6s cubic-bezier(.32,.72,.24,1)}
+.hoy-mision p{margin:7px 0 0;font-size:13.5px;color:var(--muted);line-height:1.4}
+.bandeja.primera{background:#f5f9ff;border-radius:14px;padding:14px;margin:10px -8px 0}
+.bandeja.primera .bandeja-que{font-size:17px}
+.bandeja-etiqueta{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--blue);margin-bottom:4px}
+.vacio.limpio{background:#f2fbf4;border:0}
+.vacio .check-grande{width:52px;height:52px;margin:0 auto 10px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:26px;font-weight:700;animation:checkPop .45s cubic-bezier(.32,.72,.24,1)}
+@keyframes checkPop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+.ficha-progreso{height:6px;border-radius:99px;background:#e9e9eb;overflow:hidden;margin:14px 2px 0}
+.ficha-progreso i{display:block;height:100%;border-radius:99px;background:var(--green);transition:width .6s cubic-bezier(.32,.72,.24,1)}
+.ficha-pasos li.ok .circulo:before{content:"✓";font-size:14px;font-weight:700}
+.ficha-pasos li.actual .circulo{box-shadow:0 0 0 5px rgba(0,113,227,.14)}
+.cierre-ok{display:flex;gap:12px;align-items:center;background:#f2fbf4;border-radius:14px;padding:14px;margin-top:14px;text-align:left}
+.cierre-ok .check-grande{width:44px;height:44px;flex:none;margin:0;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:22px;font-weight:700;animation:checkPop .45s cubic-bezier(.32,.72,.24,1)}
+.cierre-ok b{display:block;font-size:16px}
+.cierre-ok span{font-size:13.5px;color:var(--muted);line-height:1.4}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -570,7 +599,7 @@ const deCent=c=>c/100;
 const importe=v=>deCent(aCent(v));
 function excepcionGerencial(texto){let m=prompt(texto+"\nExcepción gerencial: motivo escrito (mínimo 10 caracteres) o cancela:");if(m===null)return null;m=m.trim();while(m.length<10){m=prompt("Motivo demasiado corto ("+m.length+"/10). Escribe el motivo completo o cancela:");if(m===null)return null;m=m.trim();}return m;}
 const fecha=f=>f?new Date(f).toLocaleString("es-ES",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
-function aviso(t,ok){const m=document.getElementById("msg");m.textContent=t;m.className="msg "+(ok?"ok":"err");scrollTo({top:0,behavior:"smooth"});}
+function aviso(t,ok){const m=document.getElementById("msg");m.textContent=t;m.className="msg "+(ok?"ok":"err");if(ok&&navigator.vibrate)try{navigator.vibrate(12);}catch(e){}}
 async function rpc(nombre,args={}){const r=await fetch(SUPABASE_URL+"/rest/v1/rpc/"+nombre,{method:"POST",headers:H,body:JSON.stringify(args)});const t=await r.text();let d=null;try{d=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error((d&&(d.message||d.hint))||("Error "+r.status));return d;}
 let sesion=localStorage.getItem("asentra_sesion")||"", ordenes=[], config={nombre:"Taller Demo",modulos:{agenda:true,fichaje:true,rentabilidad:true,seguros:true}}, vista="hoy", detalleId=null;
 let usuarioActual=null, empleadosMecanicos=[], empleadosEquipo=[];
@@ -1571,9 +1600,9 @@ function tarjetaOrden(o){
  <div class="coche-meta"><span class="badge ${cls}">${esc(txt)}</span><span class="sub">${r.hechas.length}/${r.ts.length} tareas · Pagado ${eur(pagado(o))}</span>
  <button class="enlace-cliente" onclick="copiar('${link}')">Enlace del cliente</button></div></div>`;
 }
-function tarjetaBandeja(o){
+function tarjetaBandeja(o,primera=false){
  const[s,cls,txt]=semaforo(o),a=siguienteAccion(o),r=resumenTareas(o);
- return`<div class="orden bandeja">
+ return`<div class="orden bandeja${primera?" primera":""}">${primera?'<div class="bandeja-etiqueta">Empieza por este</div>':""}
  <button class="coche-cab" onclick="abrir('${o.id}')"><span class="semaforo">${s}</span><span class="coche-id"><b>${esc(o.matricula)}</b><small>${esc(o.cliente||"Sin nombre")} · ${eur(o.total)}</small></span><span class="badge ${cls}">${esc(txt)}</span><i>›</i></button>
  <div class="bandeja-que">${esc(a.que)}</div>
  <div class="sub">${esc(a.responsable)} · ${esc(esperaTexto(o))}${fechaPrometida(o)!=="sin fecha prometida"?" · "+esc(fechaPrometida(o)):""}</div>
@@ -1759,7 +1788,16 @@ function pintarHoy(){
  const listos=activos.filter(o=>o.estado==="listo");
  const pendiente=deCent(ordenes.filter(o=>o.estado!=="cobrado").reduce((s,o)=>s+Math.max(0,aCent(o.total)-aCent(pagado(o))),0));
  const hoy=new Date().toDateString();const citas=ordenes.filter(o=>o.datos?.cita&&new Date(o.datos.cita).toDateString()===hoy);
+ const cerradosHoy=ordenes.filter(o=>o.datos?.cerrado_at&&new Date(o.datos.cerrado_at).toDateString()===hoy).length;
+ const totalDia=activos.length+cerradosHoy;
+ const pctDia=totalDia?Math.round(cerradosHoy/totalDia*100):0;
+ const fraseDia=!activos.length?(cerradosHoy?"Día limpio. Todo entregado y guardado.":"Sin coches en el taller. Cuando entre uno, recepción en 60 segundos.")
+  :listos.length?listos.length===1?"1 coche listo: avisar, cobrar y entregar.":listos.length+" coches listos: avisar, cobrar y entregar."
+  :"Una cosa cada vez: la siguiente acción manda.";
  document.getElementById("app").innerHTML=`<section class="card"><h2>Hoy en ${esc(config.nombre)}</h2>
+ <div class="hoy-mision"><div class="hoy-mision-top"><b>Tu día, en orden</b><span>${cerradosHoy} de ${totalDia} cerrados hoy</span></div>
+ <div class="barra-dia" role="progressbar" aria-valuenow="${pctDia}" aria-valuemin="0" aria-valuemax="100" aria-label="Coches cerrados hoy"><i style="width:${pctDia}%"></i></div>
+ <p>${fraseDia}</p></div>
  <div class="kpis"><div class="kpi"><b>${activos.length}</b><span>coches en taller</span></div>
  <div class="kpi"><b>${conBloqueo.length}</b><span>con tareas bloqueadas</span></div><div class="kpi"><b>${eur(pendiente)}</b><span>por cobrar</span></div></div>
  <p class="sub">${tareasPueden===1?"1 tarea puede avanzar":tareasPueden+" tareas pueden avanzar"} · ${tareasBloqueadas===1?"1 bloqueada":tareasBloqueadas+" bloqueadas"}. ${listos.length?(listos.length===1?"1 coche listo para entregar. ":listos.length+" coches listos para entregar. "):""}${citas.length?(citas.length===1?"1 cita hoy.":citas.length+" citas hoy."):"Sin citas hoy."}</p>
@@ -1773,7 +1811,7 @@ function pintarHoy(){
  </div></section>
  <section class="card"><h2>Siguiente acción</h2>
  <p class="sub">Lo más urgente primero. Una tarea bloqueada no frena las demás del mismo coche.</p>
- ${bandeja.map(tarjetaBandeja).join("")||'<div class="vacio"><b>Todo controlado</b>Ningún coche necesita acción hoy.</div>'}</section>`;
+ ${bandeja.map((o,i)=>tarjetaBandeja(o,i===0)).join("")||'<div class="vacio limpio"><div class="check-grande">✓</div><b>Día limpio</b>Ningún coche necesita acción. Buen trabajo.</div>'}</section>`;
  document.getElementById("refrescarhoy").onclick=async()=>{try{await cargar();pintarHoy();aviso("Hoy actualizado.",true);}catch(e){aviso(e.message);}};
 }
 function pintarOrdenes(){document.getElementById("app").innerHTML=`<section class="card"><h2>Coches</h2>
@@ -2308,7 +2346,9 @@ function pintarDetalle(){
  <ol class="ficha-pasos" aria-label="Progreso del coche">
  ${pasosFlujo.map((p,i)=>`<li class="${flujo[p[0]]?"ok":i===idxPaso?"actual":""}"><span class="circulo">${flujo[p[0]]?"":i+1}</span><span class="etiqueta">${p[1]}</span></li>`).join("")}
  </ol>
- <p class="ficha-ahora">${flujo.cerrado?"Coche cerrado":`Paso ${idxPaso+1} de 5 · ${pasoActual[1]}`}</p>
+ <div class="ficha-progreso" role="progressbar" aria-valuenow="${pasosFlujo.filter(p=>flujo[p[0]]).length*20}" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso del coche"><i style="width:${pasosFlujo.filter(p=>flujo[p[0]]).length*20}%"></i></div>
+ <p class="ficha-ahora">${flujo.cerrado?"Coche cerrado":`Paso ${idxPaso+1} de 5 · ${pasoActual[1]}${5-idxPaso===1?" · te queda 1 paso":" · te quedan "+(5-idxPaso)+" pasos"}`}</p>
+ ${flujo.cerrado?`<div class="cierre-ok"><div class="check-grande">✓</div><div><b>Coche entregado</b><span>Cobrado, facturado y guardado para tu gestor. Buen trabajo.</span></div></div>`:""}
  <button type="button" id="${pasoActual[2]}" class="ficha-principal ${flujo.cerrado?"cerrada":""}">${flujo.cerrado?"Cerrado · Descargar CSV":pasoActual[3]}</button>
  <p class="ficha-ayuda">${esc(ayudaPaso)}${o.factura_numero?" Factura "+esc(o.factura_numero)+".":""}</p>
  <div class="flujo-cobro" id="flujo-cobro-panel" style="display:none">

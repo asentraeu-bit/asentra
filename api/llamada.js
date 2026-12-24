@@ -3,8 +3,31 @@
 // Sin esa variable el botón responde 503 y no se llama a nadie.
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_ANON = process.env.SUPABASE_ANON_KEY;
-const SINFONAI_KEY = String(process.env.SINFONAI_API_KEY || "").trim();
 const MCP_URL = "https://mcp.sinfonai.co/mcp";
+
+// La clave puede haberse pegado en Vercel como URL MCP completa, con
+// «Bearer » delante, entre comillas o con espacios/saltos. Se limpia el
+// formato; si aun así Sinfonai la rechaza, la clave en sí no vale.
+export function limpiarClaveSinfonai(valor) {
+  let k = String(valor || "").trim().replace(/^["']|["']$/g, "").trim();
+  k = k.replace(/^Bearer\s+/i, "").trim();
+  if (/^https?:\/\//i.test(k)) {
+    try {
+      const u = new URL(k);
+      const deQuery = ["api_key", "apikey", "key", "token", "access_token"]
+        .map((n) => u.searchParams.get(n)).find(Boolean);
+      if (deQuery) return deQuery.trim();
+      const segmentos = u.pathname.split("/").filter(Boolean);
+      const ultimo = segmentos[segmentos.length - 1] || "";
+      // URL tipo .../mcp/<clave>: el último segmento es la clave.
+      if (ultimo && ultimo.toLowerCase() !== "mcp") return ultimo.trim();
+      return ""; // solo la URL, sin clave dentro
+    } catch { return ""; }
+  }
+  return k.replace(/\s+/g, "");
+}
+const SINFONAI_KEY_CRUA = String(process.env.SINFONAI_API_KEY || "");
+const SINFONAI_KEY = limpiarClaveSinfonai(SINFONAI_KEY_CRUA);
 
 export function telefonoE164(valor) {
   let t = String(valor || "").replace(/\D/g, "");
@@ -69,7 +92,11 @@ async function mcp(id, method, params, session, protocol) {
     const texto = await r.text();
     if (!id) return { session: r.headers.get("mcp-session-id") || session, protocol };
     const msg = leerMcp(texto, id);
-    if (!r.ok || !msg || msg.error) throw new Error(`Sinfonai respondió ${r.status}. No se reintentó la llamada.`);
+    if (r.status === 401 || r.status === 403) throw new Error(
+      "La clave de Sinfonai guardada en Asentra no es válida, por eso no ha llamado. " +
+      "Hay que generar una clave nueva en Sinfonai y pegarla en Vercel en SINFONAI_API_KEY. No se ha llamado a nadie.");
+    if (!r.ok || !msg || msg.error) throw new Error(
+      "Sinfonai no pudo hacer la llamada ahora mismo. No se ha llamado a nadie; inténtalo de nuevo en unos minutos.");
     return { result: msg.result, session: r.headers.get("mcp-session-id") || session };
   } finally { clearTimeout(timer); }
 }
@@ -90,7 +117,10 @@ async function llamarSinfonai(o, taller) {
       instructions: `Llama en español y di exactamente esto, sin añadir compromisos: «${guionCocheListo(o, taller)}» Si pregunta algo que no sabes, dile que el taller le atenderá al recoger el coche.`,
     },
   }, ini.session, protocol);
-  if (r.result?.isError) throw new Error("Sinfonai rechazó la llamada. No se reintentó.");
+  if (r.result?.isError) {
+    const detalle = (r.result?.content || []).map((c) => c.text || "").join(" ").trim().slice(0, 200);
+    throw new Error("Sinfonai rechazó la llamada" + (detalle ? `: ${detalle}` : "") + ". No se ha llamado a nadie.");
+  }
   const texto = (r.result?.content || []).map((c) => c.text || "").join(" ");
   let callId = r.result?.structuredContent?.call_id || "";
   if (!callId) { try { callId = JSON.parse(texto)?.call_id || ""; } catch {} }
@@ -98,7 +128,11 @@ async function llamarSinfonai(o, taller) {
 }
 
 export default async function handler(req, res) {
-  if (req.method === "GET") return res.status(200).json({ proveedor: "Sinfonai", configurado: !!SINFONAI_KEY });
+  if (req.method === "GET") return res.status(200).json({
+    proveedor: "Sinfonai", configurado: !!SINFONAI_KEY,
+    // Solo formato, nunca el valor: avisa si se pegó URL/Bearer/comillas.
+    formato_corregido: !!SINFONAI_KEY && SINFONAI_KEY !== SINFONAI_KEY_CRUA.trim(),
+  });
   if (req.method !== "POST") return res.status(405).json({ error: "Método no válido" });
   if (!SUPABASE_URL || !SUPABASE_ANON) return res.status(503).json({ error: "Llamadas no configuradas en servidor" });
   const { sesion, orden_id } = req.body || {};
@@ -111,7 +145,9 @@ export default async function handler(req, res) {
     const error = validarLlamada(o, ses?.taller);
     if (error) return res.status(400).json({ error });
     if (!SINFONAI_KEY) return res.status(503).json({
-      error: "Falta guardar la clave de Sinfonai en el servidor de Asentra (Vercel). No se ha llamado a nadie.",
+      error: SINFONAI_KEY_CRUA.trim()
+        ? "En Vercel está pegada la dirección de Sinfonai, pero no la clave. Pega solo la clave en SINFONAI_API_KEY. No se ha llamado a nadie."
+        : "Falta guardar la clave de Sinfonai en el servidor de Asentra (Vercel). No se ha llamado a nadie.",
       falta_clave_servidor: true,
     });
     const llamada = await llamarSinfonai(o, ses?.taller?.nombre);

@@ -1956,6 +1956,7 @@ function pintarHoy(){
  <div class="kpi"><b>${conBloqueo.length}</b><span>con tareas bloqueadas</span></div><div class="kpi"><b>${eur(pendiente)}</b><span>por cobrar</span></div></div>
  <p class="sub">${citas.length?(citas.length===1?"1 cita hoy.":citas.length+" citas hoy."):"Sin citas hoy."}</p>
  <button class="primary" onclick="vista='nueva';pintar()">Nueva recepción</button>
+ <button class="buscar-piezas-auto" type="button" onclick="abrirImportarPdf()">Importar PDF de valoración</button>
  <div class="hoy-lista">
   <button class="hoy-fila" onclick="vista='mecanico';pintar()"><span>Mecánico</span><i>›</i></button>
   <button class="hoy-fila" onclick="vista='avisos';pintar()"><span>Avisos ITV y aceite</span><b>${todosRecordatorios().filter(r=>r.vencido||r.pronto).length||""}</b><i>›</i></button>
@@ -1972,6 +1973,98 @@ function pintarOrdenes(){document.getElementById("app").innerHTML=`<section clas
   document.getElementById("lista").innerHTML=f.map(tarjetaOrden).join("")||'<div class="vacio"><b>Sin resultados</b>Prueba con otra matrícula, cliente o referencia.</div>';};}
 let fotosNuevas=[],firmaNueva="";
 let cronoTimer=null,cronoInicio=0;
+// Importar PDF de valoración/presupuesto del propio taller (v43).
+// Sube el PDF, el servidor extrae texto y datos, y aquí se revisa línea a
+// línea antes de crear nada. Sin datos inventados: lo dudoso se marca.
+window.abrirImportarPdf=function(){
+ const fondo=document.createElement("div");fondo.className="cambio-fondo";fondo.id="importar-pdf-fondo";
+ fondo.setAttribute("role","dialog");fondo.setAttribute("aria-modal","true");fondo.setAttribute("aria-label","Importar PDF");
+ fondo.innerHTML=`<section class="cambio-hoja"><div class="cambio-cabecera"><div><div class="eyebrow">Importar PDF</div>
+ <h2>Valoración o presupuesto en PDF</h2><p class="sub">Sube el PDF de tu programa de valoración. Asentra lee coche, cliente, piezas, mano de obra e importes y te lo deja revisar antes de crear la orden. Nada se crea solo.</p></div>
+ <button class="cerrar-hoja" type="button" aria-label="Cerrar" onclick="document.getElementById('importar-pdf-fondo').remove()">×</button></div>
+ <input id="pdf-importar" type="file" accept="application/pdf,.pdf" style="display:none">
+ <button class="primary" id="pdf-elegir" type="button">Elegir PDF</button>
+ <div id="pdf-salida" style="margin-top:12px"></div></section>`;
+ document.body.appendChild(fondo);
+ const input=fondo.querySelector("#pdf-importar"),sal=fondo.querySelector("#pdf-salida");
+ fondo.querySelector("#pdf-elegir").onclick=()=>input.click();
+ input.onchange=async()=>{
+  const f=input.files[0];if(!f)return;
+  if(f.size>10*1024*1024){sal.innerHTML='<p class="sub">PDF demasiado grande (máx. 10 MB).</p>';return;}
+  sal.innerHTML='<p class="sub">Leyendo el PDF…</p>';
+  try{
+   const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(f);});
+   const r=await fetch("/api/importar-pdf",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({sesion,pdf_base64:b64,nombre:f.name})});
+   const d=await r.json().catch(()=>null);if(!r.ok)throw new Error(d?.error||"No se pudo leer el PDF");
+   if(d.escaneado){sal.innerHTML=`<div class="piezas-auto"><h3>PDF escaneado, sin texto</h3><p class="sub">${esc(d.mensaje)}</p>
+    <div class="acciones"><button class="small" type="button" onclick="document.getElementById('importar-pdf-fondo').remove();vista='nueva';pintar()">Ir a Recepción manual</button></div></div>`;return;}
+   pintarRevisionPdf(fondo,d);
+  }catch(e){sal.innerHTML='<p class="sub">'+esc(e.message)+'</p>';}
+ };
+};
+function pintarRevisionPdf(fondo,d){
+ const sal=fondo.querySelector("#pdf-salida");
+ const filaLinea=(l,i)=>`<div class="linea" data-pdf-linea="${i}">
+  <input data-c="concepto" value="${esc(l.concepto)}" aria-label="Concepto">
+  <input data-c="referencia" value="${esc(l.referencia||"")}" placeholder="Ref." style="max-width:130px" aria-label="Referencia">
+  <select data-c="tipo" aria-label="Tipo"><option value="pieza" ${l.tipo==="pieza"?"selected":""}>Pieza</option><option value="mano_obra" ${l.tipo==="mano_obra"?"selected":""}>Mano de obra</option></select>
+  <input data-c="precio" value="${esc(String(l.precio).replace(".",","))}" inputmode="decimal" style="max-width:110px" aria-label="Precio sin IVA">
+  <button class="small" type="button" data-quitar="${i}" aria-label="Quitar línea">×</button></div>
+  ${l.dudosa?'<p class="sub">⚠ Sin referencia en el PDF: compruébala antes de pedir.</p>':""}`;
+ sal.innerHTML=`<h3>Revisa antes de crear</h3>
+ ${d.dudosos?.length?`<div class="piezas-auto"><b>Dudoso, míralo:</b><ul>${d.dudosos.map(x=>"<li>"+esc(x)+"</li>").join("")}</ul></div>`:""}
+ <div class="row"><div><label>Matrícula *</label><input id="pdf-matricula" value="${esc(d.matricula)}"></div>
+ <div><label>Cliente</label><input id="pdf-cliente" value="${esc(d.cliente)}"></div></div>
+ <div class="row"><div><label>Teléfono</label><input id="pdf-telefono" value="${esc(d.telefono)}"></div>
+ <div><label>Km</label><input id="pdf-km" value="${esc(d.km)}"></div></div>
+ <label>VIN / bastidor</label><input id="pdf-vin" value="${esc(d.vin)}" maxlength="17" style="text-transform:uppercase">
+ <label>Vehículo (del PDF)</label><input id="pdf-vehiculo" value="${esc(d.vehiculo)}">
+ <label>Avería / trabajo</label><input id="pdf-averia" value="${esc(d.averia)}">
+ <label>Líneas sin IVA (editable)</label><div id="pdf-lineas">${(d.lineas||[]).map(filaLinea).join("")}</div>
+ <button class="small" id="pdf-add" type="button">+ Añadir línea</button>
+ <div class="totales" id="pdf-totales"></div>
+ ${d.totales&&(d.totales.total!=null)?`<p class="sub">En el PDF: base ${eur(d.totales.base)} · IVA ${eur(d.totales.iva)} · total <b>${eur(d.totales.total)}</b></p>`:""}
+ <label class="check"><input type="checkbox" id="pdf-autorizacion"><span>Autorización ya registrada (seguro o cliente)</span></label>
+ <p><button class="primary" id="pdf-crear" type="button">Crear coche con estas líneas</button></p>`;
+ const leerPdf=()=>[...sal.querySelectorAll("[data-pdf-linea]")].map(el=>({
+  concepto:el.querySelector('[data-c="concepto"]').value.trim(),
+  referencia:el.querySelector('[data-c="referencia"]').value.trim().toUpperCase(),
+  tipo:el.querySelector('[data-c="tipo"]').value,
+  precio:importe(el.querySelector('[data-c="precio"]').value)})).filter(l=>l.concepto&&l.precio>0);
+ const pintarTot=()=>{const t=totales(leerPdf());
+  sal.querySelector("#pdf-totales").innerHTML=`<div><span>Base</span><span>${eur(t.base)}</span></div><div><span>IVA 21%</span><span>${eur(t.iva)}</span></div><div class="total"><span>Total</span><span>${eur(t.total)}</span></div>`;};
+ sal.querySelectorAll("input,select").forEach(i=>i.oninput=pintarTot);pintarTot();
+ sal.querySelectorAll("[data-quitar]").forEach(b=>b.onclick=()=>{b.closest("[data-pdf-linea]").remove();pintarTot();});
+ sal.querySelector("#pdf-add").onclick=()=>{
+  const div=document.createElement("div");div.innerHTML=filaLinea({concepto:"",referencia:"",tipo:"pieza",precio:""},Date.now());
+  const el=div.firstElementChild;sal.querySelector("#pdf-lineas").appendChild(el);
+  el.querySelectorAll("input,select").forEach(i=>i.oninput=pintarTot);
+  el.querySelector("[data-quitar]").onclick=()=>{el.remove();pintarTot();};};
+ sal.querySelector("#pdf-crear").onclick=async()=>{
+  try{
+   const matricula=sal.querySelector("#pdf-matricula").value.trim().toUpperCase().replace(/\s+/g,"");
+   if(!matricula)throw new Error("Pon la matrícula (no salió clara en el PDF)");
+   if(!RE_MATRICULA.test(matricula)&&!confirm("«"+matricula+"»: "+errorMatriculaModerna(matricula)+" Si es placa antigua escrita a mano, acepta."))return;
+   const vin=sal.querySelector("#pdf-vin").value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
+   if(vin&&!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin))throw new Error("El VIN debe tener 17 caracteres válidos o dejarse vacío");
+   const ls=leerPdf();if(!ls.length)throw new Error("Deja al menos una línea con importe");
+   const t=totales(ls),tok=crypto.randomUUID().replaceAll("-","")+crypto.randomUUID().replaceAll("-","");
+   const piezas=ls.filter(l=>l.tipo==="pieza").map(l=>({id:crypto.randomUUID(),nombre:l.concepto,referencia:l.referencia,zona:"",lado:"",ubicacion:"",foto:"",condicion:"nueva",coste:null,proveedor:"",fecha_pedida:null,fecha_prometida:null,fecha_llegada:null,estado:"pendiente",tarea:null,creada_at:new Date().toISOString(),importada_pdf:true}));
+   const o={token:tok,taller:config.nombre,matricula,cliente:sal.querySelector("#pdf-cliente").value.trim(),
+    telefono:sal.querySelector("#pdf-telefono").value.trim(),averia:sal.querySelector("#pdf-averia").value.trim(),
+    lineas:ls.map(l=>({concepto:l.concepto,precio:l.precio,aprobada:sal.querySelector("#pdf-autorizacion").checked,estado_tarea:"pendiente"})),
+    ...t,estado:"presupuesto_listo",autorizacion:sal.querySelector("#pdf-autorizacion").checked,piezas,pagos:[],
+    datos:{email:d.email||"",vin,vehiculo:sal.querySelector("#pdf-vehiculo").value.trim()?{modelo:sal.querySelector("#pdf-vehiculo").value.trim()}:null,
+     km:sal.querySelector("#pdf-km").value,combustible:"Medio",cita:null,elevador:"Sin elevador",mecanico:"",mecanico_id:null,
+     fotos:[],firma:"",cobro:{aseguradora:0,franquicia:0,cliente:t.total},importado_pdf:{nombre:d.nombre||"",cuando:new Date().toISOString(),totales_pdf:d.totales||null}},
+    historial:[{cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Orden importada de PDF",porque:"Revisada línea a línea antes de crear"}]};
+   const creado=await guardar(o);fondo.remove();detalleId=creado.id;vista="ordenes";pintar();
+   aviso("Coche creado desde el PDF: "+ls.length+" líneas, "+piezas.length+" piezas.",true);
+  }catch(e){aviso(e.message);}
+ };
+}
+
 function pintarNueva(){
  fotosNuevas=[];firmaNueva="";cronoInicio=Date.now();clearInterval(cronoTimer);
  document.getElementById("app").innerHTML=`<section class="card"><h2>Recepción en 60 segundos <span class="badge blue" id="crono">0:00</span></h2><p class="sub">Matrícula, teléfono, trabajo y precio. Lo demás, solo si hace falta.</p>
@@ -1983,6 +2076,7 @@ function pintarNueva(){
  <div id="scanner"></div>
  <details class="ayuda"><summary>Ayuda de cámara</summary><p class="sub">Placa recta, sin brillo y ocupando el marco. Verde: leído. Amarillo: casi. Galería lee la foto guardada. Placa antigua: a mano.</p></details>
  <label>Plantilla rápida</label><div class="chips" id="plantillas">${PLANTILLAS.map((pl,i)=>`<button class="chip" type="button" data-plantilla="${i}">${esc(pl.nombre)}</button>`).join("")}</div>
+ <button class="buscar-piezas-auto" type="button" onclick="abrirImportarPdf()">Importar PDF de valoración</button>
  <button class="buscar-piezas-auto" id="buscarpiezasauto" type="button">Buscar piezas automáticas</button>
  <div id="hoja-piezas-auto"></div>
  <div class="row"><div><label>Teléfono WhatsApp</label><input id="telefono" inputmode="tel" placeholder="600 000 000"></div><div><label>Correo cliente</label><input id="emailcliente" type="email" inputmode="email" autocomplete="email" placeholder="cliente@correo.es"></div></div>

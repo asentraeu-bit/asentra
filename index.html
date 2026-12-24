@@ -2247,33 +2247,25 @@ async function registrarAprobacionConEvidencia(o,indices,evidencia){
  if(!evidenciaAprobacionValida(evidencia.tipo,evidencia))
   throw new Error("Falta la evidencia: firma del cliente, su aprobación desde el enlace o PIN del jefe con motivo.");
  const conceptos=indices.map(i=>o.lineas[i]?.concepto).filter(Boolean);
- // v59: la sella el servidor (firma o PIN jefe revalidado allí); una
- // fecha que mande el móvil ya no aprueba precios cambiados. Solo si
- // el SQL v59 aún no está aplicado se usa el guardado local anterior.
- if(o.id&&!String(o.id).startsWith("offline-")&&navigator.onLine&&!modoOffline){
-  try{
-   await rpc("panel_aprobar_presencial",{p_sesion:sesion,p_orden_id:o.id,
-    p_indices:indices,p_tipo:evidencia.tipo,p_firma:evidencia.firma||"",
-    p_pin_jefe:evidencia.pin||"",p_motivo:evidencia.motivo||""});
-   await cargar();pintar();
-   aviso("Aprobado con evidencia: "+conceptos.join(", ")+".",true);return;
-  }catch(e){if(!esRpcNoExiste(e))throw e;}
+ // v60: sin cobertura NO se guarda como aprobada. Antes quedaba aprobada
+ // en el móvil y al sincronizar el servidor la devolvía a pendiente.
+ // La aprobación presencial la sella el servidor o no existe.
+ if(!navigator.onLine||modoOffline||!o.id||String(o.id).startsWith("offline-"))
+  throw new Error("Sin cobertura no se guarda como aprobada: la aprobación presencial la tiene que sellar el servidor. Busca cobertura y repite la firma/PIN, o envíale su enlace para que apruebe él.");
+ let d;
+ try{
+  d=await rpc("panel_aprobar_presencial",{p_sesion:sesion,p_orden_id:o.id,
+   p_indices:indices,p_tipo:evidencia.tipo,p_firma:evidencia.firma||"",
+   p_pin_jefe:evidencia.pin||"",p_motivo:evidencia.motivo||""});
+ }catch(e){
+  if(esRpcNoExiste(e))throw new Error("Falta aplicar el SQL v45-v60 en Supabase: sin él la aprobación presencial no se sella en el servidor y no se guarda como aprobada.");
+  if(esFalloRed(e))throw new Error("Se cortó la conexión: no se ha guardado como aprobada. Busca cobertura y repite la firma/PIN.");
+  throw e;
  }
- const ahora=new Date().toISOString();
- const por=evidencia.tipo==="pin_jefe"?"PIN jefe: "+evidencia.autorizadoPor:"Cliente en persona (firma)";
- indices.forEach(i=>{o.lineas[i]={...o.lineas[i],aprobada:true,requiere_aprobacion:false,aprobada_at:ahora,aprobada_por:por,aprobada_evidencia:evidencia.tipo};});
- registrarSnapshot(o,indices,por);
- o.autorizacion=true;
- if(resumenTareas(o).ts.every(t=>t.aprobada)){o.aprobado_cliente=true;o.aprobado_at=ahora;
-  if(["recepcion","presupuesto_listo"].includes(o.estado))o.estado="aprobado";}
- o.datos={...o.datos,
-  autorizacion_evidencia:{tipo:evidencia.tipo,cuando:ahora,quien_taller:nombreUsuario(),conceptos,
-   ...(evidencia.tipo==="pin_jefe"?{autorizadoPor:evidencia.autorizadoPor,motivo:evidencia.motivo}:{})},
-  ...(evidencia.firma?{aprobacion_presencial:{cuando:ahora,quien_taller:nombreUsuario(),cliente:o.cliente||"",tareas:indices,conceptos,firma:evidencia.firma}}:{})};
- o.historial=[...(o.historial||[]),{cuando:ahora,quien:nombreUsuario(),
-  que:"Aprobación con evidencia: "+conceptos.join(", "),
-  porque:evidencia.tipo==="pin_jefe"?"PIN del jefe ("+evidencia.autorizadoPor+"): "+evidencia.motivo:"Firma del cliente en pantalla"}];
- await guardar(o);pintar();
+ // v60: el error de PIN viene en JSON (no excepción) para que el
+ // contador de fallos del servidor persista y bloquee.
+ if(d&&d.ok===false)throw new Error(d.error||"Ese PIN no es de un jefe");
+ await cargar();pintar();
  aviso("Aprobado con evidencia: "+conceptos.join(", ")+".",true);
 }
 window.abrirAprobacionManual=(id,i)=>{
@@ -2285,7 +2277,7 @@ window.abrirAprobacionManual=(id,i)=>{
  const tel=telWA(o);
  const fondo=abrirHoja({titulo:"Aprobar con evidencia",
   sub:o.matricula+" · "+conceptos.join(", ")+" · "+eur(deCent(baseCent))+" sin IVA",
-  html:`<p class="sub">Un clic o un texto del taller no basta para aprobar. Elige la evidencia real:</p>
+  html:`<p class="sub">Un clic o un texto del taller no basta para aprobar. Elige la evidencia real:${(!navigator.onLine||modoOffline)?" <b>Sin cobertura, firma y PIN no se guardan como aprobados.</b>":""}</p>
   <div class="opciones">
    <button type="button" class="opcion" id="aprob-firma"><span><b>Firma del cliente aquí</b><span>Está en el taller: firma en pantalla completa y queda guardada</span></span><span class="flecha">›</span></button>
    <button type="button" class="opcion" id="aprob-enlace"><span><b>Enviarle su enlace</b><span>${tel?"WhatsApp listo para enviar":"Copiar enlace"} · aprueba él desde su móvil; hasta que pulse, no está aprobado</span></span><span class="flecha">›</span></button>
@@ -5206,7 +5198,8 @@ async function pintarFichaje(){
   const ex=await excepcionGerencial("Bloqueo en "+(t?t.concepto:"")+": "+(t?t.motivo:"")+". Quieres fichar/reparar esta tarea igualmente.");
   if(!ex)return;
   if(esMecanico()){
-   try{await rpc("panel_tarea_excepcion_jefe",{p_sesion:sesion,p_orden_id:id,p_indice:i,p_motivo:ex.motivo,p_pin_jefe:ex.pin});
+   try{const d=await rpc("panel_tarea_excepcion_jefe",{p_sesion:sesion,p_orden_id:id,p_indice:i,p_motivo:ex.motivo,p_pin_jefe:ex.pin});
+    if(d&&d.ok===false)throw new Error(d.error||"Ese PIN no es de un jefe");
     await cargar();pintarFichaje();aviso("Excepción autorizada por "+ex.autorizadoPor+". Tarea en curso: "+(t?t.concepto:""),true);}
    catch(e){aviso(esRpcNoExiste(e)
     ?"PIN del jefe correcto, pero falta aplicar el SQL v45/v46 en Supabase para que el mecánico fiche con excepción. Que lo haga el jefe o recepción desde su usuario."

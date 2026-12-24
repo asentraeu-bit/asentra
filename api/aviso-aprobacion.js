@@ -3,9 +3,11 @@
 // RPC devuelve el correo a quien tenga el enlace del cliente. El envío
 // se reclama una sola vez en la base (aviso_aprobacion_reclamar) y se
 // confirma tras enviar: relanzar esta llamada no reenvía el correo.
-// Sin RESEND_API_KEY o AVISO_CORREO_JEFE responde 501 honesto.
+// Sin RESEND_API_KEY, AVISO_CORREO_JEFE o SUPABASE_SERVICE_ROLE_KEY
+// responde 501 honesto. v60: reclamar/confirmar exigen service_role,
+// así quien tenga el enlace del cliente no puede impedir el aviso.
 const SUPABASE_URL = process.env.SUPABASE_URL;
-const SUPABASE_ANON = process.env.SUPABASE_ANON_KEY;
+const SUPABASE_ANON = process.env.SUPABASE_SERVICE_ROLE_KEY; // v60: solo servidor
 
 async function rpc(nombre, cuerpo) {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${nombre}`, {
@@ -28,12 +30,12 @@ export default async function handler(req, res) {
   const destino = process.env.AVISO_CORREO_JEFE;
   const key = process.env.RESEND_API_KEY;
   if (!SUPABASE_URL || !SUPABASE_ANON || !destino || !key)
-    return res.status(501).json({ enviado: false, motivo: "Correo de aviso sin configurar en el servidor" });
+    return res.status(501).json({ enviado: false, motivo: "Correo de aviso sin configurar en el servidor (faltan RESEND_API_KEY, AVISO_CORREO_JEFE o SUPABASE_SERVICE_ROLE_KEY)" });
   let datos;
   try {
     datos = await rpc("aviso_aprobacion_reclamar", { p_token: token });
   } catch {
-    return res.status(501).json({ enviado: false, motivo: "SQL v59 sin aplicar" });
+    return res.status(501).json({ enviado: false, motivo: "SQL v60 sin aplicar" });
   }
   if (!datos?.reclamado)
     return res.status(200).json({ enviado: false, motivo: "Aviso ya enviado o sin aprobación" });

@@ -263,3 +263,8 @@ GitHub: `asentraeu-bit/asentra` (rama `main`), sincronizado por snapshot desde e
 - Aviso correo: destino solo en servidor (`AVISO_CORREO_JEFE` + `RESEND_API_KEY`), reclamar/confirmar una sola vez en base, ninguna RPC devuelve el correo del jefe. Fuera el correo del jefe de Ajustes.
 - Privacidad cliente sin texto interno de gestor.
 - SQL: `docs/sql-v59.sql` y paquete `docs/sql-v45-v59.sql`, ensayados en Postgres local reconstruido (supabase.sql entero + paquete dos veces + casos Grok). Pendiente pegarlo en Supabase producción. Caché `asentra-v59`.
+
+## v60 (2026-12-25): auditoría Grok v59
+- `panel_aprobar_presencial` y `panel_tarea_excepcion_jefe` devuelven el error de PIN en JSON sin lanzar excepción: lanzar deshacía el contador de fallos y permitía probar PIN de jefe sin bloqueo. La app lee `ok:false`. SQL: `docs/sql-v60.sql` y paquete `docs/sql-v45-v60.sql`, ensayados en Postgres local (paquete dos veces + 300 fallos bloqueados en ambas funciones). Pendiente pegarlo en Supabase producción; PIN actual sin tocar.
+- Aprobación presencial sin cobertura bloqueada: no se guarda como aprobada en el móvil (al sincronizar el servidor la devolvía a pendiente). Firma/PIN exigen servidor; sin red, enlace al cliente. Sin SQL aplicado tampoco se guarda local como aprobada.
+- Aviso correo: `aviso_aprobacion_reclamar/confirmar` solo `service_role` (revocado a anon/authenticated/public); `/api/aviso-aprobacion` usa `SUPABASE_SERVICE_ROLE_KEY` y sin ella responde 501 honesto. Quien tenga el enlace del cliente ya no puede reclamar/confirmar para impedir el aviso. Caché `asentra-v60`.

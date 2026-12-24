@@ -1388,3 +1388,43 @@ end $$;
 
 grant execute on function public.panel_emitir_factura(text,uuid),
   public.panel_validar_pin_jefe(text,text) to anon,authenticated;
+
+-- Excepción de tarea para el mecánico: el PIN del jefe ya se validó con
+-- panel_validar_pin_jefe; esta RPC deja la tarea en curso y sella historial.
+-- Solo la puede llamar la sesión del mecánico dueño de la tarea.
+drop function if exists public.panel_tarea_excepcion_jefe(text,uuid,int,text,text);
+create or replace function public.panel_tarea_excepcion_jefe(
+ p_sesion text,p_orden_id uuid,p_indice int,p_motivo text,p_pin_jefe text)
+returns jsonb
+language plpgsql security definer set search_path=public,extensions as $$
+declare u record; o public.ordenes; l jsonb; v_concepto text; v_jefe jsonb; v_autorizado text;
+begin
+ select * into u from sesion_usuario(p_sesion);
+ if not found then raise exception 'Sesión caducada'; end if;
+ if length(coalesce(trim(p_motivo),''))<10 then raise exception 'Motivo demasiado corto'; end if;
+ -- Revalidar el PIN jefe aquí dentro: no fiarse de lo que diga el cliente.
+ v_jefe=panel_validar_pin_jefe(p_sesion,p_pin_jefe);
+ if not coalesce((v_jefe->>'ok')::boolean,false) then
+   raise exception '%',coalesce(v_jefe->>'error','Ese PIN no es de un jefe'); end if;
+ v_autorizado=v_jefe->>'nombre';
+ select * into o from ordenes where id=p_orden_id for update;
+ if not found then raise exception 'Coche no encontrado'; end if;
+ if p_indice is null or p_indice<0 or p_indice>=jsonb_array_length(coalesce(o.lineas,'[]'::jsonb)) then
+   raise exception 'Tarea no encontrada'; end if;
+ l=o.lineas->p_indice; v_concepto=coalesce(l->>'concepto','tarea');
+ if u.rol='mecanico'
+    and coalesce(nullif(l->>'asignado_id',''),o.datos->>'mecanico_id')<>u.empleado_id::text then
+   raise exception 'Esa tarea no es tuya'; end if;
+ update ordenes set
+   lineas=jsonb_set(jsonb_set(lineas,array[p_indice::text,'estado_tarea'],'"en_curso"'::jsonb),
+                    array[p_indice::text,'iniciada_at'],to_jsonb(now()::text)),
+   estado='en_reparacion',
+   historial=historial||jsonb_build_array(jsonb_build_object('cuando',now(),'quien',u.nombre,
+     'que','Fichaje en tarea con excepción: '||v_concepto,
+     'porque','Autorizado por jefe '||v_autorizado||': '||trim(p_motivo))),
+   updated_at=now()
+  where id=o.id;
+ return jsonb_build_object('ok',true,'tarea',v_concepto);
+end $$;
+grant execute on function public.panel_tarea_excepcion_jefe(text,uuid,int,text,text)
+  to anon,authenticated;

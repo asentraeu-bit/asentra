@@ -650,7 +650,68 @@ async function emitirFacturaAtomica(o){
  }
  throw new Error("No se pudo asignar número de factura tras varios intentos. Recarga la ficha y prueba otra vez.");
 }
-function excepcionGerencial(texto){let m=prompt(texto+"\nExcepción gerencial: motivo escrito (mínimo 10 caracteres) o cancela:");if(m===null)return null;m=m.trim();while(m.length<10){m=prompt("Motivo demasiado corto ("+m.length+"/10). Escribe el motivo completo o cancela:");if(m===null)return null;m=m.trim();}return m;}
+// Excepción / saltar un bloqueo (v46): solo con PIN de jefe validado en el
+// servidor + motivo escrito. Recepción y mecánico pueden pedirla, pero su
+// PIN no autoriza: tiene que teclearlo un jefe. Validación preferida:
+// RPC panel_validar_pin_jefe (SQL v45/v46). Si aún no está aplicada, se usa
+// taller_login del servidor y se exige rol jefe; la sesión devuelta se
+// descarta, no se cambia de usuario. Sin cobertura no hay excepción.
+async function validarPinJefe(pin){
+ try{
+  const d=await rpc("panel_validar_pin_jefe",{p_sesion:sesion,p_pin:pin});
+  if(d?.ok)return d.nombre||"Jefe";
+  throw new Error(d?.error||"Ese PIN no es de un jefe");
+ }catch(e){
+  if(!esRpcNoExiste(e))throw e;
+ }
+ const d=await rpc("taller_login",{p_pin:pin});
+ if(d?.usuario?.rol!=="jefe")
+  throw new Error("Ese PIN es de "+(ROLES[d?.usuario?.rol]||"otro rol")+": solo un jefe puede autorizar saltar un bloqueo.");
+ return d.usuario.nombre||"Jefe";
+}
+function excepcionGerencial(texto){
+ return new Promise(resolve=>{
+  cerrarHoja();
+  const fondo=document.createElement("div");fondo.className="hoja-fondo";fondo.id="hoja-fondo";
+  fondo.innerHTML=`<section class="hoja" role="dialog" aria-modal="true" aria-label="Excepción con PIN del jefe">
+   <div class="hoja-cab"><h2>Saltar bloqueo: PIN del jefe</h2><button type="button" class="cerrar-hoja" data-ex-cerrar aria-label="Cerrar"></button></div>
+   <p class="hoja-sub">${esc(texto)}</p>
+   <p class="sub">Recepción y mecánico no pueden saltarlo solos. Un jefe teclea su PIN, queda registrado quién autorizó y por qué. El PIN se comprueba en el servidor; los intentos fallidos cuentan como en el login.</p>
+   <label for="ex-motivo">Motivo escrito (mínimo 10 caracteres)</label>
+   <textarea id="ex-motivo" rows="3" placeholder="Ej.: cliente acepta por teléfono, firma al recoger"></textarea>
+   <label for="ex-pin">PIN del jefe</label>
+   <input id="ex-pin" class="pin-input" inputmode="numeric" type="password" autocomplete="current-password" maxlength="8" placeholder="••••">
+   <div id="ex-error" class="cambio-error" role="alert"></div>
+   <p><button type="button" class="primary" id="ex-confirmar">Autorizar con PIN del jefe</button></p>
+   <div class="acciones"><button type="button" class="small" data-ex-cerrar>Cancelar, no saltar</button></div>
+  </section>`;
+  document.body.appendChild(fondo);document.body.classList.add("con-hoja");
+  let cerrado=false;
+  const cerrar=valor=>{if(cerrado)return;cerrado=true;cerrarHoja();resolve(valor);};
+  fondo.addEventListener("click",e=>{if(e.target===fondo||e.target.closest("[data-ex-cerrar]"))cerrar(null);});
+  const motivoEl=fondo.querySelector("#ex-motivo"),pinEl=fondo.querySelector("#ex-pin"),
+        errorEl=fondo.querySelector("#ex-error"),btn=fondo.querySelector("#ex-confirmar");
+  const fallar=msg=>{errorEl.textContent=msg;errorEl.className="cambio-error on";};
+  btn.onclick=async()=>{
+   const motivo=motivoEl.value.trim(),pin=pinEl.value.trim();
+   errorEl.className="cambio-error";errorEl.textContent="";
+   if(motivo.length<10)return fallar("Motivo demasiado corto ("+motivo.length+"/10). Escribe el motivo completo."),motivoEl.focus();
+   if(!/^\d{4,8}$/.test(pin))return fallar("Pon el PIN del jefe, de 4 a 8 dígitos."),pinEl.focus();
+   if(!navigator.onLine||modoOffline)return fallar("Sin cobertura no se puede comprobar el PIN del jefe en el servidor. Busca cobertura o espera al jefe.");
+   btn.disabled=true;btn.textContent="Comprobando PIN en el servidor…";
+   try{
+    const autorizadoPor=await validarPinJefe(pin);
+    cerrar({motivo,autorizadoPor,pin});
+   }catch(e){
+    fallar(e.message);pinEl.value="";pinEl.focus();
+    btn.disabled=false;btn.textContent="Autorizar con PIN del jefe";
+   }
+  };
+  pinEl.onkeydown=e=>{if(e.key==="Enter")btn.click();};
+  setTimeout(()=>motivoEl.focus(),60);
+ });
+}
+const textoExcepcion=ex=>ex.motivo+" · Autorizado por jefe: "+ex.autorizadoPor;
 const fecha=f=>f?new Date(f).toLocaleString("es-ES",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
 let avisoTimer=null;function aviso(t,ok){const m=document.getElementById("msg");if(!m)return;m.textContent=t;m.className="msg "+(ok?"ok":"err");m.onclick=()=>{m.className="msg";clearTimeout(avisoTimer);};clearTimeout(avisoTimer);avisoTimer=setTimeout(()=>{m.className="msg";},ok?3500:7000);if(ok&&navigator.vibrate)try{navigator.vibrate(12);}catch(e){}}
 async function rpc(nombre,args={}){const r=await fetch(SUPABASE_URL+"/rest/v1/rpc/"+nombre,{method:"POST",headers:H,body:JSON.stringify(args)});const t=await r.text();let d=null;try{d=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error((d&&(d.message||d.hint))||("Error "+r.status));return d;}
@@ -3080,7 +3141,7 @@ function pintarDetalle(){
  async function emitirFacturaSiFalta(){
   if(o.factura_numero)return true;
   const b=bloqueo({...o,autorizacion:document.getElementById("autorizacion").checked});
-  if(b){const motivo=excepcionGerencial("Bloqueo: "+b+". Quieres facturar.");if(!motivo)return false;hist("Factura con salto de bloqueo",motivo);}
+  if(b){const ex=await excepcionGerencial("Bloqueo: "+b+". Quieres facturar.");if(!ex)return false;hist("Factura con salto de bloqueo",textoExcepcion(ex));}
   await emitirFacturaAtomica(o);
   return true;
  }
@@ -3183,8 +3244,9 @@ function pintarDetalle(){
   if(flujo.cerrado)return aviso("Ese coche ya está cerrado.");
   const rr=resumenTareas(o);
   if(rr.bloqueadas.length||rr.hechas.length<rr.ts.length){
-   if(!confirm("Quedan tareas sin terminar o bloqueadas. ¿Marcar el coche como hecho igualmente?"))return;
-   hist("Hecho con tareas pendientes","Confirmado en la barra de flujo");}
+   const ex=await excepcionGerencial("Quedan tareas sin terminar o bloqueadas y quieres marcar el coche como hecho.");
+   if(!ex)return;
+   hist("Hecho con tareas pendientes",textoExcepcion(ex));}
   o.lineas=(o.lineas||[]).map(l=>l.aprobada?{...l,estado_tarea:"hecha"}:l);
   o.datos={...o.datos,hecho_at:new Date().toISOString()};
   if(!["facturado","cobrado","entregado"].includes(o.estado))o.estado="listo";
@@ -3204,7 +3266,7 @@ function pintarDetalle(){
   if(imp<=0)return aviso("Pon un importe.");
   if(r2(pagAhora+imp)>r2(o.total))return aviso("Ese cobro pasa del total. Falta "+eur(faltaAhora));
   const b=bloqueo({...o,autorizacion:document.getElementById("autorizacion").checked});
-  if(b){const motivo=excepcionGerencial("Bloqueo: "+b+". Quieres cobrar.");if(!motivo)return;hist("Cobro con salto de bloqueo",motivo);}
+  if(b){const ex=await excepcionGerencial("Bloqueo: "+b+". Quieres cobrar.");if(!ex)return;hist("Cobro con salto de bloqueo",textoExcepcion(ex));}
   o.pagos=[...(o.pagos||[]),{de:"cliente",metodo:metodoCobro,importe:imp,cuando:new Date().toISOString()}];
   const completo=r2(pagAhora+imp)===r2(o.total);
   if(completo&&o.estado!=="entregado")o.estado="cobrado";
@@ -3449,14 +3511,14 @@ function pintarDetalle(){
   const rr=resumenTareas({...o,autorizacion:document.getElementById("autorizacion").checked});
   if(nuevo==="cobrado"&&pagado(o)!==r2(o.total))return aviso("No está cobrado del todo: faltan "+eur(r2(o.total-pagado(o))));
   if(nuevo==="en_reparacion"&&!rr.pueden.length&&!(rr.ts.length&&rr.hechas.length===rr.ts.length)){
-   const motivo=excepcionGerencial("Ninguna tarea puede avanzar: "+b);if(!motivo)return;hist("Reparación con salto de bloqueo",motivo);}
+   const ex=await excepcionGerencial("Ninguna tarea puede avanzar: "+b);if(!ex)return;hist("Reparación con salto de bloqueo",textoExcepcion(ex));}
   else if(nuevo==="listo"&&(rr.bloqueadas.length||rr.hechas.length<rr.ts.length)){
-   const motivo=excepcionGerencial("Quedan tareas sin terminar o bloqueadas: "+(b||"sin terminar"));if(!motivo)return;hist("Listo con tareas pendientes",motivo);}
+   const ex=await excepcionGerencial("Quedan tareas sin terminar o bloqueadas: "+(b||"sin terminar"));if(!ex)return;hist("Listo con tareas pendientes",textoExcepcion(ex));}
   else if(nuevo==="entregado"&&pagado(o)!==r2(o.total)){
-   const motivo=excepcionGerencial("Faltan "+eur(deCent(aCent(o.total)-aCent(pagado(o))))+" por cobrar y quieres entregar.");if(!motivo)return;hist("Entrega sin cobrar todo",motivo);}
+   const ex=await excepcionGerencial("Faltan "+eur(deCent(aCent(o.total)-aCent(pagado(o))))+" por cobrar y quieres entregar.");if(!ex)return;hist("Entrega sin cobrar todo",textoExcepcion(ex));}
   else if(["facturado","cobrado"].includes(nuevo)&&b){
-   const motivo=excepcionGerencial("Bloqueo: "+b+".");
-   if(!motivo)return;hist("Salto de bloqueo a "+ESTADOS[nuevo],motivo);
+   const ex=await excepcionGerencial("Bloqueo: "+b+".");
+   if(!ex)return;hist("Salto de bloqueo a "+ESTADOS[nuevo],textoExcepcion(ex));
   }else hist("Estado: "+ESTADOS[nuevo]);
   const entregando=nuevo==="entregado"&&o.estado!=="entregado";
   if(entregando)o.datos={...o.datos,cerrado_at:o.datos?.cerrado_at||new Date().toISOString()};
@@ -3539,7 +3601,7 @@ function pintarDetalle(){
   if(o.factura_numero)return aviso("Ya tiene factura "+o.factura_numero);
   if(["cobrado","entregado"].includes(o.estado))return aviso("Ese coche ya está cerrado");
   const b=bloqueo({...o,autorizacion:document.getElementById("autorizacion").checked});
-  if(b){const motivo=excepcionGerencial("Bloqueo: "+b+". Quieres facturar.");if(!motivo)return;hist("Factura con salto de bloqueo",motivo);}
+  if(b){const ex=await excepcionGerencial("Bloqueo: "+b+". Quieres facturar.");if(!ex)return;hist("Factura con salto de bloqueo",textoExcepcion(ex));}
   try{await emitirFacturaAtomica(o);}catch(e){return aviso(e.message);}
   pintar();aviso("Factura "+o.factura_numero+" emitida.",true);
  };
@@ -3558,7 +3620,7 @@ function pintarDetalle(){
   const importe=deCent(aCent(document.getElementById("pagoimporte").value));
   if(importe<=0)return aviso("Pon un importe");
   const b=bloqueo({...o,autorizacion:document.getElementById("autorizacion").checked});
-  if(b){const motivo=excepcionGerencial("Bloqueo: "+b+". Quieres cobrar.");if(!motivo)return;hist("Cobro con salto de bloqueo",motivo);}
+  if(b){const ex=await excepcionGerencial("Bloqueo: "+b+". Quieres cobrar.");if(!ex)return;hist("Cobro con salto de bloqueo",textoExcepcion(ex));}
   if(r2(pag+importe)>r2(o.total))return aviso("Ese cobro pasa del total");
   const de=document.getElementById("pagode").value;
   const yaDe=r2((o.pagos||[]).filter(p=>p.de===de).reduce((s,p)=>s+Number(p.importe||0),0));
@@ -3651,12 +3713,12 @@ async function pintarFichaje(){
  <label>Tu nombre</label><input id="empleado" value="${esc(usuarioActual?.id?nombreUsuario():(localStorage.getItem("asentra_empleado")||nombreUsuario()))}" placeholder="Nombre" ${usuarioActual?.id?"readonly":""}>
  <p class="sub">${esMecanico()?"Fichas con tu usuario y solo ves tus tareas asignadas.":"Fichaje de entrada/salida y por tarea."}</p>
  <div class="row" style="margin-top:14px"><button class="green" id="entrada">Entrar</button><button id="salida">Salir</button></div>
- <h3>Fichar en una tarea</h3><p class="sub">Cada tarea va por separado: la aprobada se ficha aunque otra del mismo coche esté bloqueada. Solo el encargado puede saltar un bloqueo con motivo escrito.</p>
+ <h3>Fichar en una tarea</h3><p class="sub">Cada tarea va por separado: la aprobada se ficha aunque otra del mismo coche esté bloqueada. Saltar un bloqueo exige PIN del jefe validado en el servidor y motivo escrito; recepción y mecánico no pueden solos.</p>
  ${ordenes.filter(o=>!["cobrado","entregado","listo"].includes(o.estado)&&(!esMecanico()||tareas(o).some(t=>tareaMia(o,t)))).map(o=>{const[s,cls,txt]=semaforo(o),r=resumenTareas(o);return`<div class="orden"><span class="semaforo">${s}</span> <b>${esc(o.matricula)}</b> · ${esc(o.cliente||"")} <span class="badge ${cls}">${esc(txt)}</span>
   ${r.ts.filter(t=>tareaMia(o,t)).map(t=>`<div class="tarea">${t.estado==="hecha"?"":t.puede?"":""} <b>${esc(t.concepto)}</b> <span class="sub">${t.estado==="hecha"?"Hecha":t.puede?(t.estado==="en_curso"?"En curso":"Puede avanzar"):esc(t.motivo)}</span>
   <div class="acciones"><button class="small" ${!t.puede?"disabled":""} onclick="ficharTarea('${o.id}',${t.i})">Fichar esta tarea</button>
   ${t.estado==="en_curso"?`<button class="small" onclick="terminarTarea('${o.id}',${t.i})">Terminar tarea</button>`:""}
-  ${t.motivo&&esJefe()?`<button class="small danger" onclick="excepcionTarea('${o.id}',${t.i})">Excepción encargado</button>`:""}</div></div>`).join("")}</div>`;}).join("")||'<p class="sub">Sin coches en curso.</p>'}
+  ${t.motivo?`<button class="small danger" onclick="excepcionTarea('${o.id}',${t.i})">Excepción: PIN del jefe</button>`:""}</div></div>`).join("")}</div>`;}).join("")||'<p class="sub">Sin coches en curso.</p>'}
  <h3>Últimos fichajes</h3><div id="lista">Cargando…</div></section>`;
  const fichar=async tipo=>{try{const nombre=document.getElementById("empleado").value.trim();if(!nombre)throw new Error("Pon tu nombre");
   localStorage.setItem("asentra_empleado",nombre);await rpc("panel_fichar",{p_sesion:sesion,p_empleado:nombre,p_tipo:tipo});
@@ -3672,8 +3734,18 @@ async function pintarFichaje(){
  window.ficharTarea=(id,i)=>{const o=ordenes.find(x=>x.id===id);if(!o)return;const t=tareas(o)[i];
   if(esMecanico())return accionMecanico(id,i,"empezar",null,"Tarea fichada: "+(t?t.concepto:""));
   if(!t||!t.puede)return aviso("Bloqueada: "+(t?t.motivo:"")+". No se puede fichar esta tarea.");tarea(o,i,"");};
- window.excepcionTarea=(id,i)=>{const o=ordenes.find(x=>x.id===id);if(!o)return;const t=tareas(o)[i];
-  const motivo=excepcionGerencial("Bloqueo en "+(t?t.concepto:"")+" : "+(t?t.motivo:"")+". Excepción del encargado para fichar/reparar.");if(!motivo)return;tarea(o,i,"Excepción encargado: "+motivo);};
+ window.excepcionTarea=async(id,i)=>{const o=ordenes.find(x=>x.id===id);if(!o)return;const t=tareas(o)[i];
+  const ex=await excepcionGerencial("Bloqueo en "+(t?t.concepto:"")+": "+(t?t.motivo:"")+". Quieres fichar/reparar esta tarea igualmente.");
+  if(!ex)return;
+  if(esMecanico()){
+   try{await rpc("panel_tarea_excepcion_jefe",{p_sesion:sesion,p_orden_id:id,p_indice:i,p_motivo:ex.motivo,p_pin_jefe:ex.pin});
+    await cargar();pintarFichaje();aviso("Excepción autorizada por "+ex.autorizadoPor+". Tarea en curso: "+(t?t.concepto:""),true);}
+   catch(e){aviso(esRpcNoExiste(e)
+    ?"PIN del jefe correcto, pero falta aplicar el SQL v45/v46 en Supabase para que el mecánico fiche con excepción. Que lo haga el jefe o recepción desde su usuario."
+    :e.message);}
+   return;
+  }
+  tarea(o,i,"Excepción autorizada por jefe "+ex.autorizadoPor+": "+ex.motivo);};
  try{const d=await rpc("panel_fichajes",{p_sesion:sesion});
   const hoyD=new Date().toDateString();let mins=0,desde=null;
   [...d].reverse().filter(f=>new Date(f.created_at).toDateString()===hoyD).forEach(f=>{

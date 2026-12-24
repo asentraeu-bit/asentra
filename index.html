@@ -598,9 +598,10 @@ const r2=n=>Math.round(Number(n||0)*100)/100;
 const aCent=v=>{const t=String(v??"").trim().replace(/\s/g,"").replace(",",".");if(!t||isNaN(Number(t)))return 0;const neg=t.startsWith("-");const[a,b=""]=t.replace("-","").split(".");const c=parseInt(a||"0",10)*100+parseInt((b+"00").slice(0,2),10)+(parseInt((b+"000")[2]||"0",10)>=5?1:0);return neg?-c:c;};
 const deCent=c=>c/100;
 const importe=v=>deCent(aCent(v));
+function siguienteNumeroFactura(){const ano=new Date().getFullYear();const nums=ordenes.map(x=>{const m=String(x.factura_numero||"").match(new RegExp("^F-"+ano+"-(\\d+)$"));return m?parseInt(m[1],10):0;});return "F-"+ano+"-"+String(Math.max(0,...nums)+1).padStart(4,"0");}
 function excepcionGerencial(texto){let m=prompt(texto+"\nExcepción gerencial: motivo escrito (mínimo 10 caracteres) o cancela:");if(m===null)return null;m=m.trim();while(m.length<10){m=prompt("Motivo demasiado corto ("+m.length+"/10). Escribe el motivo completo o cancela:");if(m===null)return null;m=m.trim();}return m;}
 const fecha=f=>f?new Date(f).toLocaleString("es-ES",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
-function aviso(t,ok){const m=document.getElementById("msg");m.textContent=t;m.className="msg "+(ok?"ok":"err");if(ok&&navigator.vibrate)try{navigator.vibrate(12);}catch(e){}}
+let avisoTimer=null;function aviso(t,ok){const m=document.getElementById("msg");if(!m)return;m.textContent=t;m.className="msg "+(ok?"ok":"err");m.onclick=()=>{m.className="msg";clearTimeout(avisoTimer);};clearTimeout(avisoTimer);avisoTimer=setTimeout(()=>{m.className="msg";},ok?3500:7000);if(ok&&navigator.vibrate)try{navigator.vibrate(12);}catch(e){}}
 async function rpc(nombre,args={}){const r=await fetch(SUPABASE_URL+"/rest/v1/rpc/"+nombre,{method:"POST",headers:H,body:JSON.stringify(args)});const t=await r.text();let d=null;try{d=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error((d&&(d.message||d.hint))||("Error "+r.status));return d;}
 let sesion=localStorage.getItem("asentra_sesion")||"", ordenes=[], config={nombre:"Taller Demo",modulos:{agenda:true,fichaje:true,rentabilidad:true,seguros:true}}, vista="hoy", detalleId=null;
 let usuarioActual=null, empleadosMecanicos=[], empleadosEquipo=[];
@@ -2849,7 +2850,7 @@ function pintarDetalle(){
   if(o.factura_numero)return true;
   const b=bloqueo({...o,autorizacion:document.getElementById("autorizacion").checked});
   if(b){const motivo=excepcionGerencial("Bloqueo: "+b+". Quieres facturar.");if(!motivo)return false;hist("Factura con salto de bloqueo",motivo);}
-  o.factura_numero="F-"+new Date().getFullYear()+"-"+String(ordenes.filter(x=>x.factura_numero).length+1).padStart(4,"0");
+  o.factura_numero=siguienteNumeroFactura();
   o.datos={...o.datos,factura_at:new Date().toISOString()};
   if(!["cobrado","entregado"].includes(o.estado))o.estado="facturado";
   hist("Factura emitida "+o.factura_numero);
@@ -3251,7 +3252,7 @@ function pintarDetalle(){
   if(["cobrado","entregado"].includes(o.estado))return aviso("Ese coche ya está cerrado");
   const b=bloqueo({...o,autorizacion:document.getElementById("autorizacion").checked});
   if(b){const motivo=excepcionGerencial("Bloqueo: "+b+". Quieres facturar.");if(!motivo)return;hist("Factura con salto de bloqueo",motivo);}
-  o.factura_numero=o.factura_numero||("F-"+new Date().getFullYear()+"-"+String(ordenes.filter(x=>x.factura_numero).length+1).padStart(4,"0"));
+  o.factura_numero=o.factura_numero||siguienteNumeroFactura();
   o.datos={...o.datos,factura_at:new Date().toISOString()};
   o.estado="facturado";hist("Factura emitida "+o.factura_numero);await guardarY("Factura "+o.factura_numero+" emitida.");
  };
@@ -3285,6 +3286,11 @@ function pintarDetalle(){
   const c2=cobro(o);
   w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Factura ${esc(o.factura_numero)}</title>
   <style>body{font-family:Arial,sans-serif;margin:40px;color:#1d1d1f}h1{font-size:26px}table{width:100%;border-collapse:collapse;margin:20px 0}td,th{padding:10px;border-bottom:1px solid #ddd;text-align:left}td:last-child,th:last-child{text-align:right}.total{font-size:20px;font-weight:bold;text-align:right}.sub{color:#666}
+
+/* v40: toque y contraste */
+.cerrar-hoja{width:44px;height:44px;min-height:44px;font-size:18px}
+nav button{color:#636366}
+.msg{cursor:pointer}
 </style></head><body>
   <h1>${esc(config.nombre)}</h1><p class="sub">Factura ${esc(o.factura_numero)} · ${new Date().toLocaleDateString("es-ES")}</p>
   <p><b>Cliente:</b> ${esc(o.cliente||"")} · <b>Coche:</b> ${esc(o.matricula)}<br>${esc(o.averia||"")}</p>

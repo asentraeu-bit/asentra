@@ -876,7 +876,7 @@ function evidenciaAprobacionValida(tipo,datos){
 const llamadasIAEnCurso=new Set(),comprobacionesIAEnCurso=new Set();
 // AUDITORIA48-FIN
 // AUDITORIA53-INICIO (Grok: prueba aprobación, métricas piloto, sin duplicar)
-const TEXTO_SIN_DUPLICAR="Asentra va al lado de tu programa de siempre: no dupliques la factura. Aquí solo recepción, aprobación, estados y avisos; la factura fiscal sigue en tu programa o con tu gestor.";
+const TEXTO_SIN_DUPLICAR="Asentra es la capa ligera al lado de tu programa de siempre, solo para que ningún coche se quede parado esperando aprobación, pieza o recogida. No compite con tu programa ni con tu factura: recepción, aprobación, estados y avisos; la factura fiscal sigue en tu programa o con tu gestor.";
 const TEXTO_PRECIO_ORIENTATIVO="Precio público orientativo de internet, no el de tu distribuidor. Tú pones el precio de venta final.";
 function pruebaAprobacion(o){
  const lineas=(o?.lineas||[]).map((l,i)=>({i,concepto:l.concepto||"Tarea",baseCent:aCent(l.precio),
@@ -1685,7 +1685,7 @@ function login(){
  document.getElementById("app").innerHTML=`<section class="card login-card"><div class="eyebrow">Asentra</div><h2>${crear?"Crea el PIN de tu taller":"Entra a tu taller"}</h2>
  <p class="sub">${crear?"Este será el PIN del jefe. Después creas el PIN de cada empleado en Equipo. El cliente entra sin PIN con su enlace.":"Pon tu PIN personal. Asentra reconoce tu rol y te enseña solo lo que necesitas."}</p>
  ${crear?"":tarjetasRoles()}
- ${crear?`<label>Nombre del taller</label><input id="nombre" value="${esc(config.nombre)}">`:""}
+ ${crear?`<label>Nombre del taller (lo ve el cliente en su enlace)</label><input id="nombre" value="${esc(config.nombre==="Taller Demo"?"":config.nombre)}" placeholder="Ej.: Talleres García">`:""}
  <label for="pin">PIN personal · 4 a 8 dígitos</label><input id="pin" class="pin-input" inputmode="numeric" type="password" autocomplete="current-password" maxlength="8" placeholder="••••">
  <p><button class="primary" id="entrar">${crear?"Crear PIN y entrar":"Entrar"}</button></p></section>`;
  document.getElementById("pin").onkeydown=e=>{if(e.key==="Enter")document.getElementById("entrar").click();};
@@ -2472,6 +2472,7 @@ function datoPieza(etiqueta,valor,falta=false){
 }
 
 const preciosPublicos={};
+function nombreTallerVisible(n){return !n||n==="Taller Demo"?"Tu taller":n;}
 function cocheTexto(o){const v=o?.datos?.vehiculo||{};return [v.marca,v.modelo,v.ano].filter(Boolean).join(" ");}
 function margenPiezas(){return configProveedores(config).margen_piezas_pct;}
 function precioSugeridoCliente(total){return deCent(precioPiezaCliente(total,margenPiezas()).ventaSinIvaCent);}
@@ -2914,7 +2915,7 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
  const fraseDia=!activos.length?(cerradosHoy?"Día limpio. Todo entregado y guardado.":"Sin coches en el taller. Cuando entre uno, recepción en 60 segundos.")
   :listos.length?listos.length===1?"1 coche listo: avisar, cobrar y entregar.":listos.length+" coches listos: avisar, cobrar y entregar."
   :"Una cosa cada vez: la siguiente acción manda.";
- document.getElementById("app").innerHTML=`<section class="card"><h2>Hoy en ${esc(config.nombre)}</h2>
+ document.getElementById("app").innerHTML=`<section class="card"><h2>Hoy en ${esc(nombreTallerVisible(config.nombre))}</h2>${config.nombre==="Taller Demo"&&esJefe()?'<p class="sub"><b>Pon el nombre real de tu taller</b> en Más → Ajustes: es el que ve el cliente en su enlace. Mientras tanto ve «Tu taller», no «Taller Demo».</p>':""}<p class="sub">Capa ligera al lado de tu programa: solo que ningún coche se quede parado.</p>
  <div class="hoy-mision"><div class="hoy-mision-top"><b>Tu día, en orden</b><span>${cerradosHoy} de ${totalDia} cerrados hoy</span></div>
  <div class="barra-dia" role="progressbar" aria-valuenow="${pctDia}" aria-valuemin="0" aria-valuemax="100" aria-label="Coches cerrados hoy"><i style="width:${pctDia}%"></i></div>
  <p>${fraseDia}</p></div>
@@ -5086,7 +5087,8 @@ function pintarAjustes(){
    plan_plus_llamadas:planPlusNuevo,
    resena_google_url:resenaUrl,
    proveedor_llamadas:"Sinfonai"};
-  config=await rpc("panel_guardar_config",{p_sesion:sesion,p_nombre:document.getElementById("nombre").value.trim(),p_modulos:modulos});
+  const nombreTaller=document.getElementById("nombre").value.trim();if(!nombreTaller||nombreTaller==="Taller Demo")throw new Error("Pon el nombre real de tu taller: es el que ve el cliente.");
+  config=await rpc("panel_guardar_config",{p_sesion:sesion,p_nombre:nombreTaller,p_modulos:modulos});
   document.getElementById("subtitulo").textContent=config.nombre+" · fácil y rápido";pintar();aviso("Ajustes guardados.",true);
  }catch(e){aviso(e.message);}};
  document.getElementById("cambiarpin").onclick=async()=>{try{
@@ -5111,11 +5113,11 @@ async function vistaCliente(tok){
   const pendienteFactura=r2(Math.max(0,Number(o.total||0)-pagadoFactura));
   const fechaFactura=o.factura_at?fecha(o.factura_at):"";
   app.innerHTML=`<section class="card ${esFactura?"factura-cliente":""}">${esFactura?`<h2>Resumen para tu gestor</h2>
-  <p class="sub">${esc(o.taller||"Tu taller")}${o.averia?" · "+esc(o.averia):""}</p>
+  <p class="sub">${esc(nombreTallerVisible(o.taller))}${o.averia?" · "+esc(o.averia):""}</p>
   <div class="factura-meta"><div><span>Número</span><b>${esc(o.factura_numero)}</b></div><div><span>Fecha</span><b>${esc(fechaFactura||"—")}</b></div><div><span>Cliente</span><b>${esc(o.cliente||"—")}</b></div><div><span>Matrícula</span><b>${esc(o.matricula||"—")}</b></div></div>
   <p class="sub">Documento interno de tu taller con los datos de tu coche. Guárdalo para tus papeles.</p>`
   :`<h2>Presupuesto de tu coche ${esc(o.matricula)}</h2>
-  <p class="sub">${esc(o.taller||"Tu taller")} · ${esc(o.averia||"")} · Estado: ${esc(ESTADOS[o.estado]||o.estado)}</p>`}
+  <p class="sub">${esc(nombreTallerVisible(o.taller))} · ${esc(o.averia||"")} · Estado: ${esc(ESTADOS[o.estado]||o.estado)}</p>`}
   ${(o.fotos||[]).length?`<div class="fotos">${o.fotos.map(f=>`<img src="${f}">`).join("")}</div>`:o.foto_url?`<img class="foto" src="${esc(o.foto_url)}">`:""}
   ${(o.lineas||[]).map((l,i)=>{if(esFactura)return`<div class="factura-linea"><span>${esc(l.concepto)}</span><b>${eur(l.precio)}<br><small>sin IVA</small></b></div>`;const aprobada=!l.requiere_aprobacion&&!!(l.aprobada||o.aprobado_cliente);const destacada=String(i)===String(tareaCliente);return`<div class="tarea ${destacada?"destacada":""}" id="tarea-${i}"><b>${esc(l.concepto)}</b> · ${eur(l.precio)} sin IVA
   <span class="badge ${aprobada?"ok":""}">${aprobada?"Aprobada":"Pendiente de tu aprobación"}</span>${destacada&&!aprobada?' <span class="badge blue">Te piden aprobar esta</span>':""}

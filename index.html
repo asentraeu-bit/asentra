@@ -1243,6 +1243,7 @@ function configComercial(configuracion){
  const descuento=Math.min(50,Math.max(0,Number(String(c.descuento_recordatorios??10).replace(",","."))||0));
  return{descuento_recordatorios:descuento,
   plan_plus_llamadas:!!c.plan_plus_llamadas,
+  resena_google_url:urlResenaValida(c.resena_google_url),
   proveedor_llamadas:String(c.proveedor_llamadas||"Sinfonai").trim()||"Sinfonai"};
 }
 const PROVEEDORES_PIEZAS=[
@@ -1344,6 +1345,23 @@ function textoCocheListo(o,configuracion,link){
   "Total: "+eur(o?.total||0)+".",
   audioValido(audio)?"Te dejamos un audio del taller en tu enlace: "+link:"Tu enlace: "+link].join("\n");
 }
+// Reseña Google (v44): solo enlace oficial de Google, texto honesto sin
+// pedir 5 estrellas ni incentivos, y nada se envía solo: el taller elige
+// canal y pulsa enviar. Se marca pedida una sola vez por coche.
+function urlResenaValida(url){
+ try{const u=new URL(String(url||"").trim());
+  if(u.protocol!=="https:")return"";
+  const h=u.hostname.toLowerCase();
+  const ok=h==="g.page"||h==="goo.gl"||h==="maps.app.goo.gl"||h==="share.google"
+   ||/^(www\.|search\.|maps\.)?google\.[a-z]{2,}(\.[a-z]{2})?$/.test(h);
+  return ok?u.href:"";}catch(e){return"";}
+}
+function textoResena(o,configuracion,url){
+ return["Hola "+(o?.cliente||"")+", gracias por confiar tu coche "+(o?.matricula||"")+" a "+(configuracion?.nombre||"tu taller")+".",
+  "Si te apetece, cuéntanos cómo te ha ido en Google: tu opinión honesta nos ayuda a mejorar.",
+  url].filter(Boolean).join("\n");
+}
+function resenaYaPedida(o){return!!o?.datos?.resena?.pedida_at;}
 function textoFacturaWhatsApp(o,configuracion,link){
  const audio=o?.datos?.audio_cliente;
  return["Hola "+(o?.cliente||"")+", soy de "+(configuracion?.nombre||"tu taller")+".",
@@ -2810,7 +2828,7 @@ function pintarDetalle(){
  </div></details>
  <details class="ficha-det"><summary>Dinero y factura<span>${o.factura_numero?esc(o.factura_numero):"Sin factura"} · ${faltaCobro>0?"falta "+eur(faltaCobro):"cobrado"}</span></summary><div class="ficha-det-cuerpo">
  <h3>Factura simple</h3><p class="sub">${o.factura_numero?"Factura "+esc(o.factura_numero):"Sin factura todavía."}</p>
- <button class="small" id="facturar">Emitir factura</button> <button class="small" id="enviar-factura" type="button">Enviar: WhatsApp / correo / QR</button> <button class="small" id="imprimirfactura">Imprimir / PDF</button> ${esJefe()?`<button class="small" onclick="exportarFacturaCSV('${o.id}')">Descargar CSV gestor</button>`:""}
+ <button class="small" id="facturar">Emitir factura</button> <button class="small" id="enviar-factura" type="button">Enviar: WhatsApp / correo / QR</button> <button class="small" id="pedir-resena" type="button">${resenaYaPedida(o)?"Reseña pedida":"Pedir reseña Google"}</button> <button class="small" id="imprimirfactura">Imprimir / PDF</button> ${esJefe()?`<button class="small" onclick="exportarFacturaCSV('${o.id}')">Descargar CSV gestor</button>`:""}
  <section class="correo-factura"><h3 style="margin-top:0">Factura por correo + recordatorios</h3>
  <p class="sub">Asentra prepara el correo y el taller lo envía. Incluye enlace para que el cliente acepte o rechace avisos ITV/aceite con ${comercial.descuento_recordatorios}% de descuento configurable.</p>
  <label>Correo del cliente</label><input id="email-factura" type="email" inputmode="email" autocomplete="email" value="${esc(facturacion.email||o.datos?.email||"")}" placeholder="cliente@correo.es">
@@ -3049,6 +3067,62 @@ function pintarDetalle(){
   fondo.querySelector("#factura-copiar").onclick=()=>copiar(link);
  }
 
+ // Reseña Google tras entregar/cerrar (v44): hoja manual, sin automatismos.
+ async function marcarResenaPedida(via){
+  if(resenaYaPedida(o))return false;
+  o.datos={...o.datos,resena:{...(o.datos?.resena||{}),pedida_at:new Date().toISOString(),via,por:nombreUsuario()}};
+  hist("Reseña de Google pedida",via+" · envío manual del taller");
+  await guardar(o);pintar();return true;
+ }
+ function abrirHojaResena(){
+  const url=comercial.resena_google_url,ya=resenaYaPedida(o);
+  const emailActual=(o.datos?.facturacion?.email||o.datos?.email||"").trim();
+  const fondo=abrirHoja({titulo:ya?"Reseña ya pedida":"Coche entregado",
+   sub:ya?o.matricula+" · Ya se pidió la reseña el "+fecha(o.datos.resena.pedida_at)+" por "+(o.datos.resena.via||"manual")+". No se vuelve a pedir para no molestar."
+    :o.matricula+" · Último paso: pedir una reseña honesta en Google. Nada se envía solo; tú eliges cómo.",
+   html:url?`<div class="guion">${esc(textoResena(o,config,url))}</div>
+    <div class="opciones" style="margin-top:12px">
+    ${opcionHTML("resena-wa","","WhatsApp",tel?"Mensaje listo, tú pulsas enviar":"Sin teléfono guardado","wa")}
+    ${opcionHTML("resena-correo","","Correo",emailActual||"Te pedirá el correo del cliente")}
+    ${opcionHTML("resena-qr","▦","QR en persona","El cliente escanea y opina aquí mismo")}
+    ${opcionHTML("resena-copiar","","Copiar texto y enlace","Para pegarlo donde quieras")}
+    ${ya?"":opcionHTML("resena-marcar","","Ya se la pedí en persona","Marcar como pedida sin enviar nada")}
+    </div>`
+   :`<div class="vacio"><b>Falta el enlace de reseñas</b>El jefe lo pone una vez en Ajustes → Reseñas de Google (enlace de tu ficha de Google). Después, al entregar cada coche saldrá esta hoja lista para WhatsApp, correo o QR.${esJefe()?'<p><button type="button" class="primary" id="resena-ir-ajustes">Poner el enlace en Ajustes</button></p>':""}</div>`});
+  const ir=fondo.querySelector("#resena-ir-ajustes");
+  if(ir)ir.onclick=()=>{cerrarHoja();detalleId=null;vista="ajustes";pintar();};
+  if(!url)return;
+  fondo.querySelector("#resena-wa").onclick=async()=>{
+   if(!tel)return aviso("Sin teléfono: usa correo, QR o copiar.");
+   window.open(urlWA(o,textoResena(o,config,url)),"_blank");
+   try{const marcada=await marcarResenaPedida("WhatsApp");cerrarHoja();
+    aviso(marcada?"WhatsApp abierto, pulsa enviar tú. Reseña marcada como pedida.":"WhatsApp abierto, pulsa enviar tú.",true);}
+   catch(e){aviso(e.message);}};
+  fondo.querySelector("#resena-correo").onclick=async()=>{
+   let email=emailActual;
+   if(!email){email=(prompt("Correo del cliente para pedir la reseña:")||"").trim();
+    if(!email)return;if(!emailValido(email))return aviso("Ese correo no parece válido.");}
+   o.datos={...o.datos,email,facturacion:{...(o.datos?.facturacion||{}),email}};
+   try{await marcarResenaPedida("Correo");await guardar(o);}catch(e){return aviso(e.message);}
+   cerrarHoja();pintar();
+   location.href="mailto:"+encodeURIComponent(email)+"?subject="+encodeURIComponent("Gracias por tu visita a "+config.nombre)+"&body="+encodeURIComponent(textoResena(o,config,url));
+   aviso("Correo abierto: revísalo y pulsa enviar tú.",true);};
+  fondo.querySelector("#resena-qr").onclick=()=>{
+   const f2=abrirHoja({titulo:"QR de reseña",sub:"El cliente escanea con su móvil y opina en Google. Cuando lo escanee, márcala como pedida.",
+    html:`<div class="qr-zona"><div class="qr-caja"><canvas id="qr-resena" aria-label="Código QR de reseña de Google"></canvas></div>
+     <p class="qr-link">${esc(url)}</p>
+     ${ya?"":'<button type="button" class="qr-confirmar" id="resena-qr-escaneado">Ya lo ha escaneado</button>'}</div>`});
+   pintarQR(f2.querySelector("#qr-resena"),url).catch(e=>{f2.querySelector(".qr-caja").innerHTML=`<p class="sub">${esc(e.message)}</p>`;});
+   const btn=f2.querySelector("#resena-qr-escaneado");
+   if(btn)btn.onclick=async()=>{btn.disabled=true;btn.textContent="Guardando…";
+    try{await marcarResenaPedida("QR en persona");cerrarHoja();aviso("Reseña marcada como pedida por QR.",true);}
+    catch(e){btn.disabled=false;btn.textContent="Ya lo ha escaneado";aviso(e.message);}};};
+  fondo.querySelector("#resena-copiar").onclick=async()=>{
+   try{await navigator.clipboard.writeText(textoResena(o,config,url));aviso("Texto de reseña copiado.",true);}
+   catch(e){prompt("Copia el texto de reseña:",textoResena(o,config,url));}};
+  const marcar=fondo.querySelector("#resena-marcar");
+  if(marcar)marcar.onclick=async()=>{try{await marcarResenaPedida("En persona");cerrarHoja();aviso("Reseña marcada como pedida.",true);}catch(e){aviso(e.message);}};
+ }
  // Barra fija de flujo: Hecho -> Avisado -> Cobrar -> Factura -> Cerrar
  let metodoCobro="efectivo";
  document.querySelectorAll(".flujo-metodo").forEach(b=>b.onclick=()=>{metodoCobro=b.dataset.metodo;
@@ -3099,7 +3173,8 @@ function pintarDetalle(){
   hist("Coche cerrado y guardado","Historial fiscal · factura "+(o.factura_numero||"")+" · "+eur(o.total));
   try{await guardar(o);}catch(e){return aviso(e.message);}
   pintar();exportarFacturaCSV(o.id);
-  aviso("Cerrado y guardado para Hacienda. CSV descargado.",true);};
+  aviso("Coche entregado. Cerrado y guardado para Hacienda.",true);
+  abrirHojaResena();};
  let firmaPresencial="";
  const abrirFirmaPresencial=document.getElementById("abrir-firma-presencial");
  if(abrirFirmaPresencial)abrirFirmaPresencial.onclick=async()=>{
@@ -3225,6 +3300,7 @@ function pintarDetalle(){
  const btnQR=document.getElementById("abrir-qr-link");if(btnQR)btnQR.onclick=()=>abrirHojaQR("▦ QR del cliente","El cliente escanea y ve su coche, factura y audio.");
  const btnAudio=document.getElementById("abrir-audio-cliente");if(btnAudio)btnAudio.onclick=()=>abrirHojaAudio();
  const btnEnviarFactura=document.getElementById("enviar-factura");if(btnEnviarFactura)btnEnviarFactura.onclick=()=>abrirHojaFactura();
+ const btnResena=document.getElementById("pedir-resena");if(btnResena)btnResena.onclick=()=>abrirHojaResena();
  }
  const guardarConsentimientoLlamada=async()=>{
   const acepta=document.getElementById("consentimiento-llamada").checked;
@@ -3330,7 +3406,10 @@ function pintarDetalle(){
    const motivo=excepcionGerencial("Bloqueo: "+b+".");
    if(!motivo)return;hist("Salto de bloqueo a "+ESTADOS[nuevo],motivo);
   }else hist("Estado: "+ESTADOS[nuevo]);
-  o.estado=nuevo;await guardarY("Estado guardado.");
+  const entregando=nuevo==="entregado"&&o.estado!=="entregado";
+  if(entregando)o.datos={...o.datos,cerrado_at:o.datos?.cerrado_at||new Date().toISOString()};
+  o.estado=nuevo;await guardarY(entregando?"Coche entregado. Buen trabajo.":"Estado guardado.");
+  if(entregando)abrirHojaResena();
  };
  let piezaEditando=null,fotoPiezaNueva="";
  const campoPieza=id=>document.getElementById(id);
@@ -3609,6 +3688,10 @@ function pintarAjustes(){
  <input id="proveedor-llamadas" value="Sinfonai" readonly aria-readonly="true"></div></div>
  <label class="check"><input type="checkbox" id="plan-plus-llamadas" ${configComercial(config).plan_plus_llamadas?"checked":""}><span>Plan Plus de llamadas activado para este taller</span></label>
  <p class="sub">Proveedor: Sinfonai. <span id="estado-sinfonai">Comprobando servidor…</span> La clave vive solo en el servidor, nunca aquí. Cada coche necesita permiso del cliente.</p>
+ <h3>Reseñas de Google</h3>
+ <label>Enlace de reseñas de tu ficha de Google</label>
+ <input id="resena-google-url" inputmode="url" value="${esc(configComercial(config).resena_google_url)}" placeholder="https://g.page/r/…/review">
+ <p class="sub">Lo pone el jefe una vez. Al entregar y cerrar un coche, Asentra ofrece pedir la reseña por WhatsApp, correo, QR o copiar texto. Nada se envía solo y no se pide dos veces al mismo coche.</p>
  <h3>Distribuidores oficiales de piezas · España y Europa</h3>
  <p class="sub">Elige dónde busca tu taller. Asentra abre tu cuenta; no guarda tu contraseña ni inventa precio o stock.</p>
  <label>Proveedor favorito</label><select id="prov-favorito">${opcionesProveedores(configProveedores(config).favorito,configProveedores(config).otro_nombre)}</select>
@@ -3646,8 +3729,12 @@ function pintarAjustes(){
   modulos.proveedores_piezas={favorito:document.getElementById("prov-favorito").value,ambito_precios:document.getElementById("prov-ambito").value,
    otro_nombre:document.getElementById("prov-otro-nombre").value.trim(),otro_url:otroUrl,
    whatsapp:waProvRaw.replace(/\D/g,""),correo:correoProv,margen_piezas_pct:margenRaw};
-  modulos.comercial={descuento_recordatorios:descuento,
+  const resenaRaw=document.getElementById("resena-google-url").value.trim();
+  const resenaUrl=urlResenaValida(resenaRaw);
+  if(resenaRaw&&!resenaUrl)return aviso("Ese enlace no parece de Google. Pega el enlace de reseñas de tu ficha (g.page, goo.gl o google…).");
+  modulos.comercial={...(config.modulos?.comercial||{}),descuento_recordatorios:descuento,
    plan_plus_llamadas:document.getElementById("plan-plus-llamadas").checked,
+   resena_google_url:resenaUrl,
    proveedor_llamadas:"Sinfonai"};
   config=await rpc("panel_guardar_config",{p_sesion:sesion,p_nombre:document.getElementById("nombre").value.trim(),p_modulos:modulos});
   document.getElementById("subtitulo").textContent=config.nombre+" · fácil y rápido";pintar();aviso("Ajustes guardados.",true);

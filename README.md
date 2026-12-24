@@ -188,3 +188,8 @@ GitHub: push bloqueado (403) hasta que el dueño seleccione el repo `asentraeu-b
 - Bug: al pasarle la factura al cliente por WhatsApp/correo/QR, su enlace seguía enseñando el presupuesto del principio con botones de aprobar.
 - Ahora, si hay `factura_numero`, el link muestra FACTURA grande con número, fecha, taller, cliente, matrícula, conceptos, base, IVA, total, pagado y pendiente; sin presupuesto ni botones de aprobar/rechazar. Audio y reparto seguro/franquicia se mantienen si aplican.
 - Sin factura, el flujo de presupuesto/aprobación queda igual. `cliente_ver` expone además `factura_at` y `pagado` (suma de pagos). Caché `asentra-v26`.
+
+## v44 (2026-12-24): reseña Google al entregar
+- El jefe pone una vez el enlace de reseñas de su ficha de Google en Ajustes (solo enlaces https de Google/g.page; servidor ya exige jefe para guardar ajustes).
+- Al cerrar/entregar un coche sale hoja «Coche entregado» con WhatsApp, correo, QR en persona y copiar texto; nada se envía solo, el taller pulsa enviar. Texto corto y honesto, sin pedir estrellas ni incentivos.
+- Se marca pedida una sola vez por coche (`datos.resena.pedida_at/via/por` + historial); si ya se pidió, la hoja lo dice y no se vuelve a marcar. Botón «Pedir reseña Google» en Dinero y factura de la ficha. Caché `asentra-v44`.

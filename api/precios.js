@@ -27,7 +27,7 @@ const texto = (html) => String(html || "")
   .replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&")
   .replace(/\s+/g, " ").trim();
 
-async function bajar(url, ms = 9000) {
+async function bajar(url, ms = 6000) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ms);
   try {
@@ -72,7 +72,8 @@ function productosJsonLd(html, base) {
             titulo: String(n.name || "").slice(0, 140),
             precio: Math.round(precio * 100) / 100,
             envio: null, plazo_dias: null,
-            stock: /InStock/i.test(String(of.availability || "")) ? "En stock según la tienda"
+            stock: Number(of.offerCount) > 1 ? `Precio desde, en ${of.offerCount} tiendas (comparador)`
+              : /InStock/i.test(String(of.availability || "")) ? "En stock según la tienda"
               : /OutOfStock|SoldOut/i.test(String(of.availability || "")) ? "Sin stock según la tienda" : "",
             url,
           });
@@ -102,10 +103,11 @@ function enlacesCandidatos(html, base, refNorm, consulta) {
     vistos.add(clave);
     salida.push(url.href);
   }
-  return salida.slice(0, 3);
+  return salida.slice(0, 2);
 }
 
 const FUENTES = [
+  { id: "bigshopper", nombre: "Bigshopper", buscar: (q) => `https://bigshopper.es/search/?q=${encodeURIComponent(q)}` },
   { id: "oscaro", nombre: "Oscaro", buscar: (q) => `https://www.oscaro.es/search?q=${encodeURIComponent(q)}` },
   { id: "autodoc", nombre: "AUTODOC", buscar: (q) => `https://www.autodoc.es/search?keyword=${encodeURIComponent(q)}` },
   { id: "endado", nombre: "Endado", buscar: (q) => `https://www.endado.com/buscar?controller=search&s=${encodeURIComponent(q)}` },
@@ -129,7 +131,7 @@ async function fuentePublica(f, consulta, refNorm) {
 
     if (!ofertas.length) {
       for (const enlace of enlacesCandidatos(busq.cuerpo, busq.url, refNorm, consulta)) {
-        const prod = await bajar(enlace, 8000).catch(() => null);
+        const prod = await bajar(enlace, 5000).catch(() => null);
         if (!prod || !prod.ok) continue;
         if (refNorm.length >= 4 && !norm(texto(prod.cuerpo)).includes(refNorm)) continue;
         for (const p of productosJsonLd(prod.cuerpo, prod.url).slice(0, 2))
@@ -147,6 +149,20 @@ async function fuentePublica(f, consulta, refNorm) {
 
 // WooCommerce Store API: catálogo público pensado para leerse sin cuenta.
 
+// "0451103316 filtro aceite Bosch" -> 0451103316 · "0 451 103 316" -> 0451103316
+function extraerReferencia(textoRef) {
+  const t = String(textoRef || "").trim();
+  const grupos = t.match(/\d[\d\s.-]*\d/g) || [];
+  for (const g of grupos) {
+    const limpio = g.replace(/[^0-9]/g, "");
+    if (limpio.length >= 6 && limpio.length <= 14) return limpio;
+  }
+  const tokens = t.split(/\s+/).map((w) => w.replace(/[^A-Za-z0-9]/g, ""))
+    .filter((w) => w.length >= 5 && /\d/.test(w));
+  tokens.sort((a, b) => b.length - a.length);
+  return tokens[0] || "";
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Método no válido" });
   if (!SUPABASE_URL || !SUPABASE_ANON)
@@ -154,7 +170,8 @@ export default async function handler(req, res) {
   const { sesion, referencia, pieza, coche } = req.body || {};
   if (!sesion) return res.status(401).json({ error: "Sesión caducada" });
   const ref = String(referencia || "").trim().slice(0, 60);
-  const consulta = (ref || [pieza, coche].filter(Boolean).join(" ")).trim().slice(0, 120);
+  const refLimpia = extraerReferencia(ref);
+  const consulta = (refLimpia || ref || [pieza, coche].filter(Boolean).join(" ")).trim().slice(0, 120);
   if (consulta.length < 3)
     return res.status(400).json({ error: "Pon la referencia de la pieza o pieza + coche para buscar precios." });
   try {
@@ -173,12 +190,12 @@ export default async function handler(req, res) {
       return res.status(429).json({ error: "Muchas búsquedas esta hora. Reintenta más tarde o pide precio a tu distribuidor." });
     llamadas.push(ahora);
 
-    const refNorm = norm(ref);
+    const refNorm = norm(refLimpia || ref);
     const resultados = await Promise.all(FUENTES.map((f) => fuentePublica(f, consulta, refNorm)));
     const ofertas = resultados.flatMap((r) => r.ofertas)
       .sort((a, b) => a.precio - b.precio).slice(0, 12);
     const body = {
-      consulta, referencia: ref, ofertas,
+      consulta, referencia: refLimpia || ref, ofertas,
       fuentes: resultados.map((r) => ({ fuente: r.fuente, estado: r.estado, n: r.ofertas.length })),
       consultada_at: new Date().toISOString(),
       aviso: "Precio público orientativo, tu distribuidor puede darte otro. Envío y plazo solo si la tienda los publica.",

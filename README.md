@@ -22,7 +22,7 @@ Software interno para talleres mecánicos, en https://asentra.vercel.app
 
 ## Despliegue
 Vercel proyecto `asentra`, `index.html` estático sin build. Base de datos Supabase: ver `supabase.sql`.
-GitHub: push bloqueado (403) hasta que el dueño seleccione el repo `asentraeu-bit/asentra` en la GitHub App de Muse.
+GitHub: `asentraeu-bit/asentra` (rama `main`), sincronizado por snapshot desde esta carpeta.
 
 ## Auditoría fase 2 (2026-12-15)
 - Servidor valida totales (base+IVA), reparto y pagos por parte, cobrado solo si está todo cobrado, factura única, aprobación idempotente y rechazo del cliente, PIN con bloqueo tras 5 intentos, fichaje sin doble entrada.
@@ -214,3 +214,11 @@ GitHub: push bloqueado (403) hasta que el dueño seleccione el repo `asentraeu-b
 - Precios: exacta solo si el título o la referencia del producto (sku/mpn/gtin) llevan la referencia buscada; la URL o el texto de la página ya no la hacen exacta. Envío no publicado etiquetado («importe sin envío») y confirmado antes de elegir; equivalente exige confirmación de compatibilidad. Historial con fecha completa y caducidad de 24 h: caducado no se puede elegir sin buscar de nuevo.
 - Onboarding 60 s: Hoy vacío guía el primer coche en 5 pasos con progreso, ejemplo que no crea nada o coche real por recepción, saltable y reabrible, sin registro extra ni promesas de VIN desde matrícula o WhatsApp automático.
 - Móvil: tocables ≥44 px (botones pequeños, chips, cerrar, volver, enlaces), contraste reforzado (grises/azul/verde/naranja) y hoja PDF con un solo scroll (fondo bloqueado). Caché `asentra-v47`.
+
+## v48 (2026-12-24): auditoría pasada 3 · confianza y uso diario
+- Emitir y enviar factura son pasos separados: «1 · Emitir factura» abre confirmación («esto solo emite, no envía nada») y «2 · Enviar» ya no emite en silencio; sin factura emitida, Enviar explica que primero hay que emitir. Textos honestos en ficha, cierre, CSV, impresión y Ajustes: documento interno con datos para el gestor, sin envío a Hacienda ni Verifactu.
+- InfoCoche en pruebas: el VIN de ejemplo ya no viaja como `vin` (va como `vin_ejemplo` con `no_guardar`), no se pone en la casilla ni se guarda como real en recepción/PDF, y sale banner de prueba en recepción y en la ficha. Un VIN de ejemplo guardado antes no se enseña ni se usa para pedir piezas ni en el CSV del gestor.
+- Aprobación manual solo con evidencia: firma del cliente en pantalla, aprobación del cliente desde su enlace o PIN del jefe con motivo escrito. Fuera el clic «Registrar aprobación» sin evidencia, la casilla de autorización a mano en la ficha (deshabilitada, enseña la evidencia), la autorización en recepción sin firma y la del PDF sin PIN del jefe. Seguro autorizado exige nº de parte o PIN del jefe.
+- Plan Plus honesto: activación manual del jefe en Ajustes, con confirmación al encenderlo; Asentra no cobra ni comprueba ningún pago en el servidor (texto en Ajustes, ficha y error de la API).
+- Llamada IA anti-duplicado: botón deshabilitado mientras se pide, un solo intento en curso por coche en el móvil y clave de idempotencia estable por intento (el servidor devuelve la llamada ya pedida o 409 si está en vuelo, sin llamar otra vez). Contestada exige duración > 0 y sin buzón/contestador en el resumen, en servidor y en cliente: buzón o duración 0/sin duración = no avisado. Sin llamadas reales en las pruebas.
+- Botones QR/audio/enviar factura/reseña de la ficha funcionan también con Seguros Plus apagado (estaban dentro de su bloque). Caché `asentra-v48`.

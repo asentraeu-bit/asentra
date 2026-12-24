@@ -55,13 +55,18 @@ export function mapearInfoCoche(matricula, respuesta) {
   return {
     encontrado: true,
     matricula: limpio(matricula),
-    vin: vinValido ? vin : "",
+    // El VIN de ejemplo NUNCA viaja como vin: va aparte como vin_ejemplo
+    // para enseñarlo en el banner de prueba sin que ningún cliente lo
+    // ponga en la casilla ni lo guarde como VIN real del coche.
+    vin: "",
+    vin_ejemplo: vinValido ? vin : "",
+    no_guardar: true,
     prueba: true,
     fuente: "infocoche_pruebas",
     billed: respuesta?.billed === true,
     mensaje: vinValido
-      ? "InfoCoche en pruebas: VIN de ejemplo puesto en la casilla."
-      : "InfoCoche en pruebas: el ejemplo trae un bastidor corto, no se ha puesto como VIN válido.",
+      ? "InfoCoche en pruebas: VIN de ejemplo, no real. No se pone en la casilla ni se guarda."
+      : "InfoCoche en pruebas: el ejemplo trae un bastidor corto, no es un VIN válido.",
     datos: {
       marca: d.brand || "",
       modelo: d.model || "",
@@ -77,6 +82,7 @@ export function mapearInfoCoche(matricula, respuesta) {
       vin_corto: vin && !vinValido ? vin : "",
       fuente: "infocoche_pruebas",
       prueba: true,
+      no_guardar: true,
     },
   };
 }

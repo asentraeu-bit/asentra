@@ -4,6 +4,9 @@
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_ANON = process.env.SUPABASE_ANON_KEY;
 const MCP_URL = "https://mcp.sinfonai.co/mcp";
+// Anti-duplicado por instancia: misma clave de idempotencia en vuelo no
+// entra dos veces a Sinfonai (doble toque concurrente).
+const llamadasEnCursoServidor = new Map();
 
 // La clave puede haberse pegado en Vercel como URL MCP completa, con
 // «Bearer » delante, entre comillas o con espacios/saltos. Se limpia el
@@ -42,13 +45,18 @@ export function guionCocheListo(o, taller) {
   const total = Number(o?.total || 0).toLocaleString("es-ES", { style: "currency", currency: "EUR" });
   return `Hola ${o?.cliente || ""}, soy el asistente automático de ${taller || "tu taller"}. Tu coche ${o?.matricula || ""} ya está listo para recoger. El total es ${total}. Gracias.`;
 }
-export function validarLlamada(o, config, ahora = new Date()) {
+export function llamadaDuplicada(o, idempotencia) {
+  const ll = o?.datos?.llamada || {};
+  return !!(idempotencia && ll.idempotencia === idempotencia && ll.call_id &&
+    ["llamada_solicitada", "llamada_en_curso", "llamada_hecha"].includes(ll.estado));
+}
+export function validarLlamada(o, config, ahora = new Date(), idempotencia = "") {
   const comercial = config?.modulos?.comercial || {};
   if (!o) return "Coche no encontrado";
   if (o.estado !== "listo") return "Marca el coche como listo antes de llamar";
   if (!telefonoE164(o.telefono)) return "Falta un teléfono español válido del cliente";
   if (!o.datos?.llamada?.consentimiento) return "Falta el permiso del cliente para la llamada automática";
-  if (!comercial.plan_plus_llamadas) return "Activa Plan Plus de llamadas en Ajustes";
+  if (!comercial.plan_plus_llamadas) return "Activa Plan Plus manualmente en Ajustes (activación del jefe, sin pago comprobado en servidor)";
   const h = horaMadrid(ahora);
   if (h < 8 || h >= 22) return "Sinfonai solo llama de 8:00 a 22:00";
   const ultima = Date.parse(o.datos?.llamada?.ultima_at || "");
@@ -56,7 +64,12 @@ export function validarLlamada(o, config, ahora = new Date()) {
   // Si la anterior ya terminó mal (no contestó/falló) se puede reintentar
   // sin esperar: el bloqueo es contra duplicar una llamada viva o hecha.
   const previaFallida = ["llamada_no_contestada", "llamada_fallida"].includes(estadoPrevio);
-  if (ultima && !previaFallida && ahora - ultima < 10 * 60 * 1000) return "Ya se pidió una llamada hace menos de 10 minutos";
+  // El cliente guarda estado «solicitada» + su clave de idempotencia antes
+  // de pedir: ese mismo intento (misma clave, aún sin call_id) no es un
+  // duplicado, es la llamada que está entrando ahora.
+  const mismoIntento = !!(idempotencia && o.datos?.llamada?.idempotencia === idempotencia &&
+    estadoPrevio === "llamada_solicitada" && !o.datos?.llamada?.call_id);
+  if (ultima && !previaFallida && !mismoIntento && ahora - ultima < 10 * 60 * 1000) return "Ya se pidió una llamada hace menos de 10 minutos";
   return "";
 }
 
@@ -124,6 +137,11 @@ function datosResultado(result) {
 }
 // «Solicitada» no es «llamada hecha»: Sinfonai acepta con make_call y el
 // resultado real (contestó/no/duración) llega después con wait_for_call.
+export function buzonEnTexto(texto) {
+  const t = String(texto || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const limpio = t.replace(/\b(no|sin|nunca)\s+(salto|salta|entro|entra|fue|es|hubo)?\s*(el\s+|un\s+)?(buzon|contestador|voicemail)\b/g, "");
+  return /\bbuzon\b|contestador|voicemail|voice ?mail|answering machine|mailbox|dejo (un )?mensaje en/.test(limpio);
+}
 export function interpretarLlamada(d) {
   const estadoCrudo = String(d?.status || d?.estado || d?.state || d?.call_status || "").toLowerCase();
   const texto = String(d?._texto || "");
@@ -131,17 +149,24 @@ export function interpretarLlamada(d) {
   const resumen = String(d?.summary || d?.resumen || "").trim().slice(0, 300);
   const sinSaldo = /sin (saldo|minutos)|no (tienes|quedan) minutos|insufficient|out of minutes/i.test(texto + " " + resumen);
   const fallida = sinSaldo || /fail|error|rejected|rechaz|cancel/.test(estadoCrudo);
-  const noContestada = /no[_ -]?answer|unanswered|no contest|busy|ocupado|voicemail|buzon|buzón/.test(estadoCrudo + " " + texto.toLowerCase());
+  // Buzón/contestador en el RESUMEN también es no contestada, aunque el
+  // proveedor marque la llamada como completada y con duración.
+  const buzon = buzonEnTexto(resumen + " " + texto);
+  const noContestada = buzon || /no[_ -]?answer|unanswered|no contest|busy|ocupado|voicemail/.test(estadoCrudo + " " + texto.toLowerCase());
   const completada = /complet|finished|ended|done|answered|contestada|finalizada/.test(estadoCrudo);
-  const finalizada = fallida || noContestada || completada || (Number.isFinite(duracion) && completada);
-  const contestada = !fallida && !noContestada && (completada && (!Number.isFinite(duracion) || duracion > 0));
+  const finalizada = fallida || noContestada || completada;
+  // Contestada exige duración de conversación mayor que 0: sin duración o
+  // con 0 segundos no cuenta como avisado.
+  const contestada = !fallida && !noContestada && completada && Number.isFinite(duracion) && duracion > 0;
   return {
-    estado: fallida ? "llamada_fallida" : noContestada ? "llamada_no_contestada"
-      : contestada ? "llamada_hecha" : finalizada ? "llamada_no_contestada" : "llamada_en_curso",
+    estado: fallida ? "llamada_fallida" : contestada ? "llamada_hecha"
+      : finalizada ? "llamada_no_contestada" : "llamada_en_curso",
     finalizada: !!finalizada, contestada: !!contestada,
     duracion_seg: Number.isFinite(duracion) ? Math.round(duracion) : null,
     resumen: resumen || null,
     detalle: sinSaldo ? "Sinfonai no tiene minutos/saldo para llamar."
+      : buzon && !fallida ? "Cayó en buzón/contestador: no cuenta como avisado."
+      : completada && !contestada && !fallida ? "Sin duración de conversación: no cuenta como avisado."
       : texto && !texto.startsWith("{") ? texto.slice(0, 300) : null,
   };
 }
@@ -189,7 +214,7 @@ export default async function handler(req, res) {
   });
   if (req.method !== "POST") return res.status(405).json({ error: "Método no válido" });
   if (!SUPABASE_URL || !SUPABASE_ANON) return res.status(503).json({ error: "Llamadas no configuradas en servidor" });
-  const { sesion, orden_id, accion } = req.body || {};
+  const { sesion, orden_id, accion, idempotencia } = req.body || {};
   if (!sesion || !orden_id) return res.status(400).json({ error: "Falta sesión o coche" });
   try {
     const ses = await rpc("panel_sesion", { p_sesion: sesion });
@@ -203,7 +228,13 @@ export default async function handler(req, res) {
       const est = await estadoSinfonai(callId);
       return res.status(200).json({ ok: true, call_id: callId, ...est });
     }
-    const error = validarLlamada(o, ses?.taller);
+    // Idempotencia: reintento/doble toque con la misma clave devuelve la
+    // llamada ya pedida sin llamar otra vez.
+    if (llamadaDuplicada(o, idempotencia)) {
+      return res.status(200).json({ ok: true, estado: o.datos.llamada.estado,
+        call_id: o.datos.llamada.call_id, duplicada: true });
+    }
+    const error = validarLlamada(o, ses?.taller, new Date(), idempotencia);
     if (error) return res.status(400).json({ error });
     if (!SINFONAI_KEY) return res.status(503).json({
       error: SINFONAI_KEY_CRUA.trim()
@@ -211,8 +242,18 @@ export default async function handler(req, res) {
         : "Falta guardar la clave de Sinfonai en el servidor de Asentra (Vercel). No se ha llamado a nadie.",
       falta_clave_servidor: true,
     });
-    const llamada = await llamarSinfonai(o, ses?.taller?.nombre);
-    return res.status(200).json({ ok: true, estado: "llamada_solicitada", ...llamada });
+    const claveEnCurso = idempotencia ? `${orden_id}:${idempotencia}` : "";
+    if (claveEnCurso && llamadasEnCursoServidor.has(claveEnCurso)) {
+      return res.status(409).json({ error: "Esa llamada ya se está pidiendo. No se ha duplicado.",
+        duplicada_en_curso: true });
+    }
+    if (claveEnCurso) llamadasEnCursoServidor.set(claveEnCurso, Date.now());
+    try {
+      const llamada = await llamarSinfonai(o, ses?.taller?.nombre);
+      return res.status(200).json({ ok: true, estado: "llamada_solicitada", ...llamada });
+    } finally {
+      if (claveEnCurso) llamadasEnCursoServidor.delete(claveEnCurso);
+    }
   } catch (e) {
     if (e?.name === "AbortError" && accion === "estado") {
       return res.status(200).json({ ok: true, estado: "llamada_en_curso", finalizada: false, contestada: false, duracion_seg: null, resumen: null, detalle: null });

@@ -52,7 +52,11 @@ export function validarLlamada(o, config, ahora = new Date()) {
   const h = horaMadrid(ahora);
   if (h < 8 || h >= 22) return "Sinfonai solo llama de 8:00 a 22:00";
   const ultima = Date.parse(o.datos?.llamada?.ultima_at || "");
-  if (ultima && ahora - ultima < 10 * 60 * 1000) return "Ya se pidió una llamada hace menos de 10 minutos";
+  const estadoPrevio = String(o.datos?.llamada?.estado || "");
+  // Si la anterior ya terminó mal (no contestó/falló) se puede reintentar
+  // sin esperar: el bloqueo es contra duplicar una llamada viva o hecha.
+  const previaFallida = ["llamada_no_contestada", "llamada_fallida"].includes(estadoPrevio);
+  if (ultima && !previaFallida && ahora - ultima < 10 * 60 * 1000) return "Ya se pidió una llamada hace menos de 10 minutos";
   return "";
 }
 
@@ -100,13 +104,49 @@ async function mcp(id, method, params, session, protocol) {
     return { result: msg.result, session: r.headers.get("mcp-session-id") || session };
   } finally { clearTimeout(timer); }
 }
-async function llamarSinfonai(o, taller) {
+async function sesionMcp() {
   const ini = await mcp(1, "initialize", {
     protocolVersion: "2025-11-25", capabilities: {},
     clientInfo: { name: "asentra", version: "1" },
   });
   const protocol = ini.result?.protocolVersion || "2025-11-25";
   await mcp(0, "notifications/initialized", {}, ini.session, protocol);
+  return { session: ini.session, protocol };
+}
+function textoResultado(result) {
+  return (result?.content || []).map((c) => c.text || "").join(" ").trim();
+}
+function datosResultado(result) {
+  const texto = textoResultado(result);
+  let deTexto = null;
+  try { deTexto = JSON.parse(texto); } catch {}
+  return { ...(deTexto && typeof deTexto === "object" ? deTexto : {}), ...(result?.structuredContent || {}), _texto: texto };
+}
+// «Solicitada» no es «llamada hecha»: Sinfonai acepta con make_call y el
+// resultado real (contestó/no/duración) llega después con wait_for_call.
+export function interpretarLlamada(d) {
+  const estadoCrudo = String(d?.status || d?.estado || d?.state || d?.call_status || "").toLowerCase();
+  const texto = String(d?._texto || "");
+  const duracion = Number(d?.duration_seconds ?? d?.duration ?? d?.duracion_segundos ?? d?.duracion ?? NaN);
+  const resumen = String(d?.summary || d?.resumen || "").trim().slice(0, 300);
+  const sinSaldo = /sin (saldo|minutos)|no (tienes|quedan) minutos|insufficient|out of minutes/i.test(texto + " " + resumen);
+  const fallida = sinSaldo || /fail|error|rejected|rechaz|cancel/.test(estadoCrudo);
+  const noContestada = /no[_ -]?answer|unanswered|no contest|busy|ocupado|voicemail|buzon|buzón/.test(estadoCrudo + " " + texto.toLowerCase());
+  const completada = /complet|finished|ended|done|answered|contestada|finalizada/.test(estadoCrudo);
+  const finalizada = fallida || noContestada || completada || (Number.isFinite(duracion) && completada);
+  const contestada = !fallida && !noContestada && (completada && (!Number.isFinite(duracion) || duracion > 0));
+  return {
+    estado: fallida ? "llamada_fallida" : noContestada ? "llamada_no_contestada"
+      : contestada ? "llamada_hecha" : finalizada ? "llamada_no_contestada" : "llamada_en_curso",
+    finalizada: !!finalizada, contestada: !!contestada,
+    duracion_seg: Number.isFinite(duracion) ? Math.round(duracion) : null,
+    resumen: resumen || null,
+    detalle: sinSaldo ? "Sinfonai no tiene minutos/saldo para llamar."
+      : texto && !texto.startsWith("{") ? texto.slice(0, 300) : null,
+  };
+}
+async function llamarSinfonai(o, taller) {
+  const { session, protocol } = await sesionMcp();
   const r = await mcp(2, "tools/call", {
     name: "make_call",
     arguments: {
@@ -116,15 +156,29 @@ async function llamarSinfonai(o, taller) {
       on_behalf_of: String(taller || "tu taller"),
       instructions: `Llama en español y di exactamente esto, sin añadir compromisos: «${guionCocheListo(o, taller)}» Si pregunta algo que no sabes, dile que el taller le atenderá al recoger el coche.`,
     },
-  }, ini.session, protocol);
+  }, session, protocol);
+  const d = datosResultado(r.result);
   if (r.result?.isError) {
-    const detalle = (r.result?.content || []).map((c) => c.text || "").join(" ").trim().slice(0, 200);
+    const detalle = textoResultado(r.result).slice(0, 200);
     throw new Error("Sinfonai rechazó la llamada" + (detalle ? `: ${detalle}` : "") + ". No se ha llamado a nadie.");
   }
-  const texto = (r.result?.content || []).map((c) => c.text || "").join(" ");
-  let callId = r.result?.structuredContent?.call_id || "";
-  if (!callId) { try { callId = JSON.parse(texto)?.call_id || ""; } catch {} }
-  return { call_id: callId || null };
+  const interp = interpretarLlamada(d);
+  if (interp.estado === "llamada_fallida") {
+    throw new Error((interp.detalle || "Sinfonai no pudo hacer la llamada.") + " No se ha llamado a nadie.");
+  }
+  return { call_id: d.call_id || d.id || null };
+}
+async function estadoSinfonai(callId) {
+  const { session, protocol } = await sesionMcp();
+  const r = await mcp(2, "tools/call", {
+    name: "wait_for_call", arguments: { call_id: callId },
+  }, session, protocol);
+  if (r.result?.isError) {
+    return { estado: "llamada_en_curso", finalizada: false, contestada: false,
+      duracion_seg: null, resumen: null,
+      detalle: textoResultado(r.result).slice(0, 200) || null };
+  }
+  return interpretarLlamada(datosResultado(r.result));
 }
 
 export default async function handler(req, res) {
@@ -135,13 +189,20 @@ export default async function handler(req, res) {
   });
   if (req.method !== "POST") return res.status(405).json({ error: "Método no válido" });
   if (!SUPABASE_URL || !SUPABASE_ANON) return res.status(503).json({ error: "Llamadas no configuradas en servidor" });
-  const { sesion, orden_id } = req.body || {};
+  const { sesion, orden_id, accion } = req.body || {};
   if (!sesion || !orden_id) return res.status(400).json({ error: "Falta sesión o coche" });
   try {
     const ses = await rpc("panel_sesion", { p_sesion: sesion });
     if (ses?.usuario?.rol === "mecanico") return res.status(403).json({ error: "Sin permiso" });
     const ordenes = await rpc("panel_listar", { p_sesion: sesion });
     const o = (ordenes || []).find((x) => String(x.id) === String(orden_id));
+    if (accion === "estado") {
+      const callId = o?.datos?.llamada?.call_id;
+      if (!callId) return res.status(400).json({ error: "Este coche no tiene llamada pedida a Sinfonai" });
+      if (!SINFONAI_KEY) return res.status(503).json({ error: "Falta la clave de Sinfonai en el servidor" });
+      const est = await estadoSinfonai(callId);
+      return res.status(200).json({ ok: true, call_id: callId, ...est });
+    }
     const error = validarLlamada(o, ses?.taller);
     if (error) return res.status(400).json({ error });
     if (!SINFONAI_KEY) return res.status(503).json({
@@ -153,6 +214,9 @@ export default async function handler(req, res) {
     const llamada = await llamarSinfonai(o, ses?.taller?.nombre);
     return res.status(200).json({ ok: true, estado: "llamada_solicitada", ...llamada });
   } catch (e) {
+    if (e?.name === "AbortError" && accion === "estado") {
+      return res.status(200).json({ ok: true, estado: "llamada_en_curso", finalizada: false, contestada: false, duracion_seg: null, resumen: null, detalle: null });
+    }
     return res.status(502).json({ error: e?.name === "AbortError" ? "Sinfonai tardó demasiado. Comprueba antes de reintentar." : (e.message || "Error de llamada") });
   }
 }

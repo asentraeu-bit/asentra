@@ -2428,9 +2428,9 @@ function pintarDetalle(){
  <section class="llamada-plus"><div class="modulo-cabecera"><div><h3 style="margin-top:0">Llamada coche listo · Plan Plus</h3><p class="sub">Sinfonai llama al cliente desde el servidor. No llama sin Plan Plus y permiso del cliente.</p></div><span class="badge ${estadoLlamada.lista?"ok":""}">${estadoLlamada.lista?"Preparada":"Plus"}</span></div>
  <label class="check"><input type="checkbox" id="consentimiento-llamada" ${llamada.consentimiento?"checked":""}><span>El cliente acepta llamada automática cuando el coche esté listo</span></label>
  <p class="sub">Guion:</p><div class="guion">${esc(estadoLlamada.guion)}</div>
- <p class="sub">${estadoLlamada.lista?"Listo: al pulsar, Sinfonai llama al cliente y dice el guion.":"Falta: "+esc(estadoLlamada.faltan.join(", "))+"."}${llamada.estado?" Estado guardado: "+esc(llamada.estado)+".":""}</p>
+ <p class="sub">${estadoLlamada.lista?"Listo: al pulsar, Sinfonai llama al cliente y dice el guion.":"Falta: "+esc(estadoLlamada.faltan.join(", "))+"."}${llamada.estado?" Última llamada: "+esc({llamada_solicitada:"pedida, esperando resultado",llamada_en_curso:"en curso",llamada_hecha:"hecha, el cliente contestó",llamada_no_contestada:"no la cogió nadie",llamada_fallida:"falló en Sinfonai",permiso_guardado:"permiso guardado",sin_permiso:"sin permiso"}[llamada.estado]||llamada.estado)+(llamada.duracion_seg!=null?" ("+llamada.duracion_seg+" s)":"")+".":""}${llamada.resumen?" "+esc(llamada.resumen):""}</p>
  <div class="acciones"><button class="small" id="guardar-consentimiento-llamada" type="button">Guardar permiso</button>
- <button class="small" id="preparar-llamada-plus" type="button">Llamar coche listo</button></div></section>
+ <button class="small" id="preparar-llamada-plus" type="button">Llamar coche listo</button>${llamada.call_id&&["llamada_solicitada","llamada_en_curso"].includes(llamada.estado)?'<button class="small" id="comprobar-llamada-ia" type="button">Comprobar resultado</button>':""}</div></section>
 
  </div></details>
  <details class="ficha-det"><summary>Estado manual<span>${esc(ESTADOS[o.estado]||o.estado)}</span></summary><div class="ficha-det-cuerpo">
@@ -2934,13 +2934,41 @@ function pintarDetalle(){
   const r=await fetch("/api/llamada",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sesion,orden_id:o.id})});
   const d=await r.json().catch(()=>null);
   if(!r.ok)throw new Error(d?.error||"Sinfonai no pudo llamar");
-  o.datos={...o.datos,llamada:{...(o.datos?.llamada||{}),estado:"llamada_solicitada",proveedor:"Sinfonai",guion:estado.guion,ultima_at:new Date().toISOString(),call_id:d.call_id||null,por:nombreUsuario()},
-   avisado_at:new Date().toISOString(),avisado_por:"Llamada IA Sinfonai"};
-  hist("Llamada coche listo solicitada a Sinfonai",d.call_id?"ID "+d.call_id:"Sin ID devuelto");
-  await guardarY("Llamada IA solicitada a Sinfonai.");
+  o.datos={...o.datos,llamada:{...(o.datos?.llamada||{}),estado:"llamada_solicitada",proveedor:"Sinfonai",guion:estado.guion,ultima_at:new Date().toISOString(),call_id:d.call_id||null,por:nombreUsuario(),resultado_at:null,duracion_seg:null,resumen:null}};
+  hist("Llamada coche listo pedida a Sinfonai",d.call_id?"ID "+d.call_id:"Sin ID devuelto");
+  await guardarY("Llamada pedida a Sinfonai. Comprobando si contestan…");
+  comprobarLlamadaIA(o,true);
   return true;
  }
  document.getElementById("preparar-llamada-plus").onclick=async()=>{try{await ejecutarLlamadaIA();}catch(e){aviso(e.message);}};
+ async function comprobarLlamadaIA(orden,repetir){
+  for(let i=0;i<(repetir?18:1);i++){
+   if(i)await new Promise(r=>setTimeout(r,10000));
+   let d=null;
+   try{
+    const r=await fetch("/api/llamada",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sesion,orden_id:orden.id,accion:"estado"})});
+    d=await r.json().catch(()=>null);
+    if(!r.ok)throw new Error(d?.error||"No se pudo comprobar la llamada");
+   }catch(e){if(!repetir)aviso(e.message);continue;}
+   if(!d.finalizada)continue;
+   const ll={...(orden.datos?.llamada||{}),estado:d.estado,resultado_at:new Date().toISOString(),duracion_seg:d.duracion_seg,resumen:d.resumen||d.detalle||null};
+   if(d.contestada){
+    orden.datos={...orden.datos,llamada:ll,avisado_at:new Date().toISOString(),avisado_por:"Llamada IA Sinfonai"};
+    hist("Llamada IA hecha: el cliente contestó",d.duracion_seg!=null?d.duracion_seg+" s":"");
+    await guardarY("Llamada hecha: contestó"+(d.duracion_seg!=null?" ("+d.duracion_seg+" s)":"")+". Cliente avisado.");
+   }else{
+    const datos={...orden.datos,llamada:ll};
+    if(datos.avisado_por==="Llamada IA Sinfonai"){delete datos.avisado_at;delete datos.avisado_por;}
+    orden.datos=datos;
+    hist("Llamada IA sin éxito",d.estado==="llamada_no_contestada"?"No contestó":"Falló");
+    await guardarY(d.estado==="llamada_no_contestada"?"La llamada no la cogió nadie. No cuenta como avisado; puedes reintentar.":"La llamada falló en Sinfonai. No cuenta como avisado; puedes reintentar.");
+   }
+   return;
+  }
+  if(repetir)aviso("Sinfonai aún no da el resultado. Pulsa «Comprobar resultado» en un rato.");
+ }
+ const btnComprobar=document.getElementById("comprobar-llamada-ia");
+ if(btnComprobar)btnComprobar.onclick=async()=>{aviso("Comprobando con Sinfonai…");await comprobarLlamadaIA(o,false);};
  const guardarCorreoOptin=async()=>{
   const email=document.getElementById("email-factura").value.trim();
   if(email&&!emailValido(email))throw new Error("Ese correo no parece válido.");

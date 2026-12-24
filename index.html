@@ -598,7 +598,58 @@ const r2=n=>Math.round(Number(n||0)*100)/100;
 const aCent=v=>{const t=String(v??"").trim().replace(/\s/g,"").replace(",",".");if(!t||isNaN(Number(t)))return 0;const neg=t.startsWith("-");const[a,b=""]=t.replace("-","").split(".");const c=parseInt(a||"0",10)*100+parseInt((b+"00").slice(0,2),10)+(parseInt((b+"000")[2]||"0",10)>=5?1:0);return neg?-c:c;};
 const deCent=c=>c/100;
 const importe=v=>deCent(aCent(v));
-function siguienteNumeroFactura(){const ano=new Date().getFullYear();const nums=ordenes.map(x=>{const m=String(x.factura_numero||"").match(new RegExp("^F-"+ano+"-(\\d+)$"));return m?parseInt(m[1],10):0;});return "F-"+ano+"-"+String(Math.max(0,...nums)+1).padStart(4,"0");}
+function siguienteNumeroFactura(excluidos){
+ const ano=new Date().getFullYear();
+ const nums=ordenes.map(x=>{const m=String(x.factura_numero||"").match(new RegExp("^F-"+ano+"-(\\d+)$"));return m?parseInt(m[1],10):0;});
+ (excluidos||[]).forEach(n=>{const m=String(n||"").match(new RegExp("^F-"+ano+"-(\\d+)$"));if(m)nums.push(parseInt(m[1],10));});
+ return "F-"+ano+"-"+String(Math.max(0,...nums)+1).padStart(4,"0");}
+function esErrorFacturaDuplicada(e){return/factura_unica|duplicate key|already exists|unique constraint/i.test(String(e&&e.message||e||""));}
+function esRpcNoExiste(e){return/could not find|does not exist|not found|404|PGRST202/i.test(String(e&&e.message||e||""));}
+// Numeración de factura sin duplicados entre móviles (v45).
+// Camino preferido: RPC atómica panel_emitir_factura (SQL al final de
+// supabase.sql, con bloqueo asesor + fila bloqueada). Si esa RPC aún no está
+// aplicada en Supabase, se usa el mecanismo atómico ya existente: el índice
+// único ordenes_factura_unica del servidor. Dos móviles pueden calcular el
+// mismo número, pero solo uno guarda; el otro recibe el error de duplicado,
+// recarga, coge el siguiente y reintenta. Sin cobertura no se emite factura:
+// un número encolado en el móvil podría chocar al sincronizar.
+async function emitirFacturaAtomica(o){
+ if(o.factura_numero)return o.factura_numero;
+ if(!navigator.onLine||modoOffline)throw new Error("Sin cobertura no se emite la factura: el número lo da el servidor para que no se duplique entre móviles. Busca cobertura y pulsa otra vez.");
+ try{
+  const d=await rpc("panel_emitir_factura",{p_sesion:sesion,p_orden_id:o.id});
+  const numero=typeof d==="string"?d:d?.factura_numero;
+  if(numero){o.factura_numero=numero;
+   o.datos={...o.datos,factura_at:o.datos?.factura_at||new Date().toISOString()};
+   if(!["cobrado","entregado"].includes(o.estado))o.estado="facturado";
+   o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Factura emitida "+numero,porque:"Número asignado por el servidor"}];
+   await guardar(o);return numero;}
+ }catch(e){if(!esRpcNoExiste(e))throw e;}
+ const probados=new Set(),histBase=(o.historial||[]).length;
+ for(let intento=1;intento<=6;intento++){
+  await cargar();
+  const fresca=ordenes.find(x=>x.id===o.id);
+  if(fresca?.factura_numero){o.factura_numero=fresca.factura_numero;return o.factura_numero;}
+  const numero=siguienteNumeroFactura(probados);
+  o.factura_numero=numero;
+  o.datos={...o.datos,factura_at:new Date().toISOString()};
+  if(!["cobrado","entregado"].includes(o.estado))o.estado="facturado";
+  o.historial=[...(o.historial||[]).slice(0,histBase),
+   {cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Factura emitida "+numero,porque:"Número único confirmado por el servidor"}];
+  try{
+   const envio={...o};if(String(envio.id||"").startsWith("offline-"))delete envio.id;
+   await rpc("panel_guardar_orden",{p_sesion:sesion,p_orden:envio});
+   await cargar();return numero;
+  }catch(e){
+   o.factura_numero=null;
+   if(esErrorFacturaDuplicada(e)&&intento<6){probados.add(numero);continue;}
+   o.historial=(o.historial||[]).slice(0,histBase);
+   if(esFalloRed(e))throw new Error("Se cortó la conexión al emitir. Revisa la ficha: si el servidor guardó la factura, su número aparecerá; si no, pulsa otra vez.");
+   throw e;
+  }
+ }
+ throw new Error("No se pudo asignar número de factura tras varios intentos. Recarga la ficha y prueba otra vez.");
+}
 function excepcionGerencial(texto){let m=prompt(texto+"\nExcepción gerencial: motivo escrito (mínimo 10 caracteres) o cancela:");if(m===null)return null;m=m.trim();while(m.length<10){m=prompt("Motivo demasiado corto ("+m.length+"/10). Escribe el motivo completo o cancela:");if(m===null)return null;m=m.trim();}return m;}
 const fecha=f=>f?new Date(f).toLocaleString("es-ES",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
 let avisoTimer=null;function aviso(t,ok){const m=document.getElementById("msg");if(!m)return;m.textContent=t;m.className="msg "+(ok?"ok":"err");m.onclick=()=>{m.className="msg";clearTimeout(avisoTimer);};clearTimeout(avisoTimer);avisoTimer=setTimeout(()=>{m.className="msg";},ok?3500:7000);if(ok&&navigator.vibrate)try{navigator.vibrate(12);}catch(e){}}
@@ -684,7 +735,12 @@ window.sincronizarPendientes=async(manual=false)=>{
  try{
   for(const item of [...cola]){
    const o={...item.orden};if(String(o.id||"").startsWith("offline-"))delete o.id;
-   await rpc("panel_guardar_orden",{p_sesion:sesion,p_orden:o});
+   try{await rpc("panel_guardar_orden",{p_sesion:sesion,p_orden:o});}
+   catch(e){
+    if(!esErrorFacturaDuplicada(e)||!o.factura_numero)throw e;
+    await cargar();o.factura_numero=siguienteNumeroFactura([o.factura_numero]);
+    await rpc("panel_guardar_orden",{p_sesion:sesion,p_orden:o});
+   }
    cola=cola.filter(x=>x.clave!==item.clave);guardarCola(cola);
   }
   modoOffline=false;await cargar();pintar();aviso("Cambios sin cobertura enviados a Asentra.",true);
@@ -3025,11 +3081,7 @@ function pintarDetalle(){
   if(o.factura_numero)return true;
   const b=bloqueo({...o,autorizacion:document.getElementById("autorizacion").checked});
   if(b){const motivo=excepcionGerencial("Bloqueo: "+b+". Quieres facturar.");if(!motivo)return false;hist("Factura con salto de bloqueo",motivo);}
-  o.factura_numero=siguienteNumeroFactura();
-  o.datos={...o.datos,factura_at:new Date().toISOString()};
-  if(!["cobrado","entregado"].includes(o.estado))o.estado="facturado";
-  hist("Factura emitida "+o.factura_numero);
-  await guardar(o);
+  await emitirFacturaAtomica(o);
   return true;
  }
  async function abrirHojaFactura(){
@@ -3488,9 +3540,8 @@ function pintarDetalle(){
   if(["cobrado","entregado"].includes(o.estado))return aviso("Ese coche ya está cerrado");
   const b=bloqueo({...o,autorizacion:document.getElementById("autorizacion").checked});
   if(b){const motivo=excepcionGerencial("Bloqueo: "+b+". Quieres facturar.");if(!motivo)return;hist("Factura con salto de bloqueo",motivo);}
-  o.factura_numero=o.factura_numero||siguienteNumeroFactura();
-  o.datos={...o.datos,factura_at:new Date().toISOString()};
-  o.estado="facturado";hist("Factura emitida "+o.factura_numero);await guardarY("Factura "+o.factura_numero+" emitida.");
+  try{await emitirFacturaAtomica(o);}catch(e){return aviso(e.message);}
+  pintar();aviso("Factura "+o.factura_numero+" emitida.",true);
  };
  const checkCobro=()=>{const s=deCent(["cob-aseg","cob-franq","cob-cli"].reduce((sum,id)=>sum+aCent(document.getElementById(id).value),0));
   document.getElementById("cobrocheck").textContent=s===r2(o.total)?"Cuadra con el total "+eur(o.total):"Suma "+eur(s)+" y el total es "+eur(o.total);return s;};

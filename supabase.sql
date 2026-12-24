@@ -1323,3 +1323,68 @@ language sql security definer set search_path=public,extensions as $$
  from ordenes o cross join taller_config c
  where o.token=p_token and c.id=1;
 $$;
+
+-- ===== v45/v46 (2026-12-24): factura atómica + PIN jefe en servidor =====
+-- Idempotente: se puede ejecutar varias veces. La app funciona sin esto
+-- (índice único + reintento, y taller_login para el PIN jefe); con esto,
+-- el número lo asigna el servidor en una sola transacción bloqueada.
+create unique index if not exists ordenes_factura_unica
+  on public.ordenes(factura_numero) where factura_numero is not null;
+
+create or replace function public.panel_emitir_factura(p_sesion text,p_orden_id uuid)
+returns jsonb
+language plpgsql security definer set search_path=public,extensions as $$
+declare u record; o public.ordenes; v_ano text; v_num int; v_factura text;
+begin
+ select * into u from sesion_usuario(p_sesion);
+ if not found then raise exception 'Sesión caducada'; end if;
+ if u.rol='mecanico' then raise exception 'El mecánico no emite facturas'; end if;
+ -- Un solo emisor a la vez en todo el taller: sin duplicados entre móviles.
+ perform pg_advisory_xact_lock(hashtext('asentra_emitir_factura'));
+ select * into o from ordenes where id=p_orden_id for update;
+ if not found then raise exception 'Orden no encontrada'; end if;
+ if o.factura_numero is not null and o.factura_numero<>'' then
+   return jsonb_build_object('factura_numero',o.factura_numero,'ya_existia',true);
+ end if;
+ v_ano=to_char(now(),'YYYY');
+ select coalesce(max((substring(factura_numero from '^F-'||v_ano||'-([0-9]+)$'))::int),0)+1
+   into v_num from ordenes where factura_numero like 'F-'||v_ano||'-%';
+ v_factura='F-'||v_ano||'-'||lpad(v_num::text,4,'0');
+ update ordenes set factura_numero=v_factura,
+   datos=coalesce(datos,'{}'::jsonb)||jsonb_build_object('factura_at',now()),
+   estado=case when estado in ('cobrado','entregado') then estado else 'facturado' end,
+   updated_at=now()
+  where id=o.id;
+ return jsonb_build_object('factura_numero',v_factura,'ya_existia',false);
+end $$;
+
+-- Valida que un PIN es de un jefe (PIN del taller o empleado jefe activo)
+-- sin crear sesión nueva. Recepción y mecánico nunca devuelven ok.
+create or replace function public.panel_validar_pin_jefe(p_sesion text,p_pin text)
+returns jsonb
+language plpgsql security definer set search_path=public,extensions as $$
+declare u record; c public.taller_config; e public.empleados;
+begin
+ select * into u from sesion_usuario(p_sesion);
+ if not found then raise exception 'Sesión caducada'; end if;
+ if coalesce(p_pin,'') !~ '^[0-9]{4,8}$' then
+   return jsonb_build_object('ok',false,'error','PIN de 4 a 8 dígitos');
+ end if;
+ select * into c from taller_config where id=1;
+ if c.pin_bloqueado_hasta is not null and c.pin_bloqueado_hasta>now() then
+   return jsonb_build_object('ok',false,'error','Demasiados intentos. Espera unos minutos.');
+ end if;
+ if c.pin_hash is not null
+    and c.pin_hash=encode(digest(p_pin,'sha256'),'hex') then
+   return jsonb_build_object('ok',true,'nombre','Jefe');
+ end if;
+ select * into e from empleados
+  where activo and rol='jefe'
+    and pin_busqueda=encode(digest(p_pin,'sha256'),'hex')
+    and pin_hash=crypt(p_pin,pin_hash) limit 1;
+ if found then return jsonb_build_object('ok',true,'nombre',e.nombre); end if;
+ return jsonb_build_object('ok',false,'error','Ese PIN no es de un jefe');
+end $$;
+
+grant execute on function public.panel_emitir_factura(text,uuid),
+  public.panel_validar_pin_jefe(text,text) to anon,authenticated;

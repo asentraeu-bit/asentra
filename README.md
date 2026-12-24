@@ -193,3 +193,9 @@ GitHub: push bloqueado (403) hasta que el dueño seleccione el repo `asentraeu-b
 - El jefe pone una vez el enlace de reseñas de su ficha de Google en Ajustes (solo enlaces https de Google/g.page; servidor ya exige jefe para guardar ajustes).
 - Al cerrar/entregar un coche sale hoja «Coche entregado» con WhatsApp, correo, QR en persona y copiar texto; nada se envía solo, el taller pulsa enviar. Texto corto y honesto, sin pedir estrellas ni incentivos.
 - Se marca pedida una sola vez por coche (`datos.resena.pedida_at/via/por` + historial); si ya se pidió, la hoja lo dice y no se vuelve a marcar. Botón «Pedir reseña Google» en Dinero y factura de la ficha. Caché `asentra-v44`.
+
+## v45 (2026-12-24): numeración de facturas sin duplicados entre móviles
+- Emitir factura exige cobertura: el número ya no se inventa en el móvil ni queda encolado sin red.
+- Camino preferido: RPC atómica `panel_emitir_factura` (SQL idempotente al final de `supabase.sql`: bloqueo asesor + fila bloqueada + máximo+1 en una transacción; si el coche ya tenía factura devuelve la misma).
+- Sin esa RPC aplicada, la app usa el mecanismo atómico ya existente en servidor: índice único `ordenes_factura_unica`. Si dos móviles calculan el mismo número, solo uno guarda; el otro recibe el duplicado, recarga, coge el siguiente y reintenta (hasta 6). Si otro móvil ya facturó ese coche, se adopta su número. La cola sin cobertura antigua renumera una vez si su número choca al sincronizar.
+- Pendiente de aplicar en Supabase el bloque v45/v46 de `supabase.sql` (sin conector Supabase autorizado en Muse); hasta entonces manda el índice único + reintento. Caché `asentra-v45`.

@@ -1673,7 +1673,7 @@ window.buscarPreciosPublicos=async(id,i)=>{
 window.elegirPrecioPublico=async(id,i,j)=>{
  const o=ordenes.find(x=>x.id===id),p=o?.piezas?.[i],x=preciosPublicos[id+"-"+i]?.ofertas?.[j];
  if(!o||!p||!x)return;
- const oferta={proveedor:x.proveedor,precio:x.precio,envio:x.envio||0,plazo_dias:x.plazo_dias||null,
+ const oferta={proveedor:x.proveedor,precio:x.precio,envio:x.envio,plazo_dias:x.plazo_dias||null,
   stock:x.stock||"",url:urlCompraValida(x.url),actualizada_at:x.consultada_at||new Date().toISOString(),
   fuente:x.fuente||x.proveedor,publico:true};
  p.ofertas=[...(p.ofertas||[]).filter(y=>String(y.proveedor||"").toLowerCase()!==x.proveedor.toLowerCase()),oferta];

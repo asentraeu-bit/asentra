@@ -122,7 +122,7 @@ async function fuentePublica(f, consulta, refNorm) {
     if (!busq.ok) return { fuente: f.nombre, estado: "sin_respuesta", ofertas: [] };
 
     const directas = productosJsonLd(busq.cuerpo, busq.url)
-      .filter((p) => refNorm.length < 4 || norm(p.titulo + p.url).includes(refNorm) || norm(texto(busq.cuerpo)).includes(refNorm));
+      .filter((p,_,arr) => refNorm.length < 4 || norm(p.titulo + p.url).includes(refNorm) || arr.length === 1);
     const ofertas = [];
     for (const p of directas.slice(0, 3))
       ofertas.push({ proveedor: f.nombre, ...p, fuente: f.nombre, consultada_at: ahora, publico: true });

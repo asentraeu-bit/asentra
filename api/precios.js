@@ -1,0 +1,191 @@
+// Precios públicos orientativos de recambios, dentro de Asentra.
+// Solo páginas públicas sin cuenta. Si una fuente bloquea (403/429) o exige
+// cuenta, se descarta sin trucos. Nada de precios inventados: cada oferta
+// lleva fuente, enlace y fecha de consulta. Caché 6 h por búsqueda.
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SUPABASE_ANON = process.env.SUPABASE_ANON_KEY;
+const CACHE_MS = 6 * 60 * 60 * 1000;
+const cache = new Map();
+const llamadas = [];
+
+async function rpc(nombre, args) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${nombre}`, {
+    method: "POST",
+    headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${SUPABASE_ANON}`, "Content-Type": "application/json" },
+    body: JSON.stringify(args),
+  });
+  const t = await r.text();
+  let d = null;
+  try { d = t ? JSON.parse(t) : null; } catch {}
+  if (!r.ok) throw new Error((d && (d.message || d.hint)) || `Error ${r.status}`);
+  return d;
+}
+
+const norm = (s) => String(s || "").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Z0-9]/g, "");
+const texto = (html) => String(html || "")
+  .replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ")
+  .replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&")
+  .replace(/\s+/g, " ").trim();
+
+async function bajar(url, ms = 9000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const r = await fetch(url, {
+      signal: ctrl.signal, redirect: "follow",
+      headers: {
+        "User-Agent": "Asentra/1.0 (+https://asentra.vercel.app; comparador precios publicos taller)",
+        "Accept": "text/html,application/xhtml+xml,application/json",
+        "Accept-Language": "es-ES,es;q=0.9",
+      },
+    });
+    const cuerpo = (await r.text()).slice(0, 900000);
+    return { ok: r.ok, status: r.status, url: r.url || url, cuerpo };
+  } finally { clearTimeout(timer); }
+}
+
+// Productos con oferta en JSON-LD (lo que la tienda publica para buscadores).
+function productosJsonLd(html, base) {
+  const salida = [];
+  const bloques = String(html).match(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi) || [];
+  for (const b of bloques) {
+    const json = b.replace(/^<script[^>]*>/i, "").replace(/<\/script>$/i, "").trim();
+    let datos;
+    try { datos = JSON.parse(json); } catch { continue; }
+    const pila = Array.isArray(datos) ? [...datos] : [datos];
+    while (pila.length) {
+      const n = pila.pop();
+      if (!n || typeof n !== "object") continue;
+      if (Array.isArray(n)) { pila.push(...n); continue; }
+      if (n["@graph"]) pila.push(n["@graph"]);
+      if (n.itemListElement) pila.push(n.itemListElement);
+      if (n.item) pila.push(n.item);
+      const tipo = String(n["@type"] || "");
+      if (/Product/i.test(tipo) && n.offers) {
+        const ofertas = Array.isArray(n.offers) ? n.offers : [n.offers];
+        for (const of of ofertas) {
+          const precio = Number(String(of.price ?? of.lowPrice ?? "").replace(",", "."));
+          if (!(precio > 0 && precio < 20000)) continue;
+          let url = String(of.url || n.url || base || "");
+          try { url = new URL(url, base).href; } catch {}
+          salida.push({
+            titulo: String(n.name || "").slice(0, 140),
+            precio: Math.round(precio * 100) / 100,
+            envio: null, plazo_dias: null,
+            stock: /InStock/i.test(String(of.availability || "")) ? "En stock según la tienda"
+              : /OutOfStock|SoldOut/i.test(String(of.availability || "")) ? "Sin stock según la tienda" : "",
+            url,
+          });
+        }
+      }
+    }
+  }
+  return salida;
+}
+
+// Enlaces de producto de una página de búsqueda que mencionan la referencia.
+function enlacesCandidatos(html, base, refNorm, consulta) {
+  const vistos = new Set(), salida = [];
+  const re = /<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  let m;
+  while ((m = re.exec(html)) && salida.length < 40) {
+    let url;
+    try { url = new URL(m[1].replace(/&amp;/g, "&"), base); } catch { continue; }
+    if (!/^https?:$/.test(url.protocol)) continue;
+    const clave = url.origin + url.pathname;
+    if (vistos.has(clave)) continue;
+    const hay = norm(url.pathname + " " + texto(m[2]));
+    const acierta = refNorm.length >= 4 ? hay.includes(refNorm)
+      : consulta.split(/\s+/).filter((w) => w.length > 3).every((w) => hay.includes(norm(w)));
+    if (!acierta) continue;
+    if (/\/(buscar|search|busqueda|categoria|category|marca|brand)\b/i.test(url.pathname)) continue;
+    vistos.add(clave);
+    salida.push(url.href);
+  }
+  return salida.slice(0, 3);
+}
+
+const FUENTES = [
+  { id: "oscaro", nombre: "Oscaro", buscar: (q) => `https://www.oscaro.es/search?q=${encodeURIComponent(q)}` },
+  { id: "autodoc", nombre: "AUTODOC", buscar: (q) => `https://www.autodoc.es/search?keyword=${encodeURIComponent(q)}` },
+  { id: "endado", nombre: "Endado", buscar: (q) => `https://www.endado.com/buscar?controller=search&s=${encodeURIComponent(q)}` },
+  { id: "misterauto", nombre: "Mister Auto", buscar: (q) => `https://www.mister-auto.es/search/?q=${encodeURIComponent(q)}` },
+  { id: "recambioscoches", nombre: "Recambioscoches.es", buscar: (q) => `https://www.recambioscoches.es/search?keyword=${encodeURIComponent(q)}` },
+];
+
+async function fuentePublica(f, consulta, refNorm) {
+  const ahora = new Date().toISOString();
+  try {
+    const busq = await bajar(f.buscar(consulta));
+    if (busq.status === 403 || busq.status === 429)
+      return { fuente: f.nombre, estado: "bloqueada", ofertas: [] };
+    if (!busq.ok) return { fuente: f.nombre, estado: "sin_respuesta", ofertas: [] };
+
+    const directas = productosJsonLd(busq.cuerpo, busq.url)
+      .filter((p) => refNorm.length < 4 || norm(p.titulo + p.url).includes(refNorm) || norm(texto(busq.cuerpo)).includes(refNorm));
+    const ofertas = [];
+    for (const p of directas.slice(0, 3))
+      ofertas.push({ proveedor: f.nombre, ...p, fuente: f.nombre, consultada_at: ahora, publico: true });
+
+    if (!ofertas.length) {
+      for (const enlace of enlacesCandidatos(busq.cuerpo, busq.url, refNorm, consulta)) {
+        const prod = await bajar(enlace, 8000).catch(() => null);
+        if (!prod || !prod.ok) continue;
+        if (refNorm.length >= 4 && !norm(texto(prod.cuerpo)).includes(refNorm)) continue;
+        for (const p of productosJsonLd(prod.cuerpo, prod.url).slice(0, 2))
+          ofertas.push({ proveedor: f.nombre, ...p, url: p.url || prod.url, fuente: f.nombre, consultada_at: ahora, publico: true });
+        if (ofertas.length >= 3) break;
+      }
+    }
+    // Sin duplicados por enlace+precio.
+    const unicas = [...new Map(ofertas.map((o) => [o.url + "|" + o.precio, o])).values()];
+    return { fuente: f.nombre, estado: unicas.length ? "ok" : "sin_resultados", ofertas: unicas };
+  } catch {
+    return { fuente: f.nombre, estado: "sin_respuesta", ofertas: [] };
+  }
+}
+
+// WooCommerce Store API: catálogo público pensado para leerse sin cuenta.
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") return res.status(405).json({ error: "Método no válido" });
+  if (!SUPABASE_URL || !SUPABASE_ANON)
+    return res.status(503).json({ error: "Precios no configurados en servidor" });
+  const { sesion, referencia, pieza, coche } = req.body || {};
+  if (!sesion) return res.status(401).json({ error: "Sesión caducada" });
+  const ref = String(referencia || "").trim().slice(0, 60);
+  const consulta = (ref || [pieza, coche].filter(Boolean).join(" ")).trim().slice(0, 120);
+  if (consulta.length < 3)
+    return res.status(400).json({ error: "Pon la referencia de la pieza o pieza + coche para buscar precios." });
+  try {
+    const ses = await rpc("panel_sesion", { p_sesion: sesion });
+    if (!ses?.usuario) return res.status(401).json({ error: "Sesión caducada" });
+    if (ses.usuario.rol === "mecanico") return res.status(403).json({ error: "Sin permiso" });
+
+    const clave = norm(consulta);
+    const guardado = cache.get(clave);
+    if (guardado && Date.now() - guardado.cuando < CACHE_MS)
+      return res.status(200).json({ ...guardado.body, cache: true });
+
+    const ahora = Date.now();
+    while (llamadas.length && ahora - llamadas[0] > 60 * 60 * 1000) llamadas.shift();
+    if (llamadas.length >= 60)
+      return res.status(429).json({ error: "Muchas búsquedas esta hora. Reintenta más tarde o pide precio a tu distribuidor." });
+    llamadas.push(ahora);
+
+    const refNorm = norm(ref);
+    const resultados = await Promise.all(FUENTES.map((f) => fuentePublica(f, consulta, refNorm)));
+    const ofertas = resultados.flatMap((r) => r.ofertas)
+      .sort((a, b) => a.precio - b.precio).slice(0, 12);
+    const body = {
+      consulta, referencia: ref, ofertas,
+      fuentes: resultados.map((r) => ({ fuente: r.fuente, estado: r.estado, n: r.ofertas.length })),
+      consultada_at: new Date().toISOString(),
+      aviso: "Precio público orientativo, tu distribuidor puede darte otro. Envío y plazo solo si la tienda los publica.",
+    };
+    if (ofertas.length) cache.set(clave, { cuando: ahora, body });
+    return res.status(200).json(body);
+  } catch (e) {
+    return res.status(502).json({ error: "No se pudieron buscar precios públicos ahora. Pide precio a tu distribuidor." });
+  }
+}

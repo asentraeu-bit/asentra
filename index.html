@@ -122,7 +122,7 @@ nav button{min-height:48px;padding:10px 14px;color:#48484a;font-weight:700;white
 @media(max-width:380px){.wrap{padding-bottom:104px!important}nav{grid-template-columns:none!important}}
 .modulo-cabecera{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.modulo-cabecera .badge{flex:none;margin-top:2px}
 .ofertas{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.oferta{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:9px;background:#fbfbfd}.oferta.mejor{border-color:rgba(36,138,61,.45);background:#e6f4ea}.oferta b{overflow-wrap:anywhere}.oferta .precio{font-size:19px;font-weight:850;white-space:nowrap}.oferta-form{display:grid;grid-template-columns:1.2fr .7fr .7fr .7fr;gap:8px;margin-top:10px}.oferta-form input{padding:12px}.oferta-form .url{grid-column:1/-1}@media(max-width:640px){.oferta-form{grid-template-columns:1fr 1fr}.oferta{flex-direction:column}.oferta .precio{white-space:normal}}
-.proveedor-fav{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}.proveedor-fav select{min-height:52px;font-size:17px}.proveedor-abrir{min-height:52px;padding:12px 18px;background:var(--blue);color:#fff;border-radius:12px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}.pedir-precio{margin-top:12px;padding:14px;border-radius:14px;background:#f2f2f7}.pedir-precio h4{margin:0 0 6px;font-size:17px}.pedir-precio .acciones button,.pedir-precio .acciones a{min-height:50px;flex:1 1 140px}.pedir-precio a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}@media(max-width:640px){.proveedor-fav{grid-template-columns:1fr}.proveedor-abrir{width:100%}}
+.proveedor-fav{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}.proveedor-fav select{min-height:52px;font-size:17px}.proveedor-abrir{min-height:52px;padding:12px 18px;background:var(--blue);color:#fff;border-radius:12px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}.precios-publicos{margin-top:12px;padding:14px;border-radius:14px;background:#fff;border:1px solid var(--line,#e5e5ea)}.precios-publicos h4{margin:0 0 6px;font-size:17px}.buscar-precios{min-height:56px;width:100%;font-size:17px;font-weight:700;background:var(--blue);color:#fff;border:0;border-radius:12px}.precio-publico{display:grid;grid-template-columns:1fr auto;gap:10px;padding:12px 0;border-top:1px solid #eee}.precio-publico .importe{font-size:22px;font-weight:800}.pedir-precio{margin-top:12px;padding:14px;border-radius:14px;background:#f2f2f7}.pedir-precio h4{margin:0 0 6px;font-size:17px}.pedir-precio .acciones button,.pedir-precio .acciones a{min-height:50px;flex:1 1 140px}.pedir-precio a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}@media(max-width:640px){.proveedor-fav{grid-template-columns:1fr}.proveedor-abrir{width:100%}}
 .presencial,.correo-factura,.llamada-plus{border:1px solid var(--line);border-radius:19px;padding:16px;margin-top:14px;background:#fbfbfd}.presencial canvas{height:170px}.guion{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px;line-height:1.5}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
@@ -1635,6 +1635,55 @@ window.abrir=id=>{if(esMecanico()){vista="mecanico";pintar();return;}detalleId=i
 function datoPieza(etiqueta,valor,falta=false){
  return`<div><span>${esc(etiqueta)}</span><b class="${falta?"pieza-falta":""}">${esc(valor||"—")}</b></div>`;
 }
+
+const preciosPublicos={};
+function cocheTexto(o){const v=o?.datos?.vehiculo||{};return [v.marca,v.modelo,v.ano].filter(Boolean).join(" ");}
+function bloquePreciosPublicos(o,p,i){
+ const clave=o.id+"-"+i,est=preciosPublicos[clave];
+ const consulta=p.referencia||[p.nombre,cocheTexto(o)].filter(Boolean).join(" ");
+ let cuerpo="";
+ if(est?.cargando)cuerpo='<p class="sub">Buscando en Oscaro, AUTODOC, Endado, Mister Auto y Recambioscoches.es…</p>';
+ else if(est?.error)cuerpo='<p class="sub">'+esc(est.error)+'</p>';
+ else if(est?.ofertas?.length)cuerpo=est.ofertas.map((x,j)=>`<div class="precio-publico"><div><b>${esc(x.proveedor)}</b> <span class="badge blue">Público</span>
+   <div class="sub">${esc(x.titulo||p.nombre)}${x.stock?" · "+esc(x.stock):""}${x.envio!=null?" · envío "+eur(x.envio):" · envío no publicado"}${x.plazo_dias?" · plazo "+esc(x.plazo_dias)+" días":""}</div>
+   <div class="sub">Fuente: ${esc(x.fuente||x.proveedor)} · consultado ${fecha(x.consultada_at||est.consultada_at)}</div>
+   <div class="acciones"><button class="small" onclick="elegirPrecioPublico('${o.id}',${i},${j})">Elegir esta</button>
+   ${x.url?`<a class="btn" style="background:var(--blue)" target="_blank" rel="noopener noreferrer" href="${esc(x.url)}">Ver en tienda</a>`:""}</div></div>
+   <div class="importe">${eur(x.precio)}</div></div>`).join("")
+   +'<p class="sub">Precio público orientativo, tu distribuidor puede darte otro.</p>';
+ else if(est)cuerpo='<p class="sub">Sin precio público fiable para esa referencia. Pide precio a tu distribuidor abajo.</p>';
+ return`<div class="precios-publicos"><h4>Precios públicos dentro de Asentra</h4>
+ <p class="sub">Busca por referencia en tiendas públicas españolas/europeas. Sin cuenta y sin inventar stock.</p>
+ <input id="consulta-precios-${o.id}-${i}" value="${esc(est?.consulta||consulta)}" placeholder="Referencia o pieza + coche" aria-label="Referencia para buscar precios">
+ <div class="acciones"><button class="buscar-precios" onclick="buscarPreciosPublicos('${o.id}',${i})" ${est?.cargando?"disabled":""}>${est?.cargando?"Buscando…":"Buscar precios"}</button></div>${cuerpo}</div>`;
+}
+window.buscarPreciosPublicos=async(id,i)=>{
+ const o=ordenes.find(x=>x.id===id),p=o?.piezas?.[i];if(!o||!p)return;
+ const consulta=document.getElementById("consulta-precios-"+id+"-"+i)?.value.trim()||p.referencia||p.nombre;
+ const clave=id+"-"+i;preciosPublicos[clave]={cargando:true,consulta};pintar();
+ try{
+  const r=await fetch("/api/precios",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({sesion,referencia:p.referencia&&consulta===p.referencia?p.referencia:"",pieza:consulta,coche:cocheTexto(o)})});
+  const d=await r.json().catch(()=>null);
+  if(!r.ok)throw new Error(d?.error||"No se pudieron buscar precios.");
+  preciosPublicos[clave]={...d,consulta};
+ }catch(e){preciosPublicos[clave]={error:e.message,consulta};}
+ pintar();
+};
+window.elegirPrecioPublico=async(id,i,j)=>{
+ const o=ordenes.find(x=>x.id===id),p=o?.piezas?.[i],x=preciosPublicos[id+"-"+i]?.ofertas?.[j];
+ if(!o||!p||!x)return;
+ const oferta={proveedor:x.proveedor,precio:x.precio,envio:x.envio||0,plazo_dias:x.plazo_dias||null,
+  stock:x.stock||"",url:urlCompraValida(x.url),actualizada_at:x.consultada_at||new Date().toISOString(),
+  fuente:x.fuente||x.proveedor,publico:true};
+ p.ofertas=[...(p.ofertas||[]).filter(y=>String(y.proveedor||"").toLowerCase()!==x.proveedor.toLowerCase()),oferta];
+ p.proveedor=x.proveedor;p.coste=deCent(totalOfertaCent(oferta));
+ p.oferta_elegida={proveedor:x.proveedor,total:p.coste,url:oferta.url,cuando:new Date().toISOString(),publico:true};
+ if(x.plazo_dias&&piezaBloquea(p)){const f=new Date();f.setDate(f.getDate()+Number(x.plazo_dias));p.fecha_prometida=f.toISOString().slice(0,10);}
+ o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Precio público elegido para "+p.nombre+": "+x.proveedor,porque:eur(p.coste)+(x.envio!=null?" con envío":" sin envío publicado")+"; orientativo"}];
+ try{await guardar(o);pintar();aviso("Elegida "+x.proveedor+" por "+eur(p.coste)+". Precio público orientativo.",true);}catch(e){aviso(e.message);}
+};
+
 function comparadorPieza(o,p,i){
  const ofertas=ofertasOrdenadas(p),mejor=ofertas[0];
  const filas=ofertas.map((x,j)=>`<div class="oferta ${j===0?"mejor":""}"><div><b>${esc(x.proveedor)}</b>${j===0?' <span class="badge ok">Más barata guardada</span>':""}
@@ -1645,7 +1694,7 @@ function comparadorPieza(o,p,i){
  const prov=proveedorFavorito(config),cfgProv=configProveedores(config),telProv=telProveedorWA(cfgProv.whatsapp),msgPrecio=textoPedirPrecio(o,p,config);
  const waProv=telProv?"https://wa.me/"+telProv+"?text="+encodeURIComponent(msgPrecio):"";
  const mailProv=emailValido(cfgProv.correo)?"mailto:"+encodeURIComponent(cfgProv.correo)+"?subject="+encodeURIComponent("Precio pieza "+o.matricula+" · "+p.nombre)+"&body="+encodeURIComponent(msgPrecio):"";
- return`<div class="pedir-precio"><h4>Pedir precio a ${esc(prov.nombre)}</h4>
+ return bloquePreciosPublicos(o,p,i)+`<div class="pedir-precio"><h4>Pedir precio real a ${esc(prov.nombre)}</h4>
  <p class="sub">${esc(prov.nota)} Asentra prepara el mensaje; tú lo envías. Nada se manda solo.</p>
  <div class="acciones">${prov.url?`<a class="btn proveedor-abrir" target="_blank" rel="noopener noreferrer" href="${esc(prov.url)}">Abrir buscador</a>`:'<button class="small" disabled>Falta tu enlace en Ajustes</button>'}
  ${waProv?`<a class="btn" style="background:#248a3d;color:#fff" target="_blank" rel="noopener noreferrer" href="${esc(waProv)}">WhatsApp proveedor</a>`:""}

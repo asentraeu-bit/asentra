@@ -614,6 +614,12 @@ body.con-hoja{overflow:hidden;overscroll-behavior:none}
 .solicitud-cita{border:2px solid var(--orange);background:#fffaf0;border-radius:14px;padding:12px 14px;margin:12px 0}
 .cita-cliente{border:2px solid var(--blue);background:#f5f9ff}
 .qr-zona{text-align:center;margin-top:12px}.qr-caja{display:inline-block;background:#fff;padding:12px;border-radius:12px;border:1px solid var(--line)}
+/* v49 pasada 5: buscador global, conflicto offline y copia del jefe */
+.buscador-global{margin:14px 0 4px}.buscador-global label{margin-top:0}
+.resultado-global{display:flex;width:100%;text-align:left;gap:10px;align-items:center;background:#f5f9ff;border:1px solid #cfe4fb;border-radius:14px;padding:12px 14px;margin-top:8px;min-height:52px}
+.resultado-global b{display:block}.resultado-global span{color:var(--muted);font-size:13.5px}.resultado-global i{margin-left:auto;font-style:normal;color:var(--blue);font-weight:800}
+.conflicto-caja{background:#fffaf0;border:2px solid var(--orange);border-radius:14px;padding:14px;margin:12px 0;line-height:1.5}
+.copia-revision{background:#f5f5f7;border-radius:14px;padding:14px;margin-top:12px;line-height:1.55}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -815,6 +821,90 @@ function evidenciaAprobacionValida(tipo,datos){
 }
 const llamadasIAEnCurso=new Set(),comprobacionesIAEnCurso=new Set();
 // AUDITORIA48-FIN
+
+// AUDITORIA49B-INICIO (pasada 5: conflicto offline, buscador, copia jefe)
+// Sin cobertura nunca se pisa en silencio lo que otro móvil guardó después:
+// la cola guarda la versión base (updated_at) de la que partió el cambio.
+// Al sincronizar, si el servidor es más nuevo hay conflicto y elige una
+// persona; al fusionar se conservan cobros, factura y estado más avanzado
+// del servidor. El buscador y la revisión de copia son funciones puras.
+const RANGO_ESTADO={recepcion:0,presupuesto_listo:1,aprobado:2,en_reparacion:3,esperando_pieza:3,listo:4,facturado:5,cobrado:6,entregado:7};
+function normBusqueda(v){return String(v??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");}
+function sumaPagosCent(o){return (o?.pagos||[]).reduce((t,x)=>t+aCent(x.importe),0);}
+function clavePago(x){return [aCent(x?.importe),x?.metodo||"",x?.cuando||x?.fecha||"",x?.de||""].join("|");}
+function detectarConflictoOffline(item,servidor){
+ if(!item||!servidor||String(item.orden?.id||"").startsWith("offline-"))return null;
+ const local=item.orden,base=item.base_updated_at||local?._base_updated_at||"";
+ const motivos=[];
+ if(base&&servidor.updated_at&&String(servidor.updated_at)<=String(base))return null;
+ if(!base){
+  // Cola antigua sin versión base: solo conflicto si el servidor trae
+  // cobros/factura/estado que el cambio local no conoce.
+  const claves=new Set((local.pagos||[]).map(clavePago));
+  if((servidor.pagos||[]).some(x=>!claves.has(clavePago(x))))motivos.push("cobros nuevos en el servidor");
+  if(servidor.factura_numero&&servidor.factura_numero!==local.factura_numero)motivos.push("factura "+servidor.factura_numero+" ya emitida");
+  if((RANGO_ESTADO[servidor.estado]??0)>(RANGO_ESTADO[local.estado]??0))motivos.push("estado más avanzado: "+servidor.estado);
+  return motivos.length?{motivos,base:"",servidor_updated_at:servidor.updated_at||""}:null;
+ }
+ if(sumaPagosCent(servidor)!==sumaPagosCent(local))motivos.push("cobros distintos (servidor "+(sumaPagosCent(servidor)/100).toFixed(2)+" €)");
+ if(servidor.estado!==local.estado)motivos.push("estado en servidor: "+servidor.estado);
+ if(servidor.factura_numero&&servidor.factura_numero!==local.factura_numero)motivos.push("factura "+servidor.factura_numero+" ya emitida");
+ if(!motivos.length)motivos.push("otro móvil guardó este coche después ("+(servidor.updated_at||"")+")");
+ return{motivos,base,servidor_updated_at:servidor.updated_at||""};
+}
+function fusionarConflictoOffline(local,servidor){
+ const fusion=JSON.parse(JSON.stringify(local));
+ const vistos=new Set((fusion.pagos||[]).map(clavePago));
+ fusion.pagos=[...(fusion.pagos||[])];
+ (servidor.pagos||[]).forEach(x=>{if(!vistos.has(clavePago(x))){fusion.pagos.push(JSON.parse(JSON.stringify(x)));vistos.add(clavePago(x));}});
+ if((RANGO_ESTADO[servidor.estado]??0)>(RANGO_ESTADO[fusion.estado]??0))fusion.estado=servidor.estado;
+ if(servidor.factura_numero)fusion.factura_numero=servidor.factura_numero;
+ fusion.datos={...(fusion.datos||{})};
+ ["factura_at","cerrado_at","avisado_at","avisado_por"].forEach(k=>{if(servidor.datos?.[k])fusion.datos[k]=servidor.datos[k];});
+ const hist=new Map();
+ [...(servidor.historial||[]),...(fusion.historial||[])].forEach(h=>hist.set((h.cuando||"")+"|"+(h.que||""),h));
+ fusion.historial=[...hist.values()].sort((a,b)=>String(a.cuando||"").localeCompare(String(b.cuando||"")));
+ fusion.historial.push({cuando:new Date().toISOString(),quien:"Asentra",que:"Conflicto sin cobertura resuelto fusionando",porque:"Se conservaron cobros, factura y estado del servidor"});
+ delete fusion._base_updated_at;
+ return fusion;
+}
+function buscarGlobal(lista,consulta){
+ const q=normBusqueda(consulta);if(q.length<2)return[];
+ const resultados=[];
+ for(const o of lista||[]){
+  const campos=[["Matrícula",o.matricula],["Cliente",o.cliente],["Teléfono",o.telefono],
+   ["Factura",o.factura_numero],["VIN",o.datos?.vin]];
+  const hit=campos.find(([,v])=>v&&normBusqueda(v).includes(q));
+  if(hit)resultados.push({orden:o,tipo:hit[0],texto:String(hit[1]),piezaIndice:null});
+  (o.piezas||[]).forEach((pieza,i)=>{
+   if(normBusqueda(pieza.nombre).includes(q)||normBusqueda(pieza.referencia).includes(q))
+    resultados.push({orden:o,tipo:"Pieza",texto:[pieza.nombre,pieza.referencia].filter(Boolean).join(" · "),piezaIndice:i});
+  });
+  if(resultados.length>=30)break;
+ }
+ return resultados.slice(0,30);
+}
+function crearCopiaSeguridad(lista,nombreTaller,fechaISO){
+ return{app:"Asentra",tipo:"copia_seguridad",version:1,exportado_at:fechaISO||new Date().toISOString(),
+  taller:nombreTaller||"",nota:"Copia local del jefe. Sin enlaces de cliente (token). Importarla en Asentra solo la revisa: no borra ni sobrescribe nada.",
+  coches:(lista||[]).map(o=>{const c=JSON.parse(JSON.stringify(o));delete c.token;delete c._base_updated_at;return c;})};
+}
+function revisarCopiaSeguridad(copia,actuales){
+ if(!copia||copia.app!=="Asentra"||!Array.isArray(copia.coches))
+  return{ok:false,error:"Ese archivo no es una copia de Asentra (falta la lista de coches)."};
+ const porId=new Map((actuales||[]).map(o=>[String(o.id),o]));
+ const porMatricula=new Map((actuales||[]).map(o=>[normBusqueda(o.matricula),o]));
+ let nuevos=0,existentes=0,sinMatricula=0;const ejemplos=[];
+ for(const c of copia.coches){
+  if(!c||!c.matricula){sinMatricula++;continue;}
+  const actual=porId.get(String(c.id))||porMatricula.get(normBusqueda(c.matricula));
+  if(actual){existentes++;if(ejemplos.length<5)ejemplos.push(c.matricula+" ya existe ("+(actual.estado||"")+")");}
+  else{nuevos++;if(ejemplos.length<5)ejemplos.push(c.matricula+" no está ahora en Asentra");}
+ }
+ return{ok:true,total:copia.coches.length,nuevos,existentes,sinMatricula,
+  exportado_at:copia.exportado_at||"",taller:copia.taller||"",ejemplos};
+}
+// AUDITORIA49B-FIN
 function confirmarMatriculaAbierta(matricula,tokenExcluir){
  const abierta=matriculaAbiertaEn(ordenes,matricula,tokenExcluir);
  if(!abierta)return true;
@@ -927,13 +1017,50 @@ function esFalloRed(e){return !navigator.onLine||e instanceof TypeError||/failed
 function pintarConexion(){const el=document.getElementById("conexion");if(!el)return;const n=colaPendientes().length;
  const texto=!navigator.onLine||modoOffline?("Sin cobertura: sigues trabajando con la copia guardada."+(n?" "+n+(n===1?" 1 cambio pendiente de enviar.":" "+n+" cambios pendientes de enviar."):"")):(n?n===1?"1 cambio pendiente de enviar a Asentra.":n+" cambios pendientes de enviar a Asentra.":"");
  el.textContent=texto;el.className="conexion"+(texto?" on":"");}
+function elegirConflictoOffline(item,servidor,conflicto){
+ return new Promise(resolve=>{
+  const fondo=document.createElement("div");fondo.className="hoja-fondo";fondo.style.zIndex="70";
+  fondo.innerHTML=`<section class="hoja" role="dialog" aria-modal="true" aria-label="Conflicto sin cobertura">
+   <div class="hoja-cab"><h2>Este coche cambió en otro móvil</h2><button type="button" class="cerrar-hoja" data-conf="luego" aria-label="Cerrar"></button></div>
+   <div class="conflicto-caja"><b>${esc(servidor.matricula||item.orden.matricula||"")}</b> · ${esc(servidor.cliente||"")}<br>
+   Tu cambio sin cobertura partió de la versión ${esc(conflicto.base||"antigua")} y el servidor ya tiene una más nueva: ${esc(conflicto.motivos.join("; "))}.<br>
+   Nada se ha pisado todavía. Elige qué hacer:</div>
+   <p><button type="button" class="primary" data-conf="fusionar">Guardar mi cambio sin pisar cobros ni estado</button></p>
+   <div class="acciones"><button type="button" class="small" data-conf="servidor">Descartar mi cambio y quedarme con el servidor</button>
+   <button type="button" class="small" data-conf="luego">Decidir luego (queda pendiente)</button></div>
+  </section>`;
+  document.body.appendChild(fondo);document.body.classList.add("con-hoja");
+  fondo.addEventListener("click",e=>{
+   const b=e.target.closest("[data-conf]");if(!b&&e.target!==fondo)return;
+   fondo.remove();if(!document.querySelector(".hoja-fondo,.cambio-fondo"))document.body.classList.remove("con-hoja");
+   resolve(b?b.dataset.conf:"luego");
+  });
+ });
+}
 window.sincronizarPendientes=async(manual=false)=>{
  if(sincronizando||!sesion||!navigator.onLine){pintarConexion();return;}
  let cola=colaPendientes();if(!cola.length){pintarConexion();return;}
  sincronizando=true;
  try{
   for(const item of [...cola]){
-   const o={...item.orden};if(String(o.id||"").startsWith("offline-"))delete o.id;
+   let o={...item.orden};if(String(o.id||"").startsWith("offline-"))delete o.id;
+   if(o.id){
+    // Antes de enviar: mirar la versión del servidor. Si otro móvil
+    // guardó después, conflicto con elección; nunca pisar en silencio.
+    await cargar();
+    const servidor=ordenes.find(x=>String(x.id)===String(o.id));
+    const conflicto=detectarConflictoOffline(item,servidor);
+    if(conflicto){
+     const eleccion=await elegirConflictoOffline(item,servidor,conflicto);
+     if(eleccion==="luego"){aviso("Conflicto pendiente en "+(servidor.matricula||"")+". Tu cambio sigue guardado en este móvil.");return;}
+     if(eleccion==="servidor"){
+      cola=cola.filter(x=>x.clave!==item.clave);guardarCola(cola);
+      aviso("Cambio descartado: manda la versión del servidor de "+(servidor.matricula||"")+".",true);continue;
+     }
+     o=fusionarConflictoOffline(o,servidor);
+    }
+   }
+   delete o._base_updated_at;
    try{await rpc("panel_guardar_orden",{p_sesion:sesion,p_orden:o});}
    catch(e){
     if(!esErrorFacturaDuplicada(e)||!o.factura_numero)throw e;
@@ -949,9 +1076,16 @@ window.sincronizarPendientes=async(manual=false)=>{
 function encolarOrden(o){
  const copia=JSON.parse(JSON.stringify(o));
  if(!copia.id)copia.id="offline-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
- copia.created_at=copia.created_at||new Date().toISOString();copia.updated_at=new Date().toISOString();
  const clave=copia.token||copia.id;
- const cola=colaPendientes().filter(x=>x.clave!==clave);cola.push({clave,orden:copia,cuando:new Date().toISOString()});guardarCola(cola);
+ const anterior=colaPendientes().find(x=>x.clave===clave);
+ // Versión base: el updated_at del servidor del que partió este cambio.
+ // Si ya había un cambio encolado, se conserva su base (la más antigua).
+ const base=anterior?.base_updated_at||copia._base_updated_at||
+  (String(copia.id).startsWith("offline-")?"":(copia.updated_at||""));
+ copia.created_at=copia.created_at||new Date().toISOString();copia.updated_at=new Date().toISOString();
+ copia._base_updated_at=base;
+ const cola=colaPendientes().filter(x=>x.clave!==clave);
+ cola.push({clave,orden:copia,cuando:new Date().toISOString(),base_updated_at:base});guardarCola(cola);
  const i=ordenes.findIndex(x=>x.id===copia.id||x.token===copia.token);
  if(i>=0)ordenes[i]=copia;else ordenes.unshift(copia);
  modoOffline=true;guardarCache();pintarConexion();return copia;
@@ -1391,9 +1525,9 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=49",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=49b",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
-  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v49"))return;recargando=true;sessionStorage.setItem("asentra_sw_v49","1");location.reload();});
+  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v49b"))return;recargando=true;sessionStorage.setItem("asentra_sw_v49b","1");location.reload();});
  }catch(e){}}
  window.addEventListener("online",()=>{modoOffline=false;pintarConexion();sincronizarPendientes();});
  window.addEventListener("offline",()=>{modoOffline=true;pintarConexion();});
@@ -1438,7 +1572,7 @@ async function guardar(o){
  if(esMecanico())throw new Error("El mecánico actúa desde su pantalla de tareas");
  if(!o.id&&o.token){const ya=ordenes.find(x=>x.token===o.token);if(ya)return ya;}
  if(!navigator.onLine)return encolarOrden(o);
- try{const envio={...o};if(String(envio.id||"").startsWith("offline-"))delete envio.id;
+ try{const envio={...o};delete envio._base_updated_at;if(String(envio.id||"").startsWith("offline-"))delete envio.id;
   const d=await rpc("panel_guardar_orden",{p_sesion:sesion,p_orden:envio});await cargar();return d;
  }catch(e){if(esFalloRed(e))return encolarOrden(o);throw e;}
 }
@@ -2519,6 +2653,9 @@ function pintarHoy(){
  <div class="barra-dia" role="progressbar" aria-valuenow="${pctDia}" aria-valuemin="0" aria-valuemax="100" aria-label="Coches cerrados hoy"><i style="width:${pctDia}%"></i></div>
  <p>${fraseDia}</p></div>
  ${bloqueGuiaHoy()}
+ <div class="buscador-global"><label for="buscar-global">Buscar en todo el taller</label>
+ <input id="buscar-global" type="search" autocomplete="off" placeholder="Matrícula, cliente, teléfono, factura, pieza o referencia">
+ <div id="resultados-global" aria-live="polite"></div></div>
  <h3 style="margin:14px 0 4px">Siguiente acción</h3>
  ${bandeja.map((o,i)=>tarjetaBandeja(o,i===0)).join("")||'<div class="vacio limpio"><div class="check-grande">✓</div><b>Día limpio</b>Ningún coche necesita acción. Buen trabajo.<p><button class="primary" onclick="vista=\'nueva\';pintar()">Nueva recepción</button></p></div>'}
  </section>
@@ -2537,6 +2674,19 @@ function pintarHoy(){
   <button class="hoy-fila" id="refrescarhoy"><span>Actualizar</span><i>›</i></button>
   ${colaPendientes().length?`<button class="hoy-fila" onclick="sincronizarPendientes(true)"><span>Enviar cambios pendientes</span><b>${colaPendientes().length}</b><i>›</i></button>`:""}
  </div></section>`;
+ const buscarGlobalEl=document.getElementById("buscar-global");
+ if(buscarGlobalEl)buscarGlobalEl.oninput=e=>{
+  const caja=document.getElementById("resultados-global");
+  const q=e.target.value.trim();
+  if(normBusqueda(q).length<2){caja.innerHTML="";return;}
+  const res=buscarGlobal(ordenes,q);
+  caja.innerHTML=res.length?res.map(r=>`<button type="button" class="resultado-global" data-global-id="${esc(r.orden.id)}" data-global-pieza="${r.piezaIndice===null?"":r.piezaIndice}"><span><b>${esc(r.orden.matricula||"")} · ${esc(r.orden.cliente||"")}</b><span>${esc(r.tipo)}: ${esc(r.texto)} · ${esc(ESTADOS[r.orden.estado]||r.orden.estado||"")}</span></span><i>›</i></button>`).join("")
+   :'<p class="sub">Sin resultados. Prueba con matrícula, teléfono, factura o referencia.</p>';
+  caja.querySelectorAll("[data-global-id]").forEach(b=>b.onclick=()=>{
+   if(b.dataset.globalPieza!=="")abrirPieza(b.dataset.globalId,Number(b.dataset.globalPieza));
+   else abrir(b.dataset.globalId);
+  });
+ };
  document.getElementById("refrescarhoy").onclick=async()=>{try{await cargar();pintarHoy();aviso("Hoy actualizado.",true);}catch(e){aviso(e.message);}};
 }
 function pintarOrdenes(){document.getElementById("app").innerHTML=`<section class="card"><h2>Coches</h2>
@@ -3120,9 +3270,9 @@ function pintarNueva(){
  document.getElementById("escanearmatricula").onclick=()=>abrirEscaneo("matricula");
  document.getElementById("escanearvin").onclick=()=>abrirEscaneo("vin");
  document.getElementById("galeriaescaneo").onclick=()=>{modoEscaneo="matricula";pararEscaneo();document.getElementById("fotoescaneogaleria").click();};
- // Precargar el lector OCR en segundo plano al abrir recepción: así al
- // pulsar escanear ya está listo y no se espera la descarga/arranque.
- if(!navigator.connection?.saveData)setTimeout(()=>{cargarOCR().catch(()=>{});},700);
+ // Rendimiento v49: el lector OCR (unos MB) NO se precarga al abrir
+ // recepción; se descarga solo cuando el taller pulsa escanear. El QR
+ // igual: su librería se carga solo al abrir un QR (cargarQRLib).
  const procesarArchivoEscaneo=async e=>{
   const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
   try{
@@ -4597,13 +4747,47 @@ function pintarAjustes(){
  <h3>Exportar para el gestor</h3>
  <p class="sub">CSV limpio con fecha, factura interna, cliente, matrícula, VIN, base, IVA, total, reparto, pagado y pendiente. Se abre en Excel y se lo pasas a tu gestor: Asentra no envía nada a Hacienda ni es Verifactu.</p>
  <div class="acciones"><button class="small" onclick="exportarGestor(true)">Exportar facturas CSV</button>
- <button class="small" onclick="exportarGestor(false)">Exportar todos los coches CSV</button>
+ <button class="small" onclick="exportarGestor(false)">Exportar todos los coches CSV</button></div>
+ <h3>Copia de seguridad del jefe</h3>
+ <p class="sub">Descarga una copia con fecha de los coches cargados (últimos 100) en JSON y en CSV. Guárdala fuera del móvil. La copia no lleva enlaces de cliente. Al importar una copia, Asentra solo la revisa y te dice qué hay: no borra ni sobrescribe nada.</p>
+ <div class="acciones"><button class="small" id="copia-json">Descargar copia JSON</button>
+ <button class="small" id="copia-csv">Descargar copia CSV</button>
+ <button class="small" id="copia-importar">Revisar una copia…</button>
+ <input id="copia-archivo" type="file" accept="application/json,.json" style="display:none"></div>
+ <div id="copia-revision"></div>
+ <div class="acciones">
  ${colaPendientes().length?`<button class="small" onclick="sincronizarPendientes(true)">Enviar cambios sin cobertura (${colaPendientes().length})</button>`:""}</div>
  <label>${usuarioActual?.id?"Cambiar mi PIN":"Cambiar PIN del jefe"}</label><input id="nuevopin" inputmode="numeric" type="password" placeholder="Nuevo PIN">
  <div class="acciones"><button class="small" id="cambiarpin">Cambiar PIN</button>
  <button class="small" onclick="vista='equipo';pintar()">Equipo y PIN de empleados</button></div>
  <button id="salir">Cerrar sesión en este móvil</button>
  <p class="sub">Cada empleado entra con su PIN personal. El cliente entra solo a su coche con su enlace, sin ver los demás.</p></section>`;
+ const fechaCopia=()=>new Date().toISOString().slice(0,10);
+ document.getElementById("copia-json").onclick=()=>{
+  if(!esJefe())return aviso("La copia de seguridad es solo del jefe.");
+  descargar("asentra-copia-"+fechaCopia()+".json",
+   JSON.stringify(crearCopiaSeguridad(ordenes,config.nombre),null,2),"application/json;charset=utf-8");
+  aviso("Copia JSON descargada ("+ordenes.length+" coches). Guárdala fuera del móvil.",true);};
+ document.getElementById("copia-csv").onclick=()=>{
+  if(!esJefe())return aviso("La copia de seguridad es solo del jefe.");
+  descargar("asentra-copia-"+fechaCopia()+".csv",CABECERA_GESTOR+"\n"+ordenes.map(filaGestor).join("\n"));
+  aviso("Copia CSV descargada ("+ordenes.length+" coches).",true);};
+ const archivoCopia=document.getElementById("copia-archivo");
+ document.getElementById("copia-importar").onclick=()=>archivoCopia.click();
+ archivoCopia.onchange=async()=>{
+  const f=archivoCopia.files[0];archivoCopia.value="";if(!f)return;
+  const caja=document.getElementById("copia-revision");
+  try{
+   const copia=JSON.parse(await f.text());
+   const r=revisarCopiaSeguridad(copia,ordenes);
+   caja.innerHTML=r.ok?`<div class="copia-revision"><b>Revisión de la copia (no se ha tocado nada)</b><br>
+    Exportada: ${esc(r.exportado_at||"sin fecha")}${r.taller?" · "+esc(r.taller):""}<br>
+    Coches en la copia: <b>${r.total}</b> · ya existen en Asentra: <b>${r.existentes}</b> · no están ahora: <b>${r.nuevos}</b>${r.sinMatricula?" · sin matrícula: <b>"+r.sinMatricula+"</b>":""}
+    ${r.ejemplos.length?"<br>"+r.ejemplos.map(esc).join("<br>"):""}
+    <br>Importar de verdad (restaurar) no está activado a propósito: así una copia vieja nunca borra el trabajo de hoy. Si necesitas recuperar algo, díselo al jefe con esta revisión delante.</div>`
+    :`<div class="copia-revision"><b>No se pudo revisar:</b> ${esc(r.error)}</div>`;
+  }catch(e){caja.innerHTML='<div class="copia-revision"><b>Ese archivo no es un JSON válido.</b> Elige la copia .json descargada de Asentra.</div>';}
+ };
  document.getElementById("guardar").onclick=async()=>{try{
   const otroUrlRaw=document.getElementById("prov-otro-url").value.trim(),otroUrl=urlCompraValida(otroUrlRaw);
   if(otroUrlRaw&&!otroUrl)return aviso("El enlace del proveedor debe empezar por https://");

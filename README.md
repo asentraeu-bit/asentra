@@ -256,3 +256,10 @@ GitHub: `asentraeu-bit/asentra` (rama `main`), sincronizado por snapshot desde e
 - Aviso aprobación: Hoy refresca 45 s + notificación del móvil si el jefe la permite en Ajustes; correo al jefe opcional (Ajustes) vía /api/aviso-aprobacion solo si el servidor tiene RESEND_API_KEY, si no responde honesto y no envía.
 - «En taller» una sola definición (cocheAbierto: no entregado y no cerrado) en Hoy, cierre del día y Mecánico. Entregar con tareas sin hacer o cobro pendiente pide confirmación expresa antes de la excepción PIN jefe.
 - Nombre: fuera «Taller Demo» interno (config por defecto vacía, Ajustes enseña «Tu taller», SQL renombra config/coches). Caché `asentra-v58`.
+
+## v59 (2026-12-25): auditoría Grok v58
+- `panel_validar_pin_jefe` con límite: 5 fallos/10 min por sesión e IP bloquean 5 min; total 30/10 min. PIN actual sin tocar.
+- Trigger v59: una fecha de autorización del móvil ya no aprueba línea nueva o precio cambiado; aprueba el servidor (enlace cliente o `panel_aprobar_presencial` con firma/PIN jefe revalidado). Empareja líneas aprobadas por contenido: borrar la primera no desaprueba la siguiente. Con resumen emitido, marcar tarea hecha (estado/horas/asignado) ya no da error; concepto/precio/aprobación siguen bloqueados.
+- Aviso correo: destino solo en servidor (`AVISO_CORREO_JEFE` + `RESEND_API_KEY`), reclamar/confirmar una sola vez en base, ninguna RPC devuelve el correo del jefe. Fuera el correo del jefe de Ajustes.
+- Privacidad cliente sin texto interno de gestor.
+- SQL: `docs/sql-v59.sql` y paquete `docs/sql-v45-v59.sql`, ensayados en Postgres local reconstruido (supabase.sql entero + paquete dos veces + casos Grok). Pendiente pegarlo en Supabase producción. Caché `asentra-v59`.

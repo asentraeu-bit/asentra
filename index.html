@@ -945,7 +945,7 @@ const TEXTO_SIN_DUPLICAR="Asentra es la capa ligera al lado de tu programa de si
 // privacidad, caducidad de enlace configurable y borrado solo jefe.
 function textoPrivacidad(nombreTaller){
  const taller=nombreTallerVisible(nombreTaller||"");
- return "Privacidad: "+taller+" guarda tu nombre, teléfono, matrícula y, si se hacen, fotos del coche, tu firma en pantalla y audios del taller para gestionar la reparación, pedir tu aprobación y avisarte. Este enlace es personal: no lo compartas. Para ver, corregir o borrar tus datos, o para oponerte a un uso, contacta con el taller. El taller debe completar este aviso con su gestor (responsable, conservación y derechos).";}
+ return "Privacidad: "+taller+" guarda tu nombre, teléfono, matrícula y, si se hacen, fotos del coche, tu firma en pantalla y audios del taller para gestionar la reparación, pedir tu aprobación y avisarte. Este enlace es personal: no lo compartas. Se guardan mientras dure la reparación y el tiempo que el taller deba conservarlos por sus obligaciones. Para ver, corregir o borrar tus datos, o para oponerte a un uso, contacta con el taller.";}
 function bloquePrivacidad(nombreTaller){
  return `<details class="ayuda"><summary>Privacidad: qué datos se guardan y para qué</summary><p class="sub">${esc(textoPrivacidad(nombreTaller))}</p></details>`;}
 function enlaceCaducaAt(o){return o?.datos?.enlace_caduca_at||null;}
@@ -2247,6 +2247,18 @@ async function registrarAprobacionConEvidencia(o,indices,evidencia){
  if(!evidenciaAprobacionValida(evidencia.tipo,evidencia))
   throw new Error("Falta la evidencia: firma del cliente, su aprobación desde el enlace o PIN del jefe con motivo.");
  const conceptos=indices.map(i=>o.lineas[i]?.concepto).filter(Boolean);
+ // v59: la sella el servidor (firma o PIN jefe revalidado allí); una
+ // fecha que mande el móvil ya no aprueba precios cambiados. Solo si
+ // el SQL v59 aún no está aplicado se usa el guardado local anterior.
+ if(o.id&&!String(o.id).startsWith("offline-")&&navigator.onLine&&!modoOffline){
+  try{
+   await rpc("panel_aprobar_presencial",{p_sesion:sesion,p_orden_id:o.id,
+    p_indices:indices,p_tipo:evidencia.tipo,p_firma:evidencia.firma||"",
+    p_pin_jefe:evidencia.pin||"",p_motivo:evidencia.motivo||""});
+   await cargar();pintar();
+   aviso("Aprobado con evidencia: "+conceptos.join(", ")+".",true);return;
+  }catch(e){if(!esRpcNoExiste(e))throw e;}
+ }
  const ahora=new Date().toISOString();
  const por=evidencia.tipo==="pin_jefe"?"PIN jefe: "+evidencia.autorizadoPor:"Cliente en persona (firma)";
  indices.forEach(i=>{o.lineas[i]={...o.lineas[i],aprobada:true,requiere_aprobacion:false,aprobada_at:ahora,aprobada_por:por,aprobada_evidencia:evidencia.tipo};});
@@ -2300,7 +2312,7 @@ window.abrirAprobacionManual=(id,i)=>{
   cerrarHoja();
   const ex=await excepcionGerencial("Aprobar «"+conceptos.join(", ")+"» sin firma del cliente en Asentra. Un jefe teclea su PIN y el motivo real (ej.: autorización del seguro con nº de parte). Queda registrado quién autorizó.");
   if(!ex)return aviso("Sin PIN del jefe no se ha aprobado nada.");
-  try{await registrarAprobacionConEvidencia(o,indices,{tipo:"pin_jefe",autorizadoPor:ex.autorizadoPor,motivo:ex.motivo});}
+  try{await registrarAprobacionConEvidencia(o,indices,{tipo:"pin_jefe",autorizadoPor:ex.autorizadoPor,motivo:ex.motivo,pin:ex.pin});}
   catch(e){aviso(e.message);}
  };
 };
@@ -5273,9 +5285,7 @@ function pintarAjustes(){
  <p class="sub">Solo afecta a coches nuevos. Si el cliente ya aprobó o el coche está cerrado, el enlace no se rompe. En la ficha puedes renovar 30 días o quitar la caducidad. Borrar un coche es solo del jefe, en Otras acciones de la ficha.</p>
  ${bloquePrivacidad(config.nombre)}
  <h3>Aviso al jefe cuando el cliente aprueba</h3>
- <label>Correo del jefe (opcional)</label>
- <input id="correo-jefe" inputmode="email" value="${esc(configComercial(config).correo_jefe)}" placeholder="jefe@taller.es">
- <p class="sub">Si lo pones y el servidor tiene correo configurado, al aprobar el cliente te llega un aviso. En la app, Hoy avisa al refrescar (45 s) y con notificaciones del móvil si las permites.</p>
+ <p class="sub">El correo de aviso va a la dirección configurada en el servidor (AVISO_CORREO_JEFE), nunca se enseña en el enlace del cliente y se envía una sola vez por aprobación. En la app, Hoy avisa al refrescar (45 s) y con notificaciones del móvil si las permites.</p>
  <div class="acciones"><button class="small" id="permiso-notificaciones" type="button">Permitir notificaciones en este móvil</button></div>
  <h3>Reseñas de Google</h3>
  <label>Enlace de reseñas de tu ficha de Google</label>
@@ -5361,8 +5371,7 @@ function pintarAjustes(){
   modulos.comercial={...(config.modulos?.comercial||{}),descuento_recordatorios:descuento,
    plan_plus_llamadas:planPlusNuevo,
    resena_google_url:resenaUrl,enlace_dias:Math.min(365,Math.max(0,Math.round(Number(document.getElementById("enlace-dias").value)||0))),
-   correo_jefe:(()=>{const v=document.getElementById("correo-jefe").value.trim();
-     if(v&&!emailValido(v))throw new Error("Revisa el correo del jefe.");return v;})(),
+   correo_jefe:"",
    proveedor_llamadas:"Sinfonai"};
   const nombreTaller=document.getElementById("nombre").value.trim();if(!nombreTaller||nombreTaller==="Taller Demo")throw new Error("Pon el nombre real de tu taller: es el que ve el cliente.");
   config=await rpc("panel_guardar_config",{p_sesion:sesion,p_nombre:nombreTaller,p_modulos:modulos});

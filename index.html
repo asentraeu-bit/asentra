@@ -122,7 +122,7 @@ nav button{min-height:48px;padding:10px 14px;color:#48484a;font-weight:700;white
 @media(max-width:380px){.wrap{padding-bottom:104px!important}nav{grid-template-columns:none!important}}
 .modulo-cabecera{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.modulo-cabecera .badge{flex:none;margin-top:2px}
 .ofertas{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.oferta{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:9px;background:#fbfbfd}.oferta.mejor{border-color:rgba(36,138,61,.45);background:#e6f4ea}.oferta b{overflow-wrap:anywhere}.oferta .precio{font-size:19px;font-weight:850;white-space:nowrap}.oferta-form{display:grid;grid-template-columns:1.2fr .7fr .7fr .7fr;gap:8px;margin-top:10px}.oferta-form input{padding:12px}.oferta-form .url{grid-column:1/-1}@media(max-width:640px){.oferta-form{grid-template-columns:1fr 1fr}.oferta{flex-direction:column}.oferta .precio{white-space:normal}}
-.proveedor-fav{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}.proveedor-fav select{min-height:52px;font-size:17px}.proveedor-abrir{min-height:52px;padding:12px 18px;background:var(--blue);color:#fff;border-radius:12px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}.precios-publicos{margin-top:12px;padding:14px;border-radius:14px;background:#fff;border:1px solid var(--line,#e5e5ea)}.precios-publicos h4{margin:0 0 6px;font-size:17px}.buscar-precios{min-height:56px;width:100%;font-size:17px;font-weight:700;background:var(--blue);color:#fff;border:0;border-radius:12px}.precio-publico{display:grid;grid-template-columns:1fr auto;gap:10px;padding:12px 0;border-top:1px solid #eee}.precio-publico .importe{font-size:22px;font-weight:800}.precio-resumen{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border-radius:12px;background:#e6f4ea;margin-top:10px}.precio-resumen .mejor{font-size:34px;font-weight:900;letter-spacing:-.5px}.precio-publico.equivalente{opacity:.85}.pedir-precio{margin-top:12px;padding:14px;border-radius:14px;background:#f2f2f7}.pedir-precio h4{margin:0 0 6px;font-size:17px}.pedir-precio .acciones button,.pedir-precio .acciones a{min-height:50px;flex:1 1 140px}.pedir-precio a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}@media(max-width:640px){.proveedor-fav{grid-template-columns:1fr}.proveedor-abrir{width:100%}}
+.ambito-precios{display:flex;gap:8px;margin:10px 0}.ambito-precios button{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line,#d1d1d6);background:#f2f2f7;font-weight:700}.ambito-precios button.act{background:var(--blue);color:#fff;border-color:var(--blue)}.oficiales{margin-top:10px}.oficiales summary{min-height:48px;display:flex;align-items:center;font-weight:700}.oficial{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid #eee}.oficial a{min-height:44px;padding:10px 14px}.proveedor-fav{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}.proveedor-fav select{min-height:52px;font-size:17px}.proveedor-abrir{min-height:52px;padding:12px 18px;background:var(--blue);color:#fff;border-radius:12px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}.precios-publicos{margin-top:12px;padding:14px;border-radius:14px;background:#fff;border:1px solid var(--line,#e5e5ea)}.precios-publicos h4{margin:0 0 6px;font-size:17px}.buscar-precios{min-height:56px;width:100%;font-size:17px;font-weight:700;background:var(--blue);color:#fff;border:0;border-radius:12px}.precio-publico{display:grid;grid-template-columns:1fr auto;gap:10px;padding:12px 0;border-top:1px solid #eee}.precio-publico .importe{font-size:22px;font-weight:800}.precio-resumen{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border-radius:12px;background:#e6f4ea;margin-top:10px}.precio-resumen .mejor{font-size:34px;font-weight:900;letter-spacing:-.5px}.precio-publico.equivalente{opacity:.85}.pedir-precio{margin-top:12px;padding:14px;border-radius:14px;background:#f2f2f7}.pedir-precio h4{margin:0 0 6px;font-size:17px}.pedir-precio .acciones button,.pedir-precio .acciones a{min-height:50px;flex:1 1 140px}.pedir-precio a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}@media(max-width:640px){.proveedor-fav{grid-template-columns:1fr}.proveedor-abrir{width:100%}}
 .presencial,.correo-factura,.llamada-plus{border:1px solid var(--line);border-radius:19px;padding:16px;margin-top:14px;background:#fbfbfd}.presencial canvas{height:170px}.guion{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px;line-height:1.5}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
@@ -1245,17 +1245,35 @@ function configComercial(configuracion){
   proveedor_llamadas:String(c.proveedor_llamadas||"Sinfonai").trim()||"Sinfonai"};
 }
 const PROVEEDORES_PIEZAS=[
- {id:"adparts",nombre:"AD Parts",url:"https://www.adparts.com/",nota:"Distribuidor local AD. Abre tu cuenta para precio y stock."},
- {id:"serca",nombre:"Serca",url:"https://www.serca.es/",nota:"Distribuidor local Serca / Next. Abre tu cuenta para precio y stock."},
- {id:"groupauto",nombre:"Groupauto",url:"https://www.groupautounioniberica.com/",nota:"Distribuidor local Groupauto. Abre tu cuenta para precio y stock."},
- {id:"recambiofacil",nombre:"Recambiofacil",url:"https://www.recambiofacil.com/",nota:"Solo profesionales. Abre tu cuenta para comparar y pedir."},
- {id:"tecdoc",nombre:"TecDoc",url:"https://www.tecalliance.net/es/productos?solucion=catalogo-ecommerce&familia=tecdoc",nota:"Catálogo para identificar la pieza. No vende: precio y stock en tu distribuidor."},
- {id:"otro",nombre:"Otro proveedor",url:"",nota:"Tu distribuidor de siempre, con tu enlace."}];
+ {id:"adparts",nombre:"AD Parts",zona:"espana",pais:"España",tipo:"Grupo distribuidor oficial",url:"https://www.adparts.com/",nota:"España · grupo distribuidor oficial. Precio y stock con tu cuenta local AD."},
+ {id:"serca",nombre:"Grupo Serca",zona:"espana",pais:"España",tipo:"Grupo distribuidor oficial",url:"https://www.serca.es/",nota:"España · grupo distribuidor oficial. Precio y stock con tu cuenta Serca/Next."},
+ {id:"groupauto",nombre:"Groupauto Unión Ibérica",zona:"espana",pais:"España",tipo:"Grupo distribuidor oficial",url:"https://www.groupautounioniberica.com/",nota:"España · grupo distribuidor oficial. Precio y stock con tu cuenta local."},
+ {id:"aag-iberia",nombre:"Alliance Automotive Group Iberia / NAPA",zona:"espana",pais:"España",tipo:"Distribuidor oficial",url:"https://allianceautomotivegroup.eu/",nota:"España · distribuidor oficial AAG Iberia. Precio y stock con tu cuenta."},
+ {id:"recambiofacil",nombre:"Recambiofacil",zona:"espana",pais:"España",tipo:"Marketplace profesional",url:"https://www.recambiofacil.com/",nota:"España · marketplace solo profesionales. Abre tu cuenta para comparar y pedir."},
+ {id:"tecdoc",nombre:"TecDoc",zona:"espana",pais:"España/Europa",tipo:"Catálogo oficial",url:"https://www.tecalliance.net/es/productos?solucion=catalogo-ecommerce&familia=tecdoc",nota:"Catálogo oficial para identificar la pieza. No vende: precio en tu distribuidor."},
+ {id:"lkq-europe",nombre:"LKQ Europe",zona:"europa",pais:"Europa (sin distribución en España)",tipo:"Distribuidor oficial",url:"https://lkqcorp.com/",nota:"Europa · distribuidor oficial. Sin distribución en España según fuentes del sector; precio con cuenta local."},
+ {id:"aag-europe",nombre:"Alliance Automotive Group Europa",zona:"europa",pais:"Europa",tipo:"Distribuidor oficial",url:"https://allianceautomotivegroup.eu/",nota:"Europa · distribuidor oficial. Precio y stock con cuenta del país."},
+ {id:"intercars",nombre:"Inter Cars",zona:"europa",pais:"Polonia / Europa central y del Este",tipo:"Distribuidor oficial",url:"https://intercars.com/",nota:"Europa · distribuidor oficial. Precio y stock con cuenta local."},
+ {id:"phe",nombre:"Parts Holding Europe / Autodistribution",zona:"europa",pais:"Francia / Europa",tipo:"Distribuidor oficial",url:"https://www.partsholdingeurope.com/",nota:"Europa · distribuidor oficial. Precio y stock con cuenta local."},
+ {id:"wm",nombre:"WM SE (Wessels + Müller)",zona:"europa",pais:"Alemania / Europa",tipo:"Distribuidor oficial",url:"https://www.wm.de/",nota:"Europa · distribuidor oficial. Precio y stock con cuenta local."},
+ {id:"meko",nombre:"MEKO / Mekonomen",zona:"europa",pais:"Nórdicos / Bálticos",tipo:"Distribuidor oficial",url:"https://meko.com/",nota:"Europa · distribuidor oficial. Precio y stock con cuenta local."},
+ {id:"nexus",nombre:"Nexus Automotive International",zona:"europa",pais:"Europa / internacional",tipo:"Alianza oficial de distribuidores",url:"https://www.nexusautomotiveinternational.eu/en/n-group",nota:"Alianza oficial: no vende directo; compra a su distribuidor miembro."},
+ {id:"atr",nombre:"ATR International",zona:"europa",pais:"Alemania / Europa",tipo:"Alianza oficial de distribuidores",url:"https://www.atr.de/",nota:"Alianza oficial: no vende directo; compra a su distribuidor accionista."},
+ {id:"temot",nombre:"TEMOT International",zona:"europa",pais:"Alemania / Europa",tipo:"Alianza oficial de distribuidores",url:"https://www.temot.com/",nota:"Alianza oficial: no vende directo; compra a su distribuidor miembro."},
+ {id:"groupauto-int",nombre:"GROUPAUTO International",zona:"europa",pais:"Francia / Europa",tipo:"Alianza oficial de distribuidores",url:"https://groupauto.com/",nota:"Alianza oficial: en España, Groupauto Unión Ibérica."},
+ {id:"adi",nombre:"Autodistribution International (ADI)",zona:"europa",pais:"Europa / internacional",tipo:"Alianza oficial de distribuidores",url:"https://www.autodistribution.international/en",nota:"Alianza oficial: compra a su distribuidor miembro."},
+ {id:"otro",nombre:"Otro proveedor",zona:"otro",pais:"Tu país",tipo:"Tu distribuidor",url:"",nota:"Tu distribuidor de siempre, con tu enlace."}];
+function opcionesProveedores(seleccionado,nombreOtro=""){
+ const opt=x=>`<option value="${x.id}" ${seleccionado===x.id?"selected":""}>${esc(x.id==="otro"&&nombreOtro?nombreOtro:x.nombre)} · ${esc(x.pais)}</option>`;
+ return `<optgroup label="España · oficiales primero">${PROVEEDORES_PIEZAS.filter(x=>x.zona==="espana").map(opt).join("")}</optgroup><optgroup label="Europa · oficiales">${PROVEEDORES_PIEZAS.filter(x=>x.zona==="europa").map(opt).join("")}</optgroup><optgroup label="Tuyo">${PROVEEDORES_PIEZAS.filter(x=>x.zona==="otro").map(opt).join("")}</optgroup>`;}
+function listaOficialesPiezas(){
+ const fila=x=>`<div class="oficial"><div><b>${esc(x.nombre)}</b><div class="sub">${esc(x.pais)} · ${esc(x.tipo)}</div></div>${x.url?`<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(x.url)}">Web oficial</a>`:""}</div>`;
+ return `<details class="oficiales"><summary>Distribuidores oficiales verificados · España y Europa</summary><p class="sub">Solo oficiales. Los precios de distribuidor exigen cuenta del taller: Asentra no los inventa.</p><h4>España primero</h4>${PROVEEDORES_PIEZAS.filter(x=>x.zona==="espana").map(fila).join("")}<h4>Europa después</h4>${PROVEEDORES_PIEZAS.filter(x=>x.zona==="europa").map(fila).join("")}</details>`;}
 function configProveedores(configuracion){
  const c=configuracion?.modulos?.proveedores_piezas||{};
  const favorito=PROVEEDORES_PIEZAS.some(x=>x.id===c.favorito)?c.favorito:"adparts";
  const margenRaw=Number(String(c.margen_piezas_pct??30).replace(",","."));
- return{favorito,otro_nombre:String(c.otro_nombre||"").trim(),otro_url:urlCompraValida(c.otro_url),
+ return{favorito,ambito_precios:c.ambito_precios==="espana"?"espana":"europa",otro_nombre:String(c.otro_nombre||"").trim(),otro_url:urlCompraValida(c.otro_url),
   whatsapp:String(c.whatsapp||"").replace(/\D/g,""),correo:String(c.correo||"").trim(),
   margen_piezas_pct:isNaN(margenRaw)?30:Math.min(200,Math.max(0,margenRaw))};}
 function proveedorFavorito(configuracion){
@@ -1267,7 +1285,7 @@ function textoPedirPrecio(o,p,configuracion){
  return["Hola, soy de "+(configuracion?.nombre||"mi taller")+". ¿Me das precio, stock y plazo de esta pieza?",
  "Pieza: "+(p?.nombre||"—"),p?.referencia?"Referencia: "+p.referencia:"",o?.matricula?"Matrícula: "+o.matricula:"",
  o?.datos?.vin?"VIN: "+o.datos.vin:"",p?.zona?"Zona: "+[p.zona,p.lado].filter(Boolean).join(" "):"",
- "Proveedor elegido en Asentra: "+prov.nombre,"Gracias."].filter(Boolean).join("\n");}
+ "Proveedor elegido en Asentra: "+prov.nombre+" ("+(prov.pais||"")+" · "+(prov.tipo||"")+")","Gracias."].filter(Boolean).join("\n");}
 function validarAprobacionPresencial(indices,firma){
  if(!Array.isArray(indices)||!indices.length)return"Marca al menos una tarea para aprobar.";
  if(!String(firma||"").startsWith("data:image/"))return"El cliente tiene que firmar en la pantalla.";
@@ -1663,10 +1681,10 @@ function bloquePreciosPublicos(o,p,i){
   const r=datos.resumen,margen=margenPiezas();
   const resumen=r?`<div class="precio-resumen"><div><div class="sub">Mejor precio ${r.exactas?"exacto":"parecido"}</div>
    <div class="mejor">${eur(r.mejor)}</div>
-   <div class="sub">Rango ${eur(r.rango_desde)} – ${eur(r.rango_hasta)} · ${esc(r.tiendas)} tiendas · ${esc(r.fuentes_ok)} comparadores</div>
+   <div class="sub">Rango ${eur(r.rango_desde)} – ${eur(r.rango_hasta)} · ${esc(r.tiendas)} tiendas · ${esc(r.fuentes_ok)} comparadores${r.mejor_es!=null?" · mejor España "+eur(r.mejor_es):""}${r.mejor_europa!=null?" · mejor Europa "+eur(r.mejor_europa):""}</div>
    <div class="sub">Con tu margen ${esc(margen)}%: cobrar al cliente ~<b>${eur(precioSugeridoCliente(r.mejor))}</b> orientativo</div></div></div>`:"";
   cuerpo=resumen+datos.ofertas.map((x,j)=>`<div class="precio-publico ${x.exacta?"":"equivalente"}"><div><b>${esc(x.proveedor)}</b>
-   <span class="badge ${x.exacta?"ok":"blue"}">${x.exacta?"Referencia exacta":"Equivalente · comprueba"}</span>
+   <span class="badge ${x.exacta?"ok":"blue"}">${x.exacta?"Referencia exacta":"Equivalente · comprueba"}</span> <span class="badge blue">${esc(x.pais_nombre||x.pais||"España")} · ${esc(x.tipo_fuente||"Comparador")}</span>
    <div class="sub">${esc(x.titulo||p.nombre)}${x.stock?" · "+esc(x.stock):""}${x.envio!=null?" · envío "+eur(x.envio):" · envío no publicado"}${x.pais&&x.pais!=="ES"?" · envío desde "+esc(x.pais)+" puede variar":""}${x.plazo_dias?" · plazo "+esc(x.plazo_dias)+" días":""}</div>
    <div class="sub">Con margen ${esc(margen)}%: ~${eur(precioSugeridoCliente(x.total??x.precio))} al cliente · consultado ${fecha(x.consultada_at||datos.consultada_at)}</div>
    <div class="acciones"><button class="small" onclick="elegirPrecioPublico('${o.id}',${i},${j})">Elegir esta</button>
@@ -1687,13 +1705,16 @@ function bloquePreciosPublicos(o,p,i){
  <input id="consulta-precios-${o.id}-${i}" value="${esc(est?.consulta||consulta)}" placeholder="Referencia o pieza + coche" aria-label="Referencia para buscar precios">
  <div class="acciones"><button class="buscar-precios" onclick="buscarPreciosPublicos('${o.id}',${i})" ${est?.cargando?"disabled":""}>${est?.cargando?"Buscando…":"Buscar precios"}</button></div>${cuerpo}</div>`;
 }
+window.setAmbitoPrecios=async(ambito)=>{if(!esJefe())return aviso("El jefe cambia el ámbito en Ajustes.");
+ try{const modulos={...(config.modulos||{}),proveedores_piezas:{...configProveedores(config),ambito_precios:ambito}};
+ config=await rpc("panel_guardar_config",{p_sesion:sesion,p_nombre:config.nombre,p_modulos:modulos});guardarCache();Object.keys(preciosPublicos).forEach(k=>delete preciosPublicos[k]);pintar();aviso(ambito==="espana"?"Precios solo de España.":"Precios España primero y Europa después.",true);}catch(e){aviso(e.message);}};
 window.buscarPreciosPublicos=async(id,i)=>{
  const o=ordenes.find(x=>x.id===id),p=o?.piezas?.[i];if(!o||!p)return;
  const consulta=document.getElementById("consulta-precios-"+id+"-"+i)?.value.trim()||p.referencia||p.nombre;
  const clave=id+"-"+i;preciosPublicos[clave]={cargando:true,consulta};pintar();
  try{
   const r=await fetch("/api/precios",{method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({sesion,referencia:consulta,pieza:p.nombre,coche:cocheTexto(o)})});
+   body:JSON.stringify({sesion,referencia:consulta,pieza:p.nombre,coche:cocheTexto(o),ambito:configProveedores(config).ambito_precios})});
   const d=await r.json().catch(()=>null);
   if(!r.ok)throw new Error(d?.error||"No se pudieron buscar precios.");
   preciosPublicos[clave]={...d,consulta};
@@ -1729,7 +1750,7 @@ function comparadorPieza(o,p,i){
  const prov=proveedorFavorito(config),cfgProv=configProveedores(config),telProv=telProveedorWA(cfgProv.whatsapp),msgPrecio=textoPedirPrecio(o,p,config);
  const waProv=telProv?"https://wa.me/"+telProv+"?text="+encodeURIComponent(msgPrecio):"";
  const mailProv=emailValido(cfgProv.correo)?"mailto:"+encodeURIComponent(cfgProv.correo)+"?subject="+encodeURIComponent("Precio pieza "+o.matricula+" · "+p.nombre)+"&body="+encodeURIComponent(msgPrecio):"";
- return bloquePreciosPublicos(o,p,i)+`<div class="pedir-precio"><h4>Pedir precio real a ${esc(prov.nombre)}</h4>
+ return bloquePreciosPublicos(o,p,i)+`<div class="pedir-precio"><h4>Pedir precio oficial real a ${esc(prov.nombre)}</h4>
  <p class="sub">${esc(prov.nota)} Asentra prepara el mensaje; tú lo envías. Nada se manda solo.</p>
  <div class="acciones">${prov.url?`<a class="btn proveedor-abrir" target="_blank" rel="noopener noreferrer" href="${esc(prov.url)}">Abrir buscador</a>`:'<button class="small" disabled>Falta tu enlace en Ajustes</button>'}
  ${waProv?`<a class="btn" style="background:#248a3d;color:#fff" target="_blank" rel="noopener noreferrer" href="${esc(waProv)}">WhatsApp proveedor</a>`:""}
@@ -1822,9 +1843,9 @@ function pintarPiezas(){
  document.getElementById("app").innerHTML=`<section class="card"><h2>Piezas</h2>
  <p class="sub">Qué pedir, qué viene, qué ha llegado y dónde está guardado. Retrasadas primero.</p>
  <div class="proveedor-fav"><div><label>Proveedor favorito del taller</label>
- <select id="proveedor-favorito" ${esJefe()?"":"disabled"}>${PROVEEDORES_PIEZAS.map(x=>`<option value="${x.id}" ${configProveedores(config).favorito===x.id?"selected":""}>${x.id==="otro"&&configProveedores(config).otro_nombre?esc(configProveedores(config).otro_nombre):x.nombre}</option>`).join("")}</select>
+ <select id="proveedor-favorito" ${esJefe()?"":"disabled"}>${opcionesProveedores(configProveedores(config).favorito,configProveedores(config).otro_nombre)}</select>
  <p class="sub">${esc(provFav.nota)}${esJefe()?"":" El jefe lo cambia en Ajustes."}</p></div>
- ${provFav.url?`<a class="proveedor-abrir" target="_blank" rel="noopener noreferrer" href="${esc(provFav.url)}">Abrir ${esc(provFav.nombre)}</a>`:'<button class="small" disabled>Falta enlace en Ajustes</button>'}</div>
+ ${provFav.url?`<a class="proveedor-abrir" target="_blank" rel="noopener noreferrer" href="${esc(provFav.url)}">Abrir web oficial</a>`:'<button class="small" disabled>Falta enlace en Ajustes</button>'}</div>${listaOficialesPiezas()}
  <input id="buscarpieza" placeholder="Buscar matrícula, VIN, referencia, pieza, zona o estantería" value="${esc(busquedaPiezas)}">
  <div class="chips">${filtros.map(([k,t,n])=>`<button class="chip ${filtroPiezas===k?"act":""}" onclick="setFiltroPiezas('${k}')">${t} (${n})</button>`).join("")}</div>
  <div id="listapiezas">${lista.map(x=>tarjetaPieza(x.o,x.p,x.i,true)).join("")||'<div class="vacio"><b>Ninguna pieza aquí</b>Cambia el filtro o revisa la búsqueda.</div>'}</div></section>`;
@@ -3425,9 +3446,10 @@ function pintarAjustes(){
  <input id="proveedor-llamadas" value="Sinfonai" readonly aria-readonly="true"></div></div>
  <label class="check"><input type="checkbox" id="plan-plus-llamadas" ${configComercial(config).plan_plus_llamadas?"checked":""}><span>Plan Plus de llamadas activado para este taller</span></label>
  <p class="sub">Proveedor: Sinfonai. <span id="estado-sinfonai">Comprobando servidor…</span> La clave vive solo en el servidor, nunca aquí. Cada coche necesita permiso del cliente.</p>
- <h3>Proveedor de piezas favorito</h3>
+ <h3>Distribuidores oficiales de piezas · España y Europa</h3>
  <p class="sub">Elige dónde busca tu taller. Asentra abre tu cuenta; no guarda tu contraseña ni inventa precio o stock.</p>
- <label>Proveedor favorito</label><select id="prov-favorito">${PROVEEDORES_PIEZAS.map(x=>`<option value="${x.id}" ${configProveedores(config).favorito===x.id?"selected":""}>${x.nombre}</option>`).join("")}</select>
+ <label>Proveedor favorito</label><select id="prov-favorito">${opcionesProveedores(configProveedores(config).favorito,configProveedores(config).otro_nombre)}</select>
+<label>Precios dentro de Asentra</label><select id="prov-ambito"><option value="espana" ${configProveedores(config).ambito_precios==="espana"?"selected":""}>Solo España</option><option value="europa" ${configProveedores(config).ambito_precios==="europa"?"selected":""}>España primero + Europa</option></select>${listaOficialesPiezas()}
  <div class="row"><div><label>Otro proveedor: nombre</label><input id="prov-otro-nombre" value="${esc(configProveedores(config).otro_nombre)}" placeholder="Ej.: Recambios Martín"></div>
  <div><label>Otro proveedor: tu enlace</label><input id="prov-otro-url" inputmode="url" value="${esc(configProveedores(config).otro_url)}" placeholder="https://…"></div></div>
  <div class="row"><div><label>WhatsApp del proveedor</label><input id="prov-whatsapp" inputmode="tel" value="${esc(configProveedores(config).whatsapp)}" placeholder="6XX XXX XXX"></div>
@@ -3458,7 +3480,7 @@ function pintarAjustes(){
   const modulos={...(config.modulos||{})};["agenda","fichaje","rentabilidad","seguros"].forEach(k=>modulos[k]=document.getElementById("mod-"+k).checked);
   const margenRaw=Number(document.getElementById("prov-margen").value.replace(",","."));
   if(isNaN(margenRaw)||margenRaw<0||margenRaw>200)return aviso("Margen en piezas: pon un % entre 0 y 200.");
-  modulos.proveedores_piezas={favorito:document.getElementById("prov-favorito").value,
+  modulos.proveedores_piezas={favorito:document.getElementById("prov-favorito").value,ambito_precios:document.getElementById("prov-ambito").value,
    otro_nombre:document.getElementById("prov-otro-nombre").value.trim(),otro_url:otroUrl,
    whatsapp:waProvRaw.replace(/\D/g,""),correo:correoProv,margen_piezas_pct:margenRaw};
   modulos.comercial={descuento_recordatorios:descuento,

@@ -114,17 +114,17 @@ function enlacesCandidatos(html, base, refNorm, consulta) {
 // Bigshopper en 6 mercados EUR. Las tiendas ES de abajo bloquean hoy con 403
 // al servidor; quedan como extra por si dejan de bloquear, sin trucos.
 const FUENTES = [
-  { id: "bigshopper-es", nombre: "Bigshopper España", pais: "ES", buscar: (q) => `https://bigshopper.es/search/?q=${encodeURIComponent(q)}` },
-  { id: "bigshopper-de", nombre: "Bigshopper Alemania", pais: "DE", buscar: (q) => `https://bigshopper.de/search/?q=${encodeURIComponent(q)}` },
-  { id: "bigshopper-fr", nombre: "Bigshopper Francia", pais: "FR", buscar: (q) => `https://bigshopper.fr/search/?q=${encodeURIComponent(q)}` },
-  { id: "bigshopper-it", nombre: "Bigshopper Italia", pais: "IT", buscar: (q) => `https://bigshopper.it/search/?q=${encodeURIComponent(q)}` },
-  { id: "bigshopper-nl", nombre: "Bigshopper Países Bajos", pais: "NL", buscar: (q) => `https://bigshopper.nl/search/?q=${encodeURIComponent(q)}` },
-  { id: "bigshopper-be", nombre: "Bigshopper Bélgica", pais: "BE", buscar: (q) => `https://bigshopper.be/search/?q=${encodeURIComponent(q)}` },
-  { id: "oscaro", nombre: "Oscaro", buscar: (q) => `https://www.oscaro.es/search?q=${encodeURIComponent(q)}` },
-  { id: "autodoc", nombre: "AUTODOC", buscar: (q) => `https://www.autodoc.es/search?keyword=${encodeURIComponent(q)}` },
-  { id: "endado", nombre: "Endado", buscar: (q) => `https://www.endado.com/buscar?controller=search&s=${encodeURIComponent(q)}` },
-  { id: "misterauto", nombre: "Mister Auto", buscar: (q) => `https://www.mister-auto.es/search/?q=${encodeURIComponent(q)}` },
-  { id: "recambioscoches", nombre: "Recambioscoches.es", buscar: (q) => `https://www.recambioscoches.es/search?keyword=${encodeURIComponent(q)}` },
+  { id: "bigshopper-es", nombre: "Bigshopper España", pais: "ES", pais_nombre: "España", tipo_fuente: "Comparador", buscar: (q) => `https://bigshopper.es/search/?q=${encodeURIComponent(q)}` },
+  { id: "bigshopper-de", nombre: "Bigshopper Alemania", pais: "DE", pais_nombre: "Alemania", tipo_fuente: "Comparador", buscar: (q) => `https://bigshopper.de/search/?q=${encodeURIComponent(q)}` },
+  { id: "bigshopper-fr", nombre: "Bigshopper Francia", pais: "FR", pais_nombre: "Francia", tipo_fuente: "Comparador", buscar: (q) => `https://bigshopper.fr/search/?q=${encodeURIComponent(q)}` },
+  { id: "bigshopper-it", nombre: "Bigshopper Italia", pais: "IT", pais_nombre: "Italia", tipo_fuente: "Comparador", buscar: (q) => `https://bigshopper.it/search/?q=${encodeURIComponent(q)}` },
+  { id: "bigshopper-nl", nombre: "Bigshopper Países Bajos", pais: "NL", pais_nombre: "Países Bajos", tipo_fuente: "Comparador", buscar: (q) => `https://bigshopper.nl/search/?q=${encodeURIComponent(q)}` },
+  { id: "bigshopper-be", nombre: "Bigshopper Bélgica", pais: "BE", pais_nombre: "Bélgica", tipo_fuente: "Comparador", buscar: (q) => `https://bigshopper.be/search/?q=${encodeURIComponent(q)}` },
+  { id: "oscaro", nombre: "Oscaro", pais: "ES", pais_nombre: "España", tipo_fuente: "Tienda pública", buscar: (q) => `https://www.oscaro.es/search?q=${encodeURIComponent(q)}` },
+  { id: "autodoc", nombre: "AUTODOC", pais: "ES", pais_nombre: "España", tipo_fuente: "Tienda pública", buscar: (q) => `https://www.autodoc.es/search?keyword=${encodeURIComponent(q)}` },
+  { id: "endado", nombre: "Endado", pais: "ES", pais_nombre: "España", tipo_fuente: "Tienda pública", buscar: (q) => `https://www.endado.com/buscar?controller=search&s=${encodeURIComponent(q)}` },
+  { id: "misterauto", nombre: "Mister Auto", pais: "ES", pais_nombre: "España", tipo_fuente: "Tienda pública", buscar: (q) => `https://www.mister-auto.es/search/?q=${encodeURIComponent(q)}` },
+  { id: "recambioscoches", nombre: "Recambioscoches.es", pais: "ES", pais_nombre: "España", tipo_fuente: "Tienda pública", buscar: (q) => `https://www.recambioscoches.es/search?keyword=${encodeURIComponent(q)}` },
 ];
 
 async function fuentePublica(f, consulta, refNorm) {
@@ -143,7 +143,7 @@ async function fuentePublica(f, consulta, refNorm) {
     const directas = productosJsonLd(busq.cuerpo, busq.url)
       .sort((a, b) => (esExacta(b) - esExacta(a)) || a.precio - b.precio);
     for (const p of directas.slice(0, 4))
-      ofertas.push({ proveedor: f.nombre, ...p, exacta: esExacta(p), pais: f.pais || "ES",
+      ofertas.push({ proveedor: f.nombre, ...p, exacta: esExacta(p), pais: f.pais || "ES", pais_nombre: f.pais_nombre || "España", tipo_fuente: f.tipo_fuente || "Comparador", oficial: false,
         total: Math.round((p.precio + (p.envio || 0)) * 100) / 100,
         fuente: f.nombre, consultada_at: ahora, publico: true });
 
@@ -153,7 +153,7 @@ async function fuentePublica(f, consulta, refNorm) {
         if (!prod || !prod.ok) continue;
         if (refNorm.length >= 4 && !norm(texto(prod.cuerpo)).includes(refNorm)) continue;
         for (const p of productosJsonLd(prod.cuerpo, prod.url).slice(0, 2))
-          ofertas.push({ proveedor: f.nombre, ...p, exacta: true, pais: f.pais || "ES",
+          ofertas.push({ proveedor: f.nombre, ...p, exacta: true, pais: f.pais || "ES", pais_nombre: f.pais_nombre || "España", tipo_fuente: f.tipo_fuente || "Comparador", oficial: false,
             total: Math.round((p.precio + (p.envio || 0)) * 100) / 100,
             url: p.url || prod.url, fuente: f.nombre, consultada_at: ahora, publico: true });
         if (ofertas.some((o) => o.exacta)) break;
@@ -188,6 +188,7 @@ export default async function handler(req, res) {
   if (!SUPABASE_URL || !SUPABASE_ANON)
     return res.status(503).json({ error: "Precios no configurados en servidor" });
   const { sesion, referencia, pieza, coche } = req.body || {};
+  const ambito = req.body?.ambito === "espana" ? "espana" : "europa";
   if (!sesion) return res.status(401).json({ error: "Sesión caducada" });
   const ref = String(referencia || "").trim().slice(0, 60);
   const refLimpia = extraerReferencia(ref);
@@ -199,7 +200,7 @@ export default async function handler(req, res) {
     if (!ses?.usuario) return res.status(401).json({ error: "Sesión caducada" });
     if (ses.usuario.rol === "mecanico") return res.status(403).json({ error: "Sin permiso" });
 
-    const clave = norm(consulta);
+    const clave = ambito + ":" + norm(consulta);
     const guardado = cache.get(clave);
     if (guardado && Date.now() - guardado.cuando < CACHE_MS)
       return res.status(200).json({ ...guardado.body, cache: true });
@@ -211,11 +212,14 @@ export default async function handler(req, res) {
     llamadas.push(ahora);
 
     const refNorm = norm(refLimpia || ref);
-    const resultados = await Promise.all(FUENTES.map((f) => fuentePublica(f, consulta, refNorm)));
+    const fuentesAmbito = ambito === "espana" ? FUENTES.filter((f) => (f.pais || "ES") === "ES") : FUENTES;
+    const resultados = await Promise.all(fuentesAmbito.map((f) => fuentePublica(f, consulta, refNorm)));
     const todas = resultados.flatMap((r) => r.ofertas);
     // Exactas primero, ordenadas por precio total; equivalentes después.
+    // España primero, Europa después; exacta antes que equivalente.
+    const ordenPais = (o) => (o.pais === "ES" ? 0 : 1);
     const ofertas = [...todas]
-      .sort((a, b) => (b.exacta - a.exacta) || (a.total - b.total) || a.precio - b.precio)
+      .sort((a, b) => (b.exacta - a.exacta) || (ordenPais(a) - ordenPais(b)) || (a.total - b.total) || a.precio - b.precio)
       .slice(0, 14);
     const exactas = ofertas.filter((o) => o.exacta);
     const base = exactas.length ? exactas : ofertas;
@@ -227,16 +231,18 @@ export default async function handler(req, res) {
       tiendas: base.reduce((s, o) => s + (o.tiendas || 1), 0),
       fuentes_ok: resultados.filter((r) => r.estado === "ok").length,
       exactas: exactas.length,
+      mejor_es: base.some((o) => o.pais === "ES") ? Math.min(...base.filter((o) => o.pais === "ES").map((o) => o.total)) : null,
+      mejor_europa: base.some((o) => o.pais !== "ES") ? Math.min(...base.filter((o) => o.pais !== "ES").map((o) => o.total)) : null,
     } : null;
     // Si no hay exacta, sugerencias reales que devolvió la fuente.
     const sugerencias = exactas.length ? [] : [...new Map(
       ofertas.map((o) => [norm(o.titulo), { titulo: o.titulo, precio: o.precio, fuente: o.fuente, url: o.url }])
     ).values()].slice(0, 5);
     const body = {
-      consulta, referencia: refLimpia || ref, ofertas, resumen, sugerencias,
+      consulta, referencia: refLimpia || ref, ambito, ofertas, resumen, sugerencias,
       fuentes: resultados.map((r) => ({ fuente: r.fuente, estado: r.estado, n: r.ofertas.length })),
       consultada_at: new Date().toISOString(),
-      aviso: "Precio público orientativo, tu distribuidor puede darte otro. Envío y plazo solo si la tienda los publica. Fuera de España el envío puede variar.",
+      aviso: "Precio público de comparador/tienda, no precio oficial de distribuidor. Tu distribuidor puede darte otro. Envío y plazo solo si la tienda los publica. Fuera de España el envío puede variar.",
     };
     if (ofertas.length) cache.set(clave, { cuando: ahora, body });
     return res.status(200).json(body);

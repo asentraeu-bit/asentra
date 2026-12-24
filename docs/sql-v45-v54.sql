@@ -320,14 +320,14 @@ begin
  if u.rol<>'mecanico' then
    -- v54: abiertos/sin cobrar SIEMPRE + últimos 100 cerrados/cobrados.
    return query
-   select to_jsonb(o) from ordenes o
+   (select to_jsonb(o) from ordenes o
     where o.estado<>'entregado'
-       or coalesce((select sum(round((p->>'importe')::numeric,2)) from jsonb_array_elements(coalesce(o.pagos,'[]'::jsonb)) p),0) < o.total
+       or coalesce((select sum(round((p->>'importe')::numeric,2)) from jsonb_array_elements(coalesce(o.pagos,'[]'::jsonb)) p),0) < o.total)
    union all
-   select to_jsonb(o) from ordenes o
+   (select to_jsonb(o) from ordenes o
     where o.estado='entregado'
       and coalesce((select sum(round((p->>'importe')::numeric,2)) from jsonb_array_elements(coalesce(o.pagos,'[]'::jsonb)) p),0) >= o.total
-    order by o.created_at desc limit 100;
+    order by o.created_at desc limit 100);
    return;
  end if;
  -- Mecánico: solo coches con alguna tarea suya; sin token, teléfono, precios,
@@ -428,7 +428,7 @@ create or replace function public.cliente_aprobar(p_token text) returns jsonb
 language plpgsql security definer set search_path=public,extensions as $$
 declare v jsonb; o public.ordenes; v_nuevas jsonb;
 begin
- select * into o from ordenes where token=<redacted> for update;
+ select * into o from ordenes where token=p_token for update;
  if not found then raise exception 'Enlace no encontrado'; end if;
  if o.estado in ('facturado','cobrado','entregado') then raise exception 'Este presupuesto ya está cerrado'; end if;
  select coalesce(jsonb_agg(l),'[]'::jsonb) into v_nuevas from jsonb_array_elements(coalesce(o.lineas,'[]'::jsonb)) l
@@ -449,7 +449,7 @@ create or replace function public.cliente_aprobar_tarea(p_token text,p_indice in
 language plpgsql security definer set search_path=public,extensions as $$
 declare v jsonb; o public.ordenes; v_lineas jsonb; v_concepto text; v_todas boolean;
 begin
- select * into o from ordenes where token=<redacted> for update;
+ select * into o from ordenes where token=p_token for update;
  if not found then raise exception 'Enlace no encontrado'; end if;
  if o.estado in ('facturado','cobrado','entregado') then raise exception 'Este presupuesto ya está cerrado'; end if;
  v_lineas=coalesce(o.lineas,'[]'::jsonb);

@@ -809,6 +809,13 @@ async function emitirFacturaAtomica(o){
 // RPC panel_validar_pin_jefe (SQL v45/v46). Si aún no está aplicada, se usa
 // taller_login del servidor y se exige rol jefe; la sesión devuelta se
 // descarta, no se cambia de usuario. Sin cobertura no hay excepción.
+function idDispositivo(){try{let d=localStorage.getItem("asentra_dispositivo");if(!d){d=crypto.randomUUID();localStorage.setItem("asentra_dispositivo",d);}return d;}catch(e){return "";}}
+async function loginPin(pin){
+ try{const d=await rpc("taller_login",{p_pin:pin,p_dispositivo:idDispositivo()});
+  if(d?.error)throw new Error(d.error);return d;}
+ catch(e){if(!esRpcNoExiste(e))throw e;
+  const d=await rpc("taller_login",{p_pin:pin});if(d?.error)throw new Error(d.error);return d;}
+}
 async function validarPinJefe(pin){
  try{
   const d=await rpc("panel_validar_pin_jefe",{p_sesion:sesion,p_pin:pin});
@@ -817,7 +824,7 @@ async function validarPinJefe(pin){
  }catch(e){
   if(!esRpcNoExiste(e))throw e;
  }
- const d=await rpc("taller_login",{p_pin:pin});
+ const d=await loginPin(pin);
  if(d?.usuario?.rol!=="jefe")
   throw new Error("Ese PIN es de "+(ROLES[d?.usuario?.rol]||"otro rol")+": solo un jefe puede autorizar saltar un bloqueo.");
  return d.usuario.nombre||"Jefe";
@@ -966,12 +973,13 @@ function pruebaAprobacion(o){
   enviado_at:o?.datos?.presupuesto_enviado_at||null};
 }
 function metricasPiloto(lista){
- const horas=[];let avisos=0,llamadasOk=0,llamadasSinExito=0;
+ const horas=[];let avisos=0,llamadasOk=0,llamadasSinExito=0,llamadasPreguntando=0;
  for(const o of lista||[]){
   const env=o?.datos?.presupuesto_enviado_at;
   const apr=o?.aprobado_at||(o?.lineas||[]).map(l=>l.aprobada_at).filter(Boolean).sort().pop();
   if(env&&apr){const h=(new Date(apr)-new Date(env))/3600000;if(Number.isFinite(h)&&h>=0)horas.push(h);}
   if(o?.datos?.avisado_at)avisos++;
+  llamadasPreguntando+=Number(o?.datos?.llamadas_preguntando||0);
   const ll=o?.datos?.llamada;
   if(ll?.estado==="llamada_hecha"&&llamadaContestadaValida({contestada:true,duracion_seg:ll.duracion_seg,resumen:ll.resumen}))llamadasOk++;
   else if(ll&&["llamada_no_contestada","llamada_fallida"].includes(ll.estado))llamadasSinExito++;
@@ -979,7 +987,7 @@ function metricasPiloto(lista){
  horas.sort((a,b)=>a-b);
  const media=horas.length?horas.reduce((a,b)=>a+b,0)/horas.length:null;
  const mediana=horas.length?(horas.length%2?horas[(horas.length-1)/2]:(horas[horas.length/2-1]+horas[horas.length/2])/2):null;
- return{cochesMedidos:horas.length,horasMedia:media,horasMediana:mediana,avisos,llamadasOk,llamadasSinExito};
+ return{cochesMedidos:horas.length,horasMedia:media,horasMediana:mediana,avisos,llamadasOk,llamadasSinExito,llamadasPreguntando};
 }
 function fmtHoras(h){if(h==null)return"sin datos aún";if(h<1)return Math.round(h*60)+" min";return (Math.round(h*10)/10).toString().replace(".",",")+" h";}
 function bloquePruebaAprobacion(o){
@@ -994,11 +1002,12 @@ function bloquePruebaAprobacion(o){
 }
 function bloqueMetricasPiloto(){
  const m=metricasPiloto(ordenes);
- return`<p class="sub"><b>Piloto:</b> aprobación en ${fmtHoras(m.horasMediana)} (mediana${m.horasMedia!=null?", media "+fmtHoras(m.horasMedia):""}, ${m.cochesMedidos} ${m.cochesMedidos===1?"coche medido":"coches medidos"}) · ${m.avisos} ${m.avisos===1?"aviso de coche listo":"avisos de coche listo"} sin llamar tú · llamada IA: ${m.llamadasOk} contestadas, ${m.llamadasSinExito} sin éxito (buzón/no contesta no cuenta como avisado).</p>
+ return`<p class="sub"><b>Piloto:</b> aprobación en ${fmtHoras(m.horasMediana)} (mediana${m.horasMedia!=null?", media "+fmtHoras(m.horasMedia):""}, ${m.cochesMedidos} ${m.cochesMedidos===1?"coche medido":"coches medidos"}) · ${m.avisos} ${m.avisos===1?"aviso de coche listo":"avisos de coche listo"} sin llamar tú · llamada IA: ${m.llamadasOk} contestadas, ${m.llamadasSinExito} sin éxito (buzón/no contesta no cuenta como avisado) · llamadas de «¿está ya?» apuntadas: ${m.llamadasPreguntando}.</p>
  <p class="sub">${esc(TEXTO_SIN_DUPLICAR)}</p>`;
 }
 window.marcarPresupuestoEnviado=async id=>{
  const o=ordenes.find(x=>x.id===id);if(!o)return;
+ if(!(o.lineas||[]).some(l=>!lineaAprobada(l,o)))return;
  o.datos={...o.datos,presupuesto_enviado_at:new Date().toISOString()};
  o.historial=[...(o.historial||[]),{cuando:o.datos.presupuesto_enviado_at,quien:nombreUsuario(),que:"Presupuesto enviado al cliente para aprobar",porque:"Empieza a contar el tiempo hasta la aprobación"}];
  try{await guardar(o);}catch(e){}
@@ -1152,7 +1161,7 @@ function confirmarEnvioNoPublicado(x){
 const fecha=f=>f?new Date(f).toLocaleString("es-ES",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
 let avisoTimer=null;function aviso(t,ok){const m=document.getElementById("msg");if(!m)return;m.textContent=t;m.className="msg "+(ok?"ok":"err");m.onclick=()=>{m.className="msg";clearTimeout(avisoTimer);};clearTimeout(avisoTimer);avisoTimer=setTimeout(()=>{m.className="msg";},ok?3500:7000);if(ok&&navigator.vibrate)try{navigator.vibrate(12);}catch(e){}}
 async function rpc(nombre,args={}){const r=await fetch(SUPABASE_URL+"/rest/v1/rpc/"+nombre,{method:"POST",headers:H,body:JSON.stringify(args)});const t=await r.text();let d=null;try{d=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error((d&&(d.message||d.hint))||("Error "+r.status));return d;}
-let sesion=localStorage.getItem("asentra_sesion")||"", ordenes=[], config={nombre:"Taller Demo",modulos:{agenda:true,fichaje:true,rentabilidad:true,seguros:true}}, vista="hoy", detalleId=null;
+let sesion=localStorage.getItem("asentra_sesion")||"", ordenes=[], config={nombre:"",modulos:{agenda:true,fichaje:true,rentabilidad:true,seguros:true}}, vista="hoy", detalleId=null;
 let usuarioActual=null, empleadosMecanicos=[], empleadosEquipo=[];
 try{usuarioActual=JSON.parse(localStorage.getItem("asentra_usuario")||"null");}catch(e){}
 const ROLES={jefe:"Jefe",recepcion:"Recepción",mecanico:"Mecánico"};
@@ -1193,7 +1202,7 @@ window.abrirCambioUsuario=()=>{
   if(!/^\d{4,8}$/.test(pin)){error.textContent="Pon un PIN de 4 a 8 dígitos.";error.className="cambio-error on";input.focus();return;}
   boton.disabled=true;boton.textContent="Cambiando…";
   try{
-   const d=await rpc("taller_login",{p_pin:pin});
+   const d=await loginPin(pin);
    sesion=d.sesion;localStorage.setItem("asentra_sesion",sesion);
    ordenes=[];empleadosMecanicos=[];empleadosEquipo=[];detalleId=null;filtroPiezas="todas";busquedaPiezas="";
    guardarUsuario(d.usuario);vista=esMecanico()?"mecanico":"hoy";
@@ -1737,7 +1746,7 @@ if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 async function arranque(){
  if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=57",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
-  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v57"))return;recargando=true;sessionStorage.setItem("asentra_sw_v57","1");location.reload();});
+  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v58"))return;recargando=true;sessionStorage.setItem("asentra_sw_v58","1");location.reload();});
  }catch(e){}}
  window.addEventListener("online",()=>{modoOffline=false;pintarConexion();sincronizarPendientes();});
  window.addEventListener("offline",()=>{modoOffline=true;pintarConexion();});
@@ -1766,7 +1775,7 @@ function login(){
  document.getElementById("pin").onkeydown=e=>{if(e.key==="Enter")document.getElementById("entrar").click();};
  document.getElementById("entrar").onclick=async()=>{try{
    const pin=document.getElementById("pin").value.trim();
-   const d=crear?await rpc("taller_crear_pin",{p_pin:pin,p_nombre:document.getElementById("nombre").value.trim()}):await rpc("taller_login",{p_pin:pin});
+   const d=crear?await rpc("taller_crear_pin",{p_pin:pin,p_nombre:document.getElementById("nombre").value.trim()}):await loginPin(pin);
    sesion=d.sesion;localStorage.setItem("asentra_sesion",sesion);guardarUsuario(d.usuario);
    vista=esMecanico()?"mecanico":"hoy";await cargar();await cargarMecanicos();pintar();
    aviso("Dentro, "+nombreUsuario()+". Bienvenido a Asentra.",true);
@@ -1844,6 +1853,7 @@ function configComercial(configuracion){
  return{descuento_recordatorios:descuento,
   plan_plus_llamadas:!!c.plan_plus_llamadas,
   resena_google_url:urlResenaValida(c.resena_google_url),enlace_dias:Math.min(365,Math.max(0,Math.round(Number(c.enlace_dias)||0))),
+  correo_jefe:emailValido(c.correo_jefe)?String(c.correo_jefe).trim():"",
   proveedor_llamadas:String(c.proveedor_llamadas||"Sinfonai").trim()||"Sinfonai"};
 }
 const PROVEEDORES_PIEZAS=[
@@ -2141,7 +2151,7 @@ function siguienteAccion(o){
  if(sinAprobar.length){
   const wa=urlWA(o,mensajeAprobacion(o,sinAprobar)),link=linkCliente(o,sinAprobar.length===1?sinAprobar[0].i:null);
   return{responsable:"Cliente",que:"Aprobar: "+sinAprobar.map(t=>t.concepto).join(", "),
-   boton:wa?"WhatsApp: pedir aprobación":"Copiar link de aprobación",accion:wa?`window.open(decodeURIComponent('${encodeURIComponent(wa)}'),'_blank')`:`copiar('${link}')`,prioridad:3};
+   boton:wa?"WhatsApp: pedir aprobación":"Copiar link de aprobación",accion:wa?`window.open(decodeURIComponent('${encodeURIComponent(wa)}'),'_blank')`:`copiar('${link}','${o.id}')`,prioridad:3};
  }
  const conPieza=r.bloqueadas.filter(t=>t.piezas.length);
  if(conPieza.length){
@@ -2465,7 +2475,7 @@ function elevadorLibreCita(lista,cuando,excluirId){
 function resumenCierreDia(lista,ahora=new Date()){
  const mismoDia=f=>{if(!f)return false;const d=new Date(f);return !isNaN(d)&&d.getFullYear()===ahora.getFullYear()&&d.getMonth()===ahora.getMonth()&&d.getDate()===ahora.getDate();};
  const ord=lista||[];
- const activos=ord.filter(o=>o.estado!=="entregado"&&!o.datos?.cerrado_at);
+ const activos=ord.filter(cocheAbierto);
  const entregadosHoy=ord.filter(o=>mismoDia(o.datos?.cerrado_at)).length;
  const cobradoHoyCent=ord.reduce((sum,o)=>sum+(o.pagos||[]).filter(p=>mismoDia(p.cuando)).reduce((x,p)=>x+cent49(p.importe),0),0);
  const pendientesAprobacion=activos.filter(o=>(o.lineas||[]).some(l=>(l.estado_tarea||"pendiente")!=="hecha"&&!(l.aprobada||o.aprobado_cliente||o.autorizacion))).length;
@@ -2533,7 +2543,7 @@ function tarjetaOrden(o){
  return`<div class="orden coche-fila">
  <button class="coche-cab" onclick="abrir('${o.id}')"><span class="semaforo">${s}</span><span class="coche-id"><b>${esc(o.matricula)}</b><small>${esc(o.cliente||"Sin nombre")}${o.averia?" · "+esc(o.averia):""}</small></span><span class="coche-total">${eur(o.total)}</span><i>›</i></button>
  <div class="coche-meta"><span class="badge ${cls}">${esc(txt)}</span><span class="sub">${r.hechas.length}/${r.ts.length} tareas · Pagado ${eur(pagado(o))}</span>
- <button class="enlace-cliente" onclick="copiar('${link}')">Enlace del cliente</button></div></div>`;
+ <button class="enlace-cliente" onclick="copiar('${link}','${o.id}')">Enlace del cliente</button></div></div>`;
 }
 function tarjetaBandeja(o,primera=false){
  const[s,cls,txt]=semaforo(o),a=siguienteAccion(o),r=resumenTareas(o);
@@ -2543,7 +2553,7 @@ function tarjetaBandeja(o,primera=false){
  <div class="sub">${esc(a.responsable)} · ${esc(esperaTexto(o))}${fechaPrometida(o)!=="sin fecha prometida"?" · "+esc(fechaPrometida(o)):""}</div>
  <div class="acciones"><button class="small bandeja-accion" onclick="${a.accion}">${esc(a.boton)}</button></div></div>`;
 }
-window.abrir=id=>{if(esMecanico()){vista="mecanico";pintar();return;}detalleId=id;pintar();};window.copiar=async t=>{try{await navigator.clipboard.writeText(t);aviso("Enlace del cliente copiado.",true);}catch(e){prompt("Copia el enlace del cliente:",t);}};
+window.abrir=id=>{if(esMecanico()){vista="mecanico";pintar();return;}detalleId=id;pintar();};window.copiar=async(t,id)=>{try{await navigator.clipboard.writeText(t);aviso("Enlace del cliente copiado.",true);}catch(e){prompt("Copia el enlace del cliente:",t);}if(id)marcarPresupuestoEnviado(id);};
 function datoPieza(etiqueta,valor,falta=false){
  return`<div><span>${esc(etiqueta)}</span><b class="${falta?"pieza-falta":""}">${esc(valor||"—")}</b></div>`;
 }
@@ -2958,7 +2968,7 @@ function infoCocheMecanico(o){
  return `${titulo?`<div class="mec-coche">${esc(titulo)}</div>`:""}${lineas.length?`<div class="mec-coche-detalle">${lineas.map(esc).join("<br>")}</div>`:""}`;
 }
 function pintarMecanico(){
- const activos=ordenes.filter(o=>!["cobrado","entregado"].includes(o.estado));
+ const activos=ordenes.filter(cocheAbierto);
  const tarjetas=activos.flatMap(o=>tareas(o).filter(t=>t.estado!=="hecha"&&tareaMia(o,t)).map(t=>({o,t})))
   .sort((a,b)=>(b.t.estado==="en_curso")-(a.t.estado==="en_curso")||b.t.puede-a.t.puede);
  document.getElementById("app").innerHTML=`<section class="card"><h2>Mecánico</h2>
@@ -3091,13 +3101,15 @@ async function refrescarHoySilencioso(){
  const nuevas=[...ahora].filter(k=>!antes.has(k));
  if(vista==="hoy"&&!detalleId)pintarHoy();
  if(nuevas.length){const o=ordenes.find(x=>nuevas.some(k=>k.startsWith(x.id+":")));
-  aviso("✓ Aprobado"+(o?": "+o.matricula+" "+(o.cliente||""):"")+". Ya puede avanzar.",true);}
+  aviso("✓ Aprobado"+(o?": "+o.matricula+" "+(o.cliente||""):"")+". Ya puede avanzar.",true);
+  try{if("Notification" in window&&Notification.permission==="granted")
+   new Notification("Cliente aprobó"+(o?": "+o.matricula:""),{body:"Ya puede avanzar en Asentra."});}catch(e){}}
 }
 setInterval(()=>{refrescarHoySilencioso();},45000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){ultimoRefrescoHoy=0;refrescarHoySilencioso();}});
 window.addEventListener("focus",()=>{ultimoRefrescoHoy=0;refrescarHoySilencioso();});
 function pintarHoy(){aprobadasConocidas=clavesAprobadas();
- const activos=ordenes.filter(o=>!["cobrado","entregado"].includes(o.estado));
+ const activos=ordenes.filter(cocheAbierto);
  const bandeja=[...activos].sort((a,b)=>{
   const pa=siguienteAccion(a).prioridad,pb=siguienteAccion(b).prioridad;
   if(pa!==pb)return pa-pb;
@@ -4098,13 +4110,14 @@ function pintarDetalle(){
  <p class="sub">${esc(o.cliente||"")} · ${esc(o.telefono||"")} · ${esc(o.averia||"")}<br>${o.datos?.vehiculo?.modelo?esc([o.datos.vehiculo.modelo,o.datos.vehiculo.motor,o.datos.vehiculo.ano,o.datos.vehiculo.variante,o.datos.vehiculo.version,o.datos.vehiculo.carroceria,o.datos.vehiculo.caja,o.datos.vehiculo.traccion].filter(Boolean).join(" · "))+"<br>":""}${vinRealVisible(o)?"VIN "+esc(vinRealVisible(o))+" · ":""}${o.datos?.km?esc(o.datos.km)+" km · ":""}${esc(o.datos?.combustible||"")} ${o.datos?.elevador?"· "+esc(o.datos.elevador):""} ${o.datos?.cita?"· Cita "+fecha(o.datos.cita):""}</p>
  ${(o.datos?.fotos||[]).length?`<div class="fotos">${o.datos.fotos.map(f=>`<img src="${f}">`).join("")}</div>`:""}
  ${o.datos?.firma?`<h3>Firma de recepción</h3><img class="foto" style="aspect-ratio:auto;object-fit:contain;background:#fff" src="${o.datos.firma}">`:""}
- <div class="acciones"><button class="small" onclick="copiar('${link}')">Enlace del cliente</button>${tel?`<a class="btn" target="_blank" ${pendientesAprobar.length?`onclick="marcarPresupuestoEnviado('${o.id}')"`:""} href="${wa}">${pendientesAprobar.length?"WhatsApp: pedir aprobación":"WhatsApp al cliente"}</a>`:`<span class="badge bad">Sin teléfono: no se puede enviar por WhatsApp</span>`}
+ <div class="acciones"><button class="small" onclick="copiar('${link}','${o.id}')">Enlace del cliente</button>${tel?`<a class="btn" target="_blank" ${pendientesAprobar.length?`onclick="marcarPresupuestoEnviado('${o.id}')"`:""} href="${wa}">${pendientesAprobar.length?"WhatsApp: pedir aprobación":"WhatsApp al cliente"}</a>`:`<span class="badge bad">Sin teléfono: no se puede enviar por WhatsApp</span>`}
  ${tel&&o.estado==="listo"&&hechoCompleto(o)?`<a class="btn" target="_blank" href="${waListo}">WhatsApp: coche listo</a>`:""}
  ${tel&&faltaCobro>0&&o.factura_numero?`<a class="btn" target="_blank" href="${waPago}">WhatsApp: recordar pago</a>`:""}
  <a class="btn" style="background:var(--blue)" target="_blank" href="${link}">Ver como cliente</a>
  <button class="small" id="abrir-qr-link" type="button">▦ QR del link</button>
  <button class="small" id="abrir-audio-cliente" type="button">Audio para el cliente${audioValido(o.datos?.audio_cliente)?" ":""}</button></div>
  <p class="sub">WhatsApp se abre con el mensaje ya escrito y tú pulsas enviar. No es automático ni se paga API.</p>
+ <div class="acciones"><button class="small" id="llamada-preguntando" type="button">📞 Me han llamado preguntando «¿está ya?» (${Number(o.datos?.llamadas_preguntando||0)})</button></div>
  <section class="presencial"><div class="modulo-cabecera"><div><h3 style="margin-top:0">Cliente en persona</h3><p class="sub">Sin WhatsApp: marca tareas, el cliente firma aquí y quedan aprobadas.</p></div><span class="badge blue">En taller</span></div>
  ${pendientesPresencial(rt).length?pendientesPresencial(rt).map(t=>`<label class="check"><input type="checkbox" class="aprobar-presencial" value="${t.i}" checked><span><b>${esc(t.concepto)}</b> · ${eur(t.precio)} sin IVA</span></label>`).join(""):'<p class="sub">Todas las tareas están aprobadas.</p>'}
  ${o.datos?.aprobacion_presencial?.firma?`<p class="sub">Última firma presencial: ${fecha(o.datos.aprobacion_presencial.cuando)} · ${esc((o.datos.aprobacion_presencial.conceptos||[]).join(", "))}</p><img class="foto" style="aspect-ratio:auto;object-fit:contain;background:#fff" src="${o.datos.aprobacion_presencial.firma}" alt="Firma presencial del cliente">`:""}
@@ -4130,7 +4143,7 @@ function pintarDetalle(){
   <div class="acciones">
   ${!t.aprobada?`<button class="small" onclick="aprobarTareaTaller('${o.id}',${t.i})">Aprobar con evidencia: firma, enlace o PIN jefe</button>`:""}
   ${!t.aprobada&&tel?`<a class="btn" target="_blank" onclick="marcarPresupuestoEnviado('${o.id}')" href="${urlWA(o,mensajeAprobacion(o,[t]))}">WhatsApp: aprobar esta tarea</a>`:""}
-  ${!t.aprobada?`<button class="small" onclick="copiar('${linkCliente(o,t.i)}')">Copiar link de esta tarea</button>`:""}
+  ${!t.aprobada?`<button class="small" onclick="copiar('${linkCliente(o,t.i)}','${o.id}')">Copiar link de esta tarea</button>`:""}
   ${t.puede&&t.estado!=="en_curso"?`<button class="small" onclick="empezarTarea('${o.id}',${t.i})">Empezar tarea</button>`:""}
   ${t.estado==="en_curso"?`<button class="small" onclick="terminarTarea('${o.id}',${t.i})">Terminar tarea</button>`:""}
   ${!t.puede&&t.estado!=="hecha"?`<button class="small" disabled>${esc(t.motivo)}</button>`:""}
@@ -4258,7 +4271,7 @@ function pintarDetalle(){
   hist("Cliente avisado",via);
   await guardar(o);pintar();
  };
- function abrirHojaQR(titulo,sub,opciones={}){
+ function abrirHojaQR(titulo,sub,opciones={}){marcarPresupuestoEnviado(o.id);
   const fondo=abrirHoja({titulo,sub,html:`<div class="qr-zona"><div class="qr-caja"><canvas id="qr-canvas" aria-label="Código QR del enlace del cliente"></canvas></div>
    <p class="qr-link">${esc(link)}</p>
    ${opciones.marcarAvisadoQR?'<button type="button" class="qr-confirmar" id="qr-ya-escaneado">Ya lo ha escaneado</button>':""}
@@ -4271,7 +4284,7 @@ function pintarDetalle(){
    try{await marcarAvisado("QR");cerrarHoja();aviso("Cliente avisado por QR.",true);}
    catch(e){btnEscaneado.disabled=false;btnEscaneado.textContent="Ya lo ha escaneado";aviso(e.message);}
   };
-  fondo.querySelector("#qr-copiar").onclick=()=>copiar(link);
+  fondo.querySelector("#qr-copiar").onclick=()=>copiar(link,o.id);
   fondo.querySelector("#qr-audio").onclick=()=>abrirHojaAudio();
  }
  function abrirHojaAudio(){
@@ -4724,6 +4737,11 @@ function pintarDetalle(){
   document.getElementById("seg-cobrar-cliente").onclick=()=>segCobrar("cliente");
   document.getElementById("seg-factura").onclick=()=>document.getElementById("flujo-factura").click();
  }
+ const btnLlamadaPreg=document.getElementById("llamada-preguntando");
+ if(btnLlamadaPreg)btnLlamadaPreg.onclick=async()=>{
+  o.datos={...o.datos,llamadas_preguntando:Number(o.datos?.llamadas_preguntando||0)+1};
+  hist("Cliente llamó preguntando si está ya","Cuenta para medir el piloto");
+  try{await guardar(o);pintar();aviso("Apuntada. Así se mide si Asentra ahorra llamadas.",true);}catch(e){aviso(e.message);}};
  const btnQR=document.getElementById("abrir-qr-link");if(btnQR)btnQR.onclick=()=>abrirHojaQR("▦ QR del cliente","El cliente escanea y ve su coche, resumen del trabajo y audio.");
  const btnAudio=document.getElementById("abrir-audio-cliente");if(btnAudio)btnAudio.onclick=()=>abrirHojaAudio();
  const btnEnviarFactura=document.getElementById("enviar-factura");if(btnEnviarFactura)btnEnviarFactura.onclick=()=>abrirHojaEnviarFactura();
@@ -4887,6 +4905,10 @@ function pintarDetalle(){
    o.datos={...o.datos,hecho_parcial_at:new Date().toISOString(),hecho_at:null};
    o.estado=rr.bloqueadas.length&&!rr.pueden.length?"esperando_pieza":"en_reparacion";
    await guardarY("Hecho parcial: el coche no queda listo hasta terminar lo que queda.");return;}
+  else if(nuevo==="entregado"&&(rr.hechas.length<rr.ts.length||pagado(o)!==r2(o.total))
+   &&!confirm("Entregar con pendientes: "+(rr.ts.length-rr.hechas.length)+" tareas sin hacer"
+     +(pagado(o)!==r2(o.total)?" y faltan "+eur(deCent(aCent(o.total)-aCent(pagado(o))))+" por cobrar":"")
+     +".\n\n¿Seguro que entregas así? Quedará en el historial.")){return;}
   else if(nuevo==="entregado"&&pagado(o)!==r2(o.total)){
    const ex=await excepcionGerencial("Faltan "+eur(deCent(aCent(o.total)-aCent(pagado(o))))+" por cobrar y quieres entregar.");if(!ex)return;hist("Entrega sin cobrar todo",textoExcepcion(ex));}
   else if(["facturado","cobrado"].includes(nuevo)&&b){
@@ -5211,7 +5233,7 @@ async function pintarEquipo(){
  <div class="row"><div><label>Nombre *</label><input id="nuevo-nombre" placeholder="Ej.: Luis"></div>
  <div><label>Rol</label><select id="nuevo-rol"><option value="mecanico">Mecánico</option>
  <option value="recepcion">Recepción</option><option value="jefe">Jefe</option></select></div></div>
- <label>PIN personal (4 a 8 dígitos) *</label><input id="nuevo-pin" inputmode="numeric" type="password" placeholder="••••">
+ <label>PIN personal nuevo (6 a 8 dígitos) *</label><input id="nuevo-pin" inputmode="numeric" type="password" placeholder="••••">
  <p><button class="primary" id="crear-empleado">Crear empleado</button></p>
  <h3>Empleados (${empleadosEquipo.length})</h3>
  ${empleadosEquipo.map(fila).join("")||'<p class="sub">Todavía no hay empleados. Crea el primero arriba.</p>'}
@@ -5234,8 +5256,8 @@ window.guardarEmpleado=async(id,activo)=>{try{
  }catch(e){aviso(e.message);}};
 function pintarAjustes(){
  const m=config.modulos||{};
- document.getElementById("app").innerHTML=`<section class="card"><h2>Ajustes de ${esc(config.nombre)}</h2>
- <label>Nombre del taller</label><input id="nombre" value="${esc(config.nombre)}">
+ document.getElementById("app").innerHTML=`<section class="card"><h2>Ajustes de ${esc(nombreTallerVisible(config.nombre))}</h2>
+ <label>Nombre del taller</label><input id="nombre" value="${esc(config.nombre==="Taller Demo"?"":config.nombre)}" placeholder="Ej.: Talleres García">
  <h3>Módulos</h3>
  ${[["agenda","Agenda por elevador"],["fichaje","Fichaje"],["rentabilidad","Rentabilidad"],["seguros","Seguros Plus"]].map(([k,t])=>`<label class="check"><input type="checkbox" id="mod-${k}" ${m[k]?"checked":""}><span>${t}</span></label>`).join("")}
  <h3>Recordatorios y Plan Plus</h3>
@@ -5250,6 +5272,11 @@ function pintarAjustes(){
  <input id="enlace-dias" inputmode="numeric" value="${configComercial(config).enlace_dias}">
  <p class="sub">Solo afecta a coches nuevos. Si el cliente ya aprobó o el coche está cerrado, el enlace no se rompe. En la ficha puedes renovar 30 días o quitar la caducidad. Borrar un coche es solo del jefe, en Otras acciones de la ficha.</p>
  ${bloquePrivacidad(config.nombre)}
+ <h3>Aviso al jefe cuando el cliente aprueba</h3>
+ <label>Correo del jefe (opcional)</label>
+ <input id="correo-jefe" inputmode="email" value="${esc(configComercial(config).correo_jefe)}" placeholder="jefe@taller.es">
+ <p class="sub">Si lo pones y el servidor tiene correo configurado, al aprobar el cliente te llega un aviso. En la app, Hoy avisa al refrescar (45 s) y con notificaciones del móvil si las permites.</p>
+ <div class="acciones"><button class="small" id="permiso-notificaciones" type="button">Permitir notificaciones en este móvil</button></div>
  <h3>Reseñas de Google</h3>
  <label>Enlace de reseñas de tu ficha de Google</label>
  <input id="resena-google-url" inputmode="url" value="${esc(configComercial(config).resena_google_url)}" placeholder="https://g.page/r/…/review">
@@ -5280,7 +5307,7 @@ function pintarAjustes(){
  <div id="copia-revision"></div>
  <div class="acciones">
  ${colaPendientes().length?`<button class="small" onclick="sincronizarPendientes(true)">Enviar cambios sin cobertura (${colaPendientes().length})</button>`:""}</div>
- <label>${usuarioActual?.id?"Cambiar mi PIN":"Cambiar PIN del jefe"}</label><input id="nuevopin" inputmode="numeric" type="password" placeholder="Nuevo PIN">
+ <label>${usuarioActual?.id?"Cambiar mi PIN (nuevo: 6 a 8 dígitos)":"Cambiar PIN del jefe (nuevo: 6 a 8 dígitos, largo y aleatorio)"}</label><input id="nuevopin" inputmode="numeric" type="password" placeholder="Nuevo PIN">
  <div class="acciones"><button class="small" id="cambiarpin">Cambiar PIN</button>
  <button class="small" onclick="vista='equipo';pintar()">Equipo y PIN de empleados</button></div>
  <button id="salir">Cerrar sesión en este móvil</button>
@@ -5334,6 +5361,8 @@ function pintarAjustes(){
   modulos.comercial={...(config.modulos?.comercial||{}),descuento_recordatorios:descuento,
    plan_plus_llamadas:planPlusNuevo,
    resena_google_url:resenaUrl,enlace_dias:Math.min(365,Math.max(0,Math.round(Number(document.getElementById("enlace-dias").value)||0))),
+   correo_jefe:(()=>{const v=document.getElementById("correo-jefe").value.trim();
+     if(v&&!emailValido(v))throw new Error("Revisa el correo del jefe.");return v;})(),
    proveedor_llamadas:"Sinfonai"};
   const nombreTaller=document.getElementById("nombre").value.trim();if(!nombreTaller||nombreTaller==="Taller Demo")throw new Error("Pon el nombre real de tu taller: es el que ve el cliente.");
   config=await rpc("panel_guardar_config",{p_sesion:sesion,p_nombre:nombreTaller,p_modulos:modulos});
@@ -5341,9 +5370,15 @@ function pintarAjustes(){
  }catch(e){aviso(e.message);}};
  document.getElementById("cambiarpin").onclick=async()=>{try{
    const pin=document.getElementById("nuevopin").value.trim();
+   if(!/^\d{6,8}$/.test(pin))return aviso("PIN nuevo de 6 a 8 dígitos, solo números. El actual no se toca hasta guardar.");
    if(usuarioActual?.id)await rpc("empleado_cambiar_mi_pin",{p_sesion:sesion,p_pin:pin});
    else await rpc("taller_cambiar_pin",{p_sesion:sesion,p_pin:pin});
    aviso("PIN cambiado.",true);}catch(e){aviso(e.message);}};
+ const btnNotif=document.getElementById("permiso-notificaciones");
+ if(btnNotif)btnNotif.onclick=async()=>{
+  if(!("Notification" in window))return aviso("Este móvil no deja notificaciones web aquí.");
+  const r=await Notification.requestPermission();
+  aviso(r==="granted"?"Notificaciones permitidas: te avisará al aprobar un cliente con Asentra abierto.":"Sin permiso de notificaciones.",r==="granted");};
  document.getElementById("salir").onclick=()=>cerrarSesion();
  fetch("/api/llamada").then(r=>r.json()).then(d=>{
   const el=document.getElementById("estado-sinfonai");if(!el)return;
@@ -5450,11 +5485,11 @@ async function vistaCliente(tok){
    catch(e){aviso(e.message);rb.disabled=false;}};
   const b=document.getElementById("aprobar");
   if(b)b.onclick=async()=>{b.disabled=true;b.textContent="Guardando…";
-   try{await rpc("cliente_aprobar",{p_token:tok});vistaCliente(tok);}
+   try{await rpc("cliente_aprobar",{p_token:tok});fetch("/api/aviso-aprobacion",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({token:tok})}).catch(()=>{});vistaCliente(tok);}
    catch(e){aviso(e.message);b.disabled=false;b.textContent="Aprobar todo el presupuesto";}};
   document.querySelectorAll(".aprobar-tarea").forEach(btn=>btn.onclick=async()=>{
    btn.disabled=true;btn.textContent="Guardando…";
-   try{await rpc("cliente_aprobar_tarea",{p_token:tok,p_indice:Number(btn.dataset.i)});vistaCliente(tok);}
+   try{await rpc("cliente_aprobar_tarea",{p_token:tok,p_indice:Number(btn.dataset.i)});fetch("/api/aviso-aprobacion",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({token:tok})}).catch(()=>{});vistaCliente(tok);}
    catch(e){aviso(e.message);btn.disabled=false;btn.textContent="Aprobar solo esta tarea";}
   });
  }catch(e){app.innerHTML=`<section class="card"><h2>No se pudo cargar</h2><p class="sub">${esc(e.message)}</p></section>`;}

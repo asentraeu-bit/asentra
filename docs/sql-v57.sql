@@ -73,7 +73,7 @@ create or replace function public.cliente_aprobar(p_token text) returns jsonb
 language plpgsql security definer set search_path=public,extensions as $$
 declare v jsonb; o public.ordenes; v_nuevas jsonb;
 begin
- select * into o from ordenes where token=<redacted> for update;
+ select * into o from ordenes where token=p_token for update;
  if not found then raise exception 'Enlace no encontrado'; end if;
  if public.cliente_enlace_caducado(o) then raise exception 'Enlace caducado: pide al taller que te lo renueve'; end if;
  if o.estado in ('facturado','cobrado','entregado') then raise exception 'Este presupuesto ya está cerrado'; end if;
@@ -95,7 +95,7 @@ create or replace function public.cliente_aprobar_tarea(p_token text,p_indice in
 language plpgsql security definer set search_path=public,extensions as $$
 declare v jsonb; o public.ordenes; v_lineas jsonb; v_concepto text; v_todas boolean;
 begin
- select * into o from ordenes where token=<redacted> for update;
+ select * into o from ordenes where token=p_token for update;
  if not found then raise exception 'Enlace no encontrado'; end if;
  if public.cliente_enlace_caducado(o) then raise exception 'Enlace caducado: pide al taller que te lo renueve'; end if;
  if o.estado in ('facturado','cobrado','entregado') then raise exception 'Este presupuesto ya está cerrado'; end if;

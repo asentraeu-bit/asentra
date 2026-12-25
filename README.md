@@ -273,3 +273,11 @@ GitHub: `asentraeu-bit/asentra` (rama `main`), sincronizado por snapshot desde e
 - El empleado ya no elige ni cambia su PIN: `empleado_cambiar_mi_pin` se elimina en SQL (era un oráculo sin límite para sacar el PIN general probando PIN desde recepción/mecánico). El PIN lo asigna solo quien entra con el PIN general, en Equipo. La app ya no enseña «Cambiar mi PIN» ni llama a esa función.
 - Otra puerta del mismo tipo cerrada: `empleado_guardar`/`empleados_listar` exigían rol jefe, y un empleado con rol jefe podía probar PIN al asignarlos y notar la colisión con el general. Ahora Equipo exige el PIN general (`es_pin_jefe`) en servidor y en la app; colisiones con mensaje genérico sin decir con quién choca; alta inicial `taller_crear_pin` de 6-8 dígitos.
 - Auditoría de oráculos PIN: login y validación de PIN jefe con límite v58-v60, cambiar PIN general solo con PIN general, tablas/ayudantes internos sin acceso anon. SQL: `docs/sql-v61.sql` y paquete `docs/sql-v45-v61.sql`, ensayados en Postgres local (paquete dos veces + 300 intentos por la puerta antigua y por empleado-jefe sin revelar nada). Pendiente pegarlo en Supabase producción; PIN actual sin tocar. Caché `asentra-v61`.
+
+## v64 (2026-12-25): auditoría Mister.M, fallos 1-5
+- Agenda: el WhatsApp de cita confirmada ya no mete la URL en un `onclick` entre comillas (un apóstrofo en nombre/servicio lo rompía y abría XSS); botón con `data-id` y handler que construye la URL al pulsar.
+- Recepción: las líneas del presupuesto (concepto y precio, sin id) se capturan y restauran al repintar tras refrescar; ya no se pierde lo escrito ni los totales.
+- Piezas: el resultado queda atado al coche con el que se buscó; cambiar de coche limpia el resultado y guardar tras cambiar avisa sin guardar en otro coche. Si el coche tiene varias piezas pendientes, hoja para elegir en qué pieza se guarda (no la primera en silencio).
+- Ficha sin cobertura (coche `offline-` o sin token): WhatsApp, enlace del cliente, QR, audio y envío de resumen ocultos con aviso, porque el enlace aún no existe en servidor; acción principal y Avisado/Resumen explican que aparece al volver la red.
+- Coches: el buscador conserva el filtro entre repintados (`busquedaCoches`) y la lista nace ya filtrada.
+- Caché `asentra-v64`.

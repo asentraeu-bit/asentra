@@ -318,3 +318,6 @@ GitHub: `asentraeu-bit/asentra` (rama `main`), sincronizado por snapshot desde e
 - Piezas: comparativa de 3 proveedores con teléfono, devolución, Visitar web/WhatsApp/Llamar por oferta y registro honesto del contacto («web abierta», «WhatsApp preparado», «llamada preparada»; no compra nada). El WhatsApp/correo de Ajustes solo se usa para el distribuidor favorito, no para los demás.
 - Cobros: forma de pago obligatoria y elegida a mano en cobro rápido, Registrar cobro y parte del cliente en Seguros Plus (antes caía en efectivo/tarjeta por defecto); añadida Transferencia al cobro rápido.
 - Caché `asentra-v69`, service worker `sw.js?v=69`.
+
+## v70 2026-12-25
+Albarán foto/PDF OCR revisión 1 toque a Piezas, export clientes/coches Excel/CSV, factura preparada no emitida para socio VeriFactu/gestor.

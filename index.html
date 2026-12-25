@@ -1667,6 +1667,101 @@ window.exportarFacturaCSV=id=>{const o=ordenes.find(x=>x.id===id);if(!o)return;
  const lineas=(o.lineas||[]).map(l=>[o.factura_numero||"",o.matricula,l.concepto,r2(l.precio),l.aprobada?"aprobada":"sin aprobar",l.estado_tarea||"pendiente"].map(csvCelda).join(";"));
  descargar("asentra-"+(o.factura_numero||o.matricula)+".csv",CABECERA_GESTOR+"\n"+filaGestor(o)+"\n\nFactura;Matricula;Concepto;Importe_sin_IVA;Aprobacion;Estado_tarea\n"+lineas.join("\n"));
  aviso("CSV con datos para el gestor descargado. Asentra no lo envía a Hacienda.",true);};
+// v70 ERP ligero: Excel (CSV ;) clientes/coches + factura preparada (no legal)
+window.exportarClientesCoches=()=>{
+ const cab="Cliente;Telefono;Correo;Matricula;VIN;Vehiculo;Estado;Entrada;Cerrado;Base;IVA;Total;Pagado";
+ const filas=ordenes.map(o=>[o.cliente||"",o.telefono||"",o.datos?.email||"",o.matricula||"",vinRealVisible(o),cocheTexto(o),o.estado||"",o.created_at||"",o.datos?.cerrado_at||"",r2(o.base),r2(o.iva),r2(o.total),r2(pagado(o))].map(csvCelda).join(";"));
+ if(!filas.length)return aviso("Todavía no hay coches para exportar.");
+ descargar("asentra-clientes-coches-"+new Date().toISOString().slice(0,10)+".csv",cab+"\n"+filas.join("\n"));
+ aviso("Excel/CSV descargado: "+filas.length+" coches. Se abre en Excel.",true);};
+window.exportarFacturaPreparada=id=>{const o=ordenes.find(x=>x.id===id);if(!o)return;
+ const datos={tipo:"factura_preparada_no_emitida",aviso:"BORRADOR para socio VeriFactu/gestor. NO es factura fiscal, no emitida, sin QR ni envío a Hacienda.",
+  taller:config.nombre,cliente:o.cliente||"",telefono:o.telefono||"",correo:o.datos?.email||"",matricula:o.matricula,vin:vinRealVisible(o),
+  lineas:(o.lineas||[]).map(l=>({concepto:l.concepto,base_sin_iva:r2(l.precio),iva_pct:21})),
+  base:r2(o.base),iva:r2(o.iva),total:r2(o.total),resumen_interno:o.factura_numero||"",preparada_at:new Date().toISOString()};
+ descargar("asentra-factura-preparada-"+o.matricula+".json",JSON.stringify(datos,null,2),"application/json;charset=utf-8");
+ aviso("Factura preparada descargada. No emitida: la emite tu socio VeriFactu o tu gestor.",true);};
+// v70 Albarán foto/PDF: OCR revisión, 1 toque entra en Piezas del coche
+function parseAlbaran(texto){
+ const lineas=String(texto||"").split(/\n+/).map(x=>x.trim()).filter(Boolean);
+ let proveedor="";
+ for(const l of lineas.slice(0,6)){if(/[A-Za-zÁÉÍÓÚÑ]{3,}/.test(l)&&!/albar|fecha|cliente|matricula|total|iva/i.test(l)){proveedor=l.slice(0,60);break;}}
+ const items=[];
+ for(const l of lineas){
+  if(/^(total|iva|base|subtotal|albar|fecha|cliente)/i.test(l))continue;
+  const precios=[...l.matchAll(/(\d{1,4}(?:[.,]\d{2}))\s*€?/g)].map(m=>Number(m[1].replace(",",".")));
+  if(!precios.length)continue;
+  const ref=(l.match(/\b(?=[A-Z0-9-]*\d)[A-Z0-9]{6,}\b/i)||[])[0]||"";
+  const cantM=l.match(/(?:^|\s)(\d{1,2})\s*(?:x|ud|uds|unidades)\b/i);
+  const nombre=l.replace(/(\d{1,4}[.,]\d{2})\s*€?/g," ").replace(ref," ").replace(/\s{2,}/g," ").replace(/^[\s\-·|]+|[\s\-·|:]+$/g,"").trim();
+  if(nombre.length<3&&!ref)continue;
+  items.push({nombre:nombre||("Pieza "+ref),referencia:ref.toUpperCase(),cantidad:cantM?Number(cantM[1]):1,precio:precios[precios.length-1]});
+ }
+ return{proveedor,items:items.slice(0,30)};}
+window.abrirAlbaran=(cocheId)=>{
+ document.getElementById("albaran-fondo")?.remove();
+ const fondo=document.createElement("div");fondo.className="cambio-fondo";fondo.id="albaran-fondo";
+ const abiertos=ordenes.filter(cocheAbierto);
+ fondo.innerHTML=`<section class="cambio-hoja"><div class="cambio-cabecera"><div><div class="eyebrow">Albarán IA</div>
+ <h2>Foto o PDF del albarán</h2><p class="sub">Asentra lee proveedor, pieza, cantidad y precio. Revisas y con 1 toque entra en Piezas como recibida. Nada se guarda solo.</p></div>
+ <button class="cerrar-hoja" type="button" aria-label="Cerrar" onclick="document.getElementById('albaran-fondo').remove()">×</button></div>
+ <label>Coche</label><select id="alb-coche">${abiertos.map(o=>`<option value="${esc(o.id)}" ${String(o.id)===String(cocheId||cochePiezasId)?"selected":""}>${esc(o.matricula)}${cocheTexto(o)?" · "+esc(cocheTexto(o)):""}</option>`).join("")}</select>
+ <input id="alb-archivo" type="file" accept="image/*,application/pdf,.pdf" capture="environment" style="display:none">
+ <p><button class="primary" id="alb-elegir" type="button">📷 Foto / PDF del albarán</button></p>
+ <div id="alb-salida"></div></section>`;
+ document.body.appendChild(fondo);document.body.classList.add("con-hoja");
+ fondo.addEventListener("click",e=>{if(e.target===fondo){fondo.remove();document.body.classList.remove("con-hoja");}});
+ const input=fondo.querySelector("#alb-archivo"),sal=fondo.querySelector("#alb-salida");
+ fondo.querySelector("#alb-elegir").onclick=()=>input.click();
+ const pintarRevision=(d)=>{
+  sal.innerHTML=`<h3>Revisa y confirma</h3><label>Proveedor</label><input id="alb-prov" value="${esc(d.proveedor||"")}">
+  <div id="alb-items">${(d.items.length?d.items:[{nombre:"",referencia:"",cantidad:1,precio:""}]).map((x,i)=>`<div class="linea-pdf" data-alb="${i}">
+   <div><label>Pieza</label><input data-c="nombre" value="${esc(x.nombre)}"></div><div class="pdf-numeros">
+   <div><label>Referencia</label><input data-c="referencia" value="${esc(x.referencia||"")}"></div>
+   <div><label>Cantidad</label><input data-c="cantidad" inputmode="decimal" value="${esc(x.cantidad??1)}"></div>
+   <div><label>Precio €</label><input data-c="precio" inputmode="decimal" value="${esc(String(x.precio??"").replace(".",","))}"></div>
+   <button class="small" type="button" onclick="this.closest('[data-alb]').remove()">Quitar</button></div></div>`).join("")}</div>
+  <p><button class="primary" id="alb-confirmar" type="button">✓ Confirmar: entra en Piezas</button></p>`;
+  sal.querySelector("#alb-confirmar").onclick=async(ev)=>{
+   const o=ordenes.find(x=>String(x.id)===fondo.querySelector("#alb-coche").value);
+   if(!o)return aviso("Elige el coche del albarán.");
+   const prov=sal.querySelector("#alb-prov").value.trim();
+   const items=[...sal.querySelectorAll("[data-alb]")].map(el=>({
+    nombre:el.querySelector('[data-c="nombre"]').value.trim(),
+    referencia:el.querySelector('[data-c="referencia"]').value.trim().toUpperCase(),
+    cantidad:Number(String(el.querySelector('[data-c="cantidad"]').value).replace(",","."))||1,
+    precio:importe(el.querySelector('[data-c="precio"]').value)})).filter(x=>x.nombre);
+   if(!items.length)return aviso("No hay piezas que guardar.");
+   ev.currentTarget.disabled=true;
+   o.piezas=[...(o.piezas||[]),...items.map(x=>({id:crypto.randomUUID(),nombre:x.nombre,referencia:x.referencia,cantidad:x.cantidad,
+    zona:zonaSugerida(x.nombre),lado:"",ubicacion:"",foto:"",condicion:"nueva",coste:x.precio,proveedor:prov,
+    fecha_pedida:null,fecha_prometida:null,fecha_llegada:new Date().toISOString().slice(0,10),estado:"recibida",tarea:null,
+    creada_at:new Date().toISOString(),origen:"albaran"}))];
+   o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Albarán confirmado: "+items.length+" pieza(s) recibida(s)",porque:prov||"sin proveedor"}];
+   try{await guardar(o);fondo.remove();document.body.classList.remove("con-hoja");pintar();aviso("Albarán dentro: "+items.length+" pieza(s) en "+o.matricula+".",true);}
+   catch(e){aviso(e.message);ev.currentTarget.disabled=false;}
+  };};
+ input.onchange=async()=>{
+  const f=input.files[0];if(!f)return;
+  if(f.size>10*1024*1024)return aviso("Archivo demasiado grande (máx. 10 MB).");
+  sal.innerHTML='<p class="sub">Leyendo el albarán…</p>';
+  try{
+   if(f.type==="application/pdf"||/\.pdf$/i.test(f.name)){
+    const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(f);});
+    const r=await fetch("/api/importar-pdf",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sesion,pdf_base64:b64,nombre:f.name})});
+    const d=await r.json().catch(()=>null);if(!r.ok)throw new Error(d?.error||"No se pudo leer el PDF");
+    if(d.escaneado)throw new Error("PDF escaneado sin texto: hazle una foto al albarán y súbela como imagen.");
+    pintarRevision({proveedor:d.proveedor||"",items:(d.lineas||[]).filter(l=>l.tipo!=="mano_obra").map(l=>({nombre:l.concepto,referencia:l.referencia||"",cantidad:l.cantidad??1,precio:l.precio_pdf??l.precio}))});
+   }else{
+    await cargarOCR();
+    const url=URL.createObjectURL(f);
+    try{const res=await Tesseract.recognize(url,"spa+eng");pintarRevision(parseAlbaran(res.data.text));}
+    finally{URL.revokeObjectURL(url);}
+   }
+  }catch(e){sal.innerHTML='<p class="sub">'+esc(e.message)+'</p>';pintarRevision({proveedor:"",items:[]});}
+ };
+};
+
 // --- Escaneo matrícula/VIN: precisión antes que inventar -------------------
 // Reglas (Gemini + dueño, 2026-12-20): el OCR NO corrige en silencio.
 // Nada de O->0, I->1, B->8, truncar un VIN largo a 17 ni rellenar parciales:
@@ -2075,9 +2170,9 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=69",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=70",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
-  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v69"))return;recargando=true;sessionStorage.setItem("asentra_sw_v69","1");location.reload();});
+  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
  window.addEventListener("online",()=>{modoOffline=false;pintarConexion();sincronizarPendientes();});
  window.addEventListener("offline",()=>{modoOffline=true;pintarConexion();});
@@ -3380,6 +3475,7 @@ function pintarPiezas(){
  const provFav=proveedorFavorito(config);
  document.getElementById("app").innerHTML=`<section class="card"><h2>Piezas</h2>
  ${heroPiezas()}
+ <p><button class="primary" type="button" onclick="abrirAlbaran()">📷 Albarán: foto/PDF → Piezas</button></p>
  <h3 style="margin:18px 0 6px">Piezas de tus coches</h3>
  <input id="buscarpieza" placeholder="Filtrar por matrícula, referencia o pieza" value="${esc(busquedaPiezas)}">
  <div class="chips">${filtros.map(([k,t,n])=>`<button class="chip ${filtroPiezas===k?"act":""}" data-filtro-piezas="${k}" onclick="setFiltroPiezas('${k}')">${t} (${n})</button>`).join("")}</div>
@@ -4694,7 +4790,7 @@ function pintarDetalle(){
  ${flujo.cerrado?`<div class="cierre-ok"><div class="check-grande">✓</div><div><b>Coche entregado</b><span>Cobrado, resumen emitido (documento interno) y datos listos para tu gestor. Buen trabajo.</span></div></div>`:""}
  <button type="button" id="accion-principal" class="ficha-principal ${clasePrincipal}">${esc(textoPrincipal)}</button>
  <p class="ficha-ayuda">${esc(ayudaPaso)}${o.factura_numero?" Resumen "+esc(o.factura_numero)+" (no es una factura fiscal).":""}</p>
- ${bloqueoFicha?"":`<button type="button" class="falta-pieza-btn" onclick="abrirFaltaPieza('${o.id}')">🔩 Falta una pieza</button>`}
+ ${bloqueoFicha?"":`<button type="button" class="falta-pieza-btn" onclick="abrirFaltaPieza('${o.id}')">🔩 Falta una pieza</button> <button type="button" class="small" onclick="abrirAlbaran('${o.id}')">📷 Albarán foto/PDF</button>`}
  <div class="flujo-cobro" id="flujo-cobro-panel" style="display:none">
    <b>Cobrar ${eur(faltaCobro)}</b> <span class="sub">Total ${eur(o.total)} · pagado ${eur(pag)}</span>
    <div class="flujo-metodos">
@@ -4869,7 +4965,7 @@ function pintarDetalle(){
  <details class="ficha-det det-dinero"><summary>Dinero y resumen<span>${o.factura_numero?esc(o.factura_numero):"Sin resumen"} · ${faltaCobro>0?"falta "+eur(faltaCobro):"cobrado"}</span></summary><div class="ficha-det-cuerpo">
  <h3>Resumen del trabajo</h3><p class="sub">${o.factura_numero?"Resumen emitido "+esc(o.factura_numero)+". Todavía no significa enviada: enviar es el paso 2.":"Sin resumen todavía. Primero se emite (paso 1) y después, si quieres, se envía (paso 2)."}</p>
  <p class="nota-confianza">Documento interno de Asentra con los datos para tu gestor. No se envía a Hacienda ni es Verifactu: tu gestor decide cómo declararlo.</p><p class="sub">${esc(TEXTO_SIN_DUPLICAR)}</p>
- <button class="small" id="facturar" type="button">${o.factura_numero?"1 · Resumen emitido "+esc(o.factura_numero):"1 · Emitir resumen"}</button> ${cocheOffline?"":'<button class="small" id="enviar-factura" type="button">2 · Enviar: WhatsApp / correo / QR</button>'} <button class="small" id="pedir-resena" type="button">${resenaYaPedida(o)?"Reseña pedida":"Pedir reseña Google"}</button> <button class="small" id="imprimirfactura">Imprimir / PDF</button> ${esJefe()?`<button class="small" onclick="exportarFacturaCSV('${o.id}')">Descargar CSV gestor</button>`:""}
+ <button class="small" id="facturar" type="button">${o.factura_numero?"1 · Resumen emitido "+esc(o.factura_numero):"1 · Emitir resumen"}</button> ${cocheOffline?"":'<button class="small" id="enviar-factura" type="button">2 · Enviar: WhatsApp / correo / QR</button>'} <button class="small" id="pedir-resena" type="button">${resenaYaPedida(o)?"Reseña pedida":"Pedir reseña Google"}</button> <button class="small" id="imprimirfactura">Imprimir / PDF</button> ${esJefe()?`<button class="small" onclick="exportarFacturaCSV('${o.id}')">Descargar CSV gestor</button> <button class="small" onclick="exportarFacturaPreparada('${o.id}')">Factura preparada (no emitida)</button>`:""}
  <section class="correo-factura"><h3 style="margin-top:0">Resumen por correo + recordatorios</h3>
  <p class="sub">Asentra prepara el correo y el taller lo envía. Incluye enlace para que el cliente acepte o rechace avisos ITV/aceite con ${comercial.descuento_recordatorios}% de descuento configurable.</p>
  <label>Correo del cliente</label><input id="email-factura" type="email" inputmode="email" autocomplete="email" value="${esc(facturacion.email||o.datos?.email||"")}" placeholder="cliente@correo.es">
@@ -5989,7 +6085,7 @@ function pintarAjustes(){
  <h3>Exportar para el gestor</h3>
  <p class="sub">CSV limpio con fecha, resumen interno, cliente, matrícula, VIN, base, IVA, total, reparto, pagado y pendiente. Se abre en Excel y se lo pasas a tu gestor: Asentra no envía nada a Hacienda ni es Verifactu.</p>
  <div class="acciones"><button class="small" onclick="exportarGestor(true)">Exportar resúmenes CSV</button>
- <button class="small" onclick="exportarGestor(false)">Exportar todos los coches CSV</button></div>
+ <button class="small" onclick="exportarGestor(false)">Exportar todos los coches CSV</button> <button class="small" onclick="exportarClientesCoches()">Exportar clientes/coches Excel</button></div><p class="sub">Factura completa: Asentra la deja preparada en la ficha (datos, líneas, IVA) para tu socio VeriFactu o gestor. Asentra no la emite ni la envía a Hacienda.</p>
  <h3>Copia de seguridad del jefe</h3>
  <p class="sub">Descarga una copia con fecha de los coches cargados (abiertos/sin cobrar siempre + últimos 100 cerrados con SQL v54 aplicado; sin aplicar, últimos 100) en JSON y en CSV. Guárdala fuera del móvil. La copia no lleva enlaces de cliente. Al importar una copia, Asentra solo la revisa y te dice qué hay: no borra ni sobrescribe nada.</p>
  <div class="acciones"><button class="small" id="copia-json">Descargar copia JSON</button>

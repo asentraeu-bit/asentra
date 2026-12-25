@@ -321,3 +321,6 @@ GitHub: `asentraeu-bit/asentra` (rama `main`), sincronizado por snapshot desde e
 
 ## v70 2026-12-25
 Albarán foto/PDF OCR revisión 1 toque a Piezas, export clientes/coches Excel/CSV, factura preparada no emitida para socio VeriFactu/gestor.
+
+## v71 dinero (2026-12-25)
+- Calculadora coche parado (coste/día del jefe en Ajustes, sin inventar), semáforo rentabilidad, tiempo parado en vivo en ficha, presupuestos que se enfrían en Hoy con recordatorio WhatsApp, una pantalla por coche y revisión de entrega checklist+foto.

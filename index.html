@@ -1048,6 +1048,7 @@ a.btn.proveedor-abrir{background:var(--blue-soft);color:var(--blue)}
 .caja-hoy div{display:flex;justify-content:space-between;padding:5px 0;font-size:15px}
 .caja-hoy button{width:100%;min-height:48px;margin-top:8px}
 @media(prefers-reduced-motion:reduce){#app.vista-entra,.celebracion,.celebracion .check-grande{animation:none!important}}
+.dinero71{background:#111827;color:#fff;border-radius:16px;padding:14px 16px;margin:10px 0}.dinero71 h3{color:#fff;margin:0 0 8px}.dinero71 .sub{color:#d1d5db}.dinero-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dinero-grid b{font-size:20px;display:block}.semaforo71{display:inline-block;padding:4px 10px;border-radius:999px;font-weight:800}.semaforo71.verde{background:#dcfce7;color:#166534}.semaforo71.ambar{background:#fef3c7;color:#92400e}.semaforo71.rojo{background:#fee2e2;color:#991b1b}.semaforo71.gris{background:#e5e7eb;color:#374151}.enfriandose{background:#fff7ed;border:1px solid #fed7aa;border-radius:14px;padding:12px;margin:10px 0}.revision-item{display:flex;gap:10px;align-items:center;min-height:44px}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -2170,7 +2171,7 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=70",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=71",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -2256,6 +2257,87 @@ function resumenRentabilidad(lista){
 }
 // RENTABILIDAD-FIN
 
+// DINERO71-INICIO (calculadora coche parado, semáforo, enfriándose, revisión)
+// Todo con datos reales del coche y coste/día que pone el jefe en Ajustes.
+// Si falta coste/día, horas o coste de piezas: se dice, no se inventa.
+function tiempoParado(o,ahora=Date.now()){
+ const r=resumenTareas(o);let motivo="",desde=null;
+ const sinAprobar=r.bloqueadas.filter(t=>!t.aprobada);
+ const piezasBloq=(o.piezas||[]).filter(x=>piezaBloquea(x));
+ if(seguroBloquea(o)){motivo="esperando autorización del seguro";desde=o.datos?.seguro?.actualizado_at||o.created_at;}
+ else if(sinAprobar.length){motivo="esperando aprobación del cliente";desde=o.datos?.presupuesto_enviado_at||o.created_at;}
+ else if(piezasBloq.length){motivo="esperando pieza: "+piezasBloq.map(x=>x.nombre).join(", ");
+  desde=piezasBloq.map(x=>x.fecha_pedida||x.creada_at).filter(Boolean).sort()[0]||o.created_at;}
+ else if(cocheAbierto(o)){motivo=o.estado==="listo"?"listo, esperando recogida":"en el taller";desde=o.created_at;}
+ else return{motivo:"cerrado",desde:o.datos?.cerrado_at||null,horas:0};
+ const t=desde?new Date(desde).getTime():NaN;
+ const horas=Number.isFinite(t)?Math.max(0,(ahora-t)/3600000):null;
+ return{motivo,desde:desde||null,horas};
+}
+function fmtParado(h){if(h==null)return"sin fecha para contar";if(h<1)return Math.round(h*60)+" min";if(h<48)return fmtHoras(h);const d=h/24;return (Math.round(d*10)/10).toString().replace(".",",")+" días ("+fmtHoras(h)+")";}
+function dineroCoche(o,cfg,ahora=Date.now()){
+ const tp=tiempoParado(o,ahora),rent=rentabilidadCoche(o);
+ const costeDiaCent=aCent(cfg?.coste_dia_parado);
+ const costeParadoCent=(costeDiaCent>0&&tp.horas!=null)?Math.round(costeDiaCent*tp.horas/24):null;
+ const margenCent=rent.calculable?rent.beneficioTotalCent:null;
+ const margenNetoCent=(margenCent!=null&&costeParadoCent!=null)?margenCent-costeParadoCent:null;
+ let semaforo="gris",texto="Sin datos para el semáforo";
+ if(margenCent!=null){
+  if(margenCent<0||(margenNetoCent!=null&&margenNetoCent<0)){semaforo="rojo";texto="Rojo: pierde dinero";}
+  else if((margenNetoCent!=null&&costeParadoCent>=margenCent/2)||(rent.baseCent>0&&margenCent/rent.baseCent<0.15)){semaforo="ambar";texto="Ámbar: margen justo";}
+  else{semaforo="verde";texto="Verde: gana dinero";}
+ }
+ return{tp,costeDiaCent,costeParadoCent,margenCent,margenNetoCent,semaforo,texto,rent};
+}
+function presupuestoEnfriandose(o,cfg,ahora=Date.now()){
+ if(!cocheAbierto(o))return null;
+ const sinAprobar=resumenTareas(o).bloqueadas.filter(t=>!t.aprobada);
+ const env=o.datos?.presupuesto_enviado_at;if(!sinAprobar.length||!env)return null;
+ const horas=(ahora-new Date(env).getTime())/3600000;
+ const umbral=Number(cfg?.horas_enfriamiento)||4;
+ return horas>=umbral?{horas,umbral,conceptos:sinAprobar.map(t=>t.concepto)}:null;
+}
+const REVISION_ENTREGA=[["trabajo","Trabajo hecho y probado"],["limpio","Coche limpio por dentro y fuera"],["sin_avisos","Sin avisos nuevos en el cuadro"],["piezas_viejas","Piezas viejas enseñadas/guardadas"],["llaves","Llaves y papeles listos"]];
+function revisionEntrega(o){const r=o?.datos?.revision_entrega||{};const items=r.items||{};
+ const hechas=REVISION_ENTREGA.filter(([k])=>items[k]).length;
+ return{items,foto:r.foto||"",cuando:r.cuando||null,quien:r.quien||"",hechas,total:REVISION_ENTREGA.length,completa:hechas===REVISION_ENTREGA.length};}
+function bloqueDineroCoche(o){
+ const cfg=configComercial(config),d=dineroCoche(o,cfg);
+ const jefe=esJefe()&&config.modulos?.rentabilidad;
+ return `<div class="dinero71"><h3>Dinero de este coche <span class="semaforo71 ${jefe?d.semaforo:"gris"}">${jefe?esc(d.texto):"Tiempo parado"}</span></h3>
+ <div class="dinero-grid">
+  <div><span>Tiempo parado</span><b>${esc(fmtParado(d.tp.horas))}</b><span>${esc(d.tp.motivo)}</span></div>
+  ${jefe?`<div><span>Coste de estar parado</span><b>${d.costeParadoCent!=null?eur(deCent(d.costeParadoCent)):"—"}</b><span>${d.costeDiaCent>0?eur(deCent(d.costeDiaCent))+" / día (tu coste en Ajustes)":"Pon tu coste por día parado en Ajustes"}</span></div>
+  <div><span>Margen al salir</span><b>${d.margenCent!=null?eur(deCent(d.margenCent)):"No calculable"}</b><span>${d.margenCent!=null?"si cobra todo, antes de gastos generales":"Falta "+esc(d.rent.faltan.join(" y "))}</span></div>
+  <div><span>Margen menos parado</span><b>${d.margenNetoCent!=null?eur(deCent(d.margenNetoCent)):"—"}</b><span>${d.margenNetoCent!=null?"lo que deja de verdad si sale ahora":"Necesita margen y coste/día"}</span></div>`:""}
+ </div>
+ ${jefe&&d.costeDiaCent<=0?'<p class="sub">Sin tu coste por día no inventamos el coste del coche parado: ponlo en Más → Ajustes (elevador + hueco que no factura).</p>':""}
+ </div>`;
+}
+function bloqueEnfriandoseHoy(){
+ const cfg=configComercial(config);
+ const lista=ordenes.map(o=>({o,e:presupuestoEnfriandose(o,cfg)})).filter(x=>x.e)
+  .sort((a,b)=>b.e.horas-a.e.horas);
+ if(!lista.length)return"";
+ return `<div class="enfriandose"><h3>🧊 Presupuestos que se enfrían (${lista.length})</h3>
+ <p class="sub">Sin respuesta desde hace ${cfg.horas_enfriamiento} h o más. Un toque y le recuerdas por WhatsApp.</p>
+ ${lista.map(({o,e})=>`<div class="sub"><b>${esc(o.matricula)}</b> · ${esc(o.cliente||"Sin nombre")} · ${esc(e.conceptos.join(", "))} · <b>${esc(fmtParado(e.horas))} sin contestar</b>
+ <button type="button" class="small" onclick="pedirAprobacionWA('${esc(o.id)}')">WhatsApp: recordar</button>
+ <button type="button" class="small" onclick="abrir('${esc(o.id)}')">Abrir coche</button></div>`).join("")}</div>`;
+}
+function bloqueRevisionEntrega(o){
+ const r=revisionEntrega(o);
+ return `<details class="ficha-det det-revision" ${r.completa?"":"open"}><summary>Revisión antes de entregar<span>${r.hechas}/${r.total}${r.completa?" · completa ✓":""}</span></summary>
+ <div class="ficha-det-cuerpo">
+ <p class="sub">Checklist de entrega con foto, como un técnico antes de entregar. Se guarda en la ficha${r.cuando?" · última: "+fechaHoraCompleta(r.cuando)+(r.quien?" por "+esc(r.quien):""):""}.</p>
+ ${REVISION_ENTREGA.map(([k,t])=>`<label class="revision-item"><input type="checkbox" data-revision="${k}" ${r.items[k]?"checked":""}><span>${t}</span></label>`).join("")}
+ <label>Foto de entrega</label><input id="revision-foto" type="file" accept="image/*" capture="environment">
+ ${r.foto?`<img class="foto" src="${srcSeguro(r.foto)}" alt="Foto de entrega">`:""}
+ <div class="acciones"><button type="button" class="small" id="guardar-revision">Guardar revisión</button></div>
+ </div></details>`;
+}
+// DINERO71-FIN
+
 // FASES-INICIO (lógica pura, probable sin navegador)
 // Orden único de módulos. Los permisos recortan la lista, nunca la reordenan.
 const MODULOS_ASENTRA=[
@@ -2281,7 +2363,7 @@ function configComercial(configuracion){
   plan_plus_llamadas:!!c.plan_plus_llamadas,
   resena_google_url:urlResenaValida(c.resena_google_url),enlace_dias:Math.min(365,Math.max(0,Math.round(Number(c.enlace_dias)||0))),
   correo_jefe:emailValido(c.correo_jefe)?String(c.correo_jefe).trim():"",
-  proveedor_llamadas:String(c.proveedor_llamadas||"Sinfonai").trim()||"Sinfonai"};
+  proveedor_llamadas:String(c.proveedor_llamadas||"Sinfonai").trim()||"Sinfonai",coste_dia_parado:Math.max(0,Number(String(c.coste_dia_parado??0).replace(",","."))||0),horas_enfriamiento:Math.min(168,Math.max(1,Number(c.horas_enfriamiento)||4))};
 }
 const PROVEEDORES_PIEZAS=[
  {id:"adparts",nombre:"AD Parts",zona:"espana",pais:"España",tipo:"Grupo distribuidor oficial",url:"https://www.adparts.com/",nota:"España · grupo distribuidor oficial. Precio y stock con tu cuenta local AD."},
@@ -3743,6 +3825,7 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
  <div><h2>${activos.length?activos.length+(activos.length===1?" coche en marcha":" coches en marcha"):"Taller limpio"}</h2><p>${fraseDia}</p></div></div>
  </div>
  ${panelHoy(gruposHoy())}
+ ${bloqueEnfriandoseHoy()}
  ${filtradosHoy(gruposHoy())}
  <div id="hoy-bandeja" ${filtroHoy?"hidden":""}>
  ${bandeja.length?`<button type="button" class="empieza-este" onclick="abrir('${esc(bandeja[0].id)}')">Empieza por este: ${esc(bandeja[0].matricula)} ›</button>`:""}
@@ -4789,6 +4872,7 @@ function pintarDetalle(){
  ${esCochePruebaInfoCoche(o)?'<div class="banner-prueba on" role="alert"><b>InfoCoche en pruebas: coche de ejemplo</b>El VIN de ejemplo no es real: no se guarda ni se usa para pedir piezas. Para un coche real, crea su ficha con su matrícula y escanea su VIN.</div>':""}
  ${flujo.cerrado?`<div class="cierre-ok"><div class="check-grande">✓</div><div><b>Coche entregado</b><span>Cobrado, resumen emitido (documento interno) y datos listos para tu gestor. Buen trabajo.</span></div></div>`:""}
  <button type="button" id="accion-principal" class="ficha-principal ${clasePrincipal}">${esc(textoPrincipal)}</button>
+ ${bloqueDineroCoche(o)}
  <p class="ficha-ayuda">${esc(ayudaPaso)}${o.factura_numero?" Resumen "+esc(o.factura_numero)+" (no es una factura fiscal).":""}</p>
  ${bloqueoFicha?"":`<button type="button" class="falta-pieza-btn" onclick="abrirFaltaPieza('${o.id}')">🔩 Falta una pieza</button> <button type="button" class="small" onclick="abrirAlbaran('${o.id}')">📷 Albarán foto/PDF</button>`}
  <div class="flujo-cobro" id="flujo-cobro-panel" style="display:none">
@@ -4865,6 +4949,7 @@ function pintarDetalle(){
  <p class="sub">El correo sale de tu app de correo con parte, matrícula, VIN, total y reparto ya escritos: tú pulsas enviar. Asentra no lo manda solo ni promete que el seguro autorice.</p>
  </div>
  </details>`:""}
+ ${bloqueRevisionEntrega(o)}
  ${bloquePruebaAprobacion(o)}
  <details class="ficha-det det-cliente"><summary>Cliente y avisos<span>${esc(o.cliente||"Sin nombre")}</span></summary><div class="ficha-det-cuerpo">
  <p class="sub">${esc(o.cliente||"")} · ${esc(o.telefono||"")} · ${esc(o.averia||"")}<br>${o.datos?.vehiculo?.modelo?esc([o.datos.vehiculo.modelo,o.datos.vehiculo.motor,o.datos.vehiculo.ano,o.datos.vehiculo.variante,o.datos.vehiculo.version,o.datos.vehiculo.carroceria,o.datos.vehiculo.caja,o.datos.vehiculo.traccion].filter(Boolean).join(" · "))+"<br>":""}${vinRealVisible(o)?"VIN "+esc(vinRealVisible(o))+" · ":""}${o.datos?.km?esc(o.datos.km)+" km · ":""}${esc(o.datos?.combustible||"")} ${o.datos?.elevador?"· "+esc(o.datos.elevador):""} ${o.datos?.cita?"· Cita "+fecha(o.datos.cita):""}</p>
@@ -5013,6 +5098,18 @@ function pintarDetalle(){
  const hist=(que,porque="")=>o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que,porque}];
 
  const guardarY=async(msg)=>{try{const chkAut=document.getElementById("autorizacion");if(chkAut&&!chkAut.disabled)o.autorizacion=chkAut.checked;await guardar(o);pintar();aviso(msg+(modoOffline?" Sin cobertura: queda pendiente de enviar a Asentra.":""),true);}catch(e){aviso(e.message);}};
+
+ const btnRevision=document.getElementById("guardar-revision");
+ if(btnRevision)btnRevision.onclick=async()=>{
+  const items={};document.querySelectorAll("[data-revision]").forEach(c=>items[c.dataset.revision]=c.checked);
+  let foto=revisionEntrega(o).foto;
+  const f=document.getElementById("revision-foto")?.files?.[0];
+  if(f){try{foto=await comprimir(f);}catch(e){return aviso("La foto no se pudo leer.");}}
+  o.datos={...o.datos,revision_entrega:{items,foto,cuando:new Date().toISOString(),quien:nombreUsuario()}};
+  const r=revisionEntrega(o);
+  hist("Revisión de entrega "+r.hechas+"/"+r.total,r.completa?"Checklist completa":"Faltan puntos por revisar");
+  await guardarY(r.completa?"Revisión completa ✓ listo para entregar.":"Revisión guardada: "+r.hechas+"/"+r.total+".");
+ };
  const btnRenovar=document.getElementById("renovar-enlace");
  if(btnRenovar)btnRenovar.onclick=async()=>{o.datos={...o.datos,enlace_caduca_at:new Date(Date.now()+30*86400000).toISOString()};hist("Enlace del cliente renovado 30 días");await guardarY("Enlace renovado 30 días.");};
  const btnSinCad=document.getElementById("enlace-sin-caducidad");
@@ -6057,6 +6154,12 @@ function pintarAjustes(){
  <input id="proveedor-llamadas" value="Sinfonai" readonly aria-readonly="true"></div></div>
  <label class="check"><input type="checkbox" id="plan-plus-llamadas" ${configComercial(config).plan_plus_llamadas?"checked":""}><span>Plan Plus de llamadas activado manualmente por el jefe</span></label>
  <p class="sub">Proveedor: Sinfonai. <span id="estado-sinfonai">Comprobando servidor…</span> Activación manual: Asentra no cobra ni comprueba ningún pago en el servidor; encenderlo solo permite pedir llamadas, que consumen el saldo/minutos de Sinfonai. La clave vive solo en el servidor, nunca aquí. Cada coche necesita permiso del cliente.</p>
+ <h3>Dinero: coche parado y presupuestos fríos</h3>
+ <div class="row"><div><label>Coste de un coche parado (€/día)</label>
+ <input id="coste-dia-parado" inputmode="decimal" value="${configComercial(config).coste_dia_parado||""}" placeholder="Ej.: 60"></div>
+ <div><label>Avisar presupuesto sin respuesta tras (horas)</label>
+ <input id="horas-enfriamiento" inputmode="numeric" value="${configComercial(config).horas_enfriamiento}"></div></div>
+ <p class="sub">Tu coste real: elevador ocupado + hueco que no factura. Con eso Asentra calcula cuánto cuesta cada día parado y el semáforo de rentabilidad. Sin coste puesto, no inventa nada.</p>
  <h3>Enlace del cliente y privacidad</h3>
  <label>Caducidad del enlace del cliente al crear coche (días, 0 = sin caducidad)</label>
  <input id="enlace-dias" inputmode="numeric" value="${configComercial(config).enlace_dias}">
@@ -6151,7 +6254,7 @@ function pintarAjustes(){
    plan_plus_llamadas:planPlusNuevo,
    resena_google_url:resenaUrl,enlace_dias:Math.min(365,Math.max(0,Math.round(Number(document.getElementById("enlace-dias").value)||0))),
    correo_jefe:"",
-   proveedor_llamadas:"Sinfonai"};
+   proveedor_llamadas:"Sinfonai",coste_dia_parado:Math.max(0,Number(document.getElementById("coste-dia-parado").value.replace(",","."))||0),horas_enfriamiento:Math.min(168,Math.max(1,Number(document.getElementById("horas-enfriamiento").value)||4))};
   const nombreTaller=validarNombreTaller(document.getElementById("nombre").value);
   config=await rpc("panel_guardar_config",{p_sesion:sesion,p_nombre:nombreTaller,p_modulos:modulos});
   document.getElementById("subtitulo").textContent=nombreTallerVisible(config.nombre)+" · fácil y rápido";pintar();aviso("Ajustes guardados.",true);

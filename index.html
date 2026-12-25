@@ -788,91 +788,214 @@ nav button svg{transition:transform .22s cubic-bezier(.32,.72,.24,1)}
 .celebracion .check-grande{width:74px;height:74px;margin:0 auto 12px;border-radius:50%;background:var(--vivo-verde);color:#fff;display:grid;place-items:center;font-size:38px;font-weight:850;animation:checkPop .5s cubic-bezier(.32,.72,.24,1)}
 .celebracion h2{font-size:28px;margin:0 0 6px}.celebracion p{color:var(--muted);line-height:1.5;margin:0 0 16px}
 .celebracion button{width:100%;min-height:56px;font-size:17px}
-@media(prefers-reduced-motion:reduce){#app.vista-entra,.celebracion,.celebracion .check-grande{animation:none!important}}
+/* ===== v67 diseño: calma, jerarquía y una acción por bloque (solo presentación) ===== */
+:root{
+ color-scheme:light;
+ /* color */
+ --bg:#f2f2f5;--surface:#fff;--card:#fff;--surface-2:#f7f7f9;--fill:#ececf0;--fill-2:#f5f5f7;
+ --label:#111114;--text:#111114;--label-2:#38383f;--muted:#55555c;--label-3:#55555c;
+ --separator:rgba(60,60,67,.14);--line:rgba(60,60,67,.14);
+ --blue:#0062c4;--blue-soft:#e9f2fc;--green:#1c7234;--green-soft:#e8f5ec;
+ --red:#bd000f;--red-soft:#fdecee;--orange:#8a3d00;--orange-soft:#fff2df;
+ --vivo-azul:#0062c4;--vivo-verde:#1c7234;--ink:#101a2e;
+ /* radios, sombras, espacio, tacto */
+ --r-control:14px;--r-group:18px;--r-hero:22px;
+ --sh-1:0 0 0 .5px rgba(17,17,20,.07),0 1px 2px rgba(17,17,20,.04),0 6px 18px rgba(17,17,20,.05);
+ --sh-2:0 0 0 1px rgba(0,98,196,.22),0 2px 4px rgba(17,17,20,.05),0 12px 30px rgba(0,60,130,.11);
+ --s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:20px;--s-6:24px;
+ --tap:44px;--tap-main:54px;
+}
+body{background:var(--bg);line-height:1.4}
+.wrap{padding-left:max(16px,env(safe-area-inset-left))!important;padding-right:max(16px,env(safe-area-inset-right))!important}
+/* Tipografía: 28 / 22 / 17 / 15 / 13 / 12 */
+h2{font-size:24px;line-height:1.15;letter-spacing:-.022em}
+h3{font-size:18px;letter-spacing:-.012em}
+b,strong{font-weight:600}
+.sub{color:var(--muted)}
+.eyebrow{font-size:12px;letter-spacing:.07em;color:var(--muted)}
+/* Cabecera en una sola línea cuando hay sesión */
+body.con-usuario header{align-items:center;margin:2px 0 12px}
+body.con-usuario header .logo{width:34px;height:34px;border-radius:10px;font-size:17px;background:var(--ink)}
+body.con-usuario header>div:last-child{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px;min-width:0}
+body.con-usuario header h1{font-size:19px}
+body.con-usuario #usuariochip{flex:1;min-width:0}
+body.con-usuario .usuario-bar{margin-top:0;justify-content:flex-end;align-items:center}
+body.con-usuario .usuario-identidad{flex:0 1 auto;justify-content:flex-end}
+body.con-usuario .cambiar-usuario{flex:none;color:var(--blue)}
+/* Superficies */
+.card{border-radius:var(--r-group);box-shadow:var(--sh-1);padding:var(--s-4);margin-bottom:var(--s-4)}
+button{border-radius:var(--r-control)}
+.primary{min-height:var(--tap-main);font-size:17px;letter-spacing:-.01em}
+.small{min-height:var(--tap);border-radius:12px;font-weight:600}
+input,textarea,select{border:1px solid transparent;background:var(--fill-2);border-radius:12px}
+.card input,.card textarea,.card select{background:var(--fill-2);border-color:rgba(60,60,67,.1)}
+.card input:focus,.card textarea:focus,.card select:focus{background:#fff;border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,98,196,.18)}
+input::placeholder,textarea::placeholder{color:#6b6b72;font-weight:400}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.badge{font-weight:600;white-space:nowrap;background:var(--orange-soft);color:var(--orange)}
+.badge.ok{background:var(--green-soft);color:var(--green)}
+.badge.bad{background:var(--red-soft);color:var(--red)}
+.badge.blue{background:var(--blue-soft);color:var(--blue)}
+.conexion{font-weight:600}
+/* Barra inferior */
+nav{background:rgba(250,250,252,.92);-webkit-mask-image:none;mask-image:none;padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+nav button{min-height:52px;color:#5c5c63}
+nav button.act{color:var(--blue)}
+nav button.act svg{stroke-width:2.1}
 
-/* ===== v66 diseño Apple premium: jerarquía, aire, tarjetas, nav ===== */
-:root{--bg:#f5f5f7;--card:#fff;--text:#1d1d1f;--muted:#6e6e73;--blue:#0071e3;--blue-soft:#eef5ff;--green:#248a3d;--red:#d70015;--orange:#b25000;--line:#e8e8ed;--r:22px}
-body{background:var(--bg);letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
-.wrap{max-width:820px;padding:26px 18px 128px}
-header{gap:14px;margin:4px 2px 22px;align-items:center}
-.logo{width:50px;height:50px;border-radius:14px;background:#1d1d1f;box-shadow:0 6px 18px rgba(0,0,0,.16);font-size:24px}
-h1{font-size:29px;font-weight:750;letter-spacing:-.03em;line-height:1.05}
-h2{font-size:24px;font-weight:750;letter-spacing:-.028em;line-height:1.15;margin:0 0 8px}
-h3{font-size:17px;font-weight:700;letter-spacing:-.015em;margin:24px 0 10px}
-.eyebrow{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
-.sub{font-size:14.5px;line-height:1.5;color:var(--muted)}
-.card{background:var(--card);border:1px solid rgba(0,0,0,.04);border-radius:var(--r);padding:24px;margin-bottom:18px;box-shadow:0 4px 24px rgba(0,0,0,.045),0 1px 3px rgba(0,0,0,.04)}
-label{font-size:13px;font-weight:600;color:#48484a;margin:18px 0 7px}
-input,textarea,select{min-height:52px;padding:14px 16px;border:1px solid #d2d2d7;border-radius:14px;font-size:16px;background:#fbfbfd}
-input:focus,textarea:focus,select:focus{border-color:var(--blue);background:#fff;box-shadow:0 0 0 4px rgba(0,113,227,.15)}
-button,a.btn,.chip,.chip-rapido,.small,.enlace-cliente,.cerrar-hoja,.ficha-volver,.cambiar-usuario,.hoy-fila,.mas-fila,.resultado-global,.filtro,.btn-guardar-precio,.prov-pedir,.proveedor-abrir,summary,.ayuda summary{min-height:44px}
-button{border-radius:14px;font-weight:650;-webkit-tap-highlight-color:transparent;transition:opacity .15s,transform .12s,background .15s}
-button:active{transform:scale(.985);opacity:.9}
-.primary,.green{border-radius:14px;min-height:56px;font-size:17px;box-shadow:none}
-.small{padding:11px 18px;border-radius:980px;background:#f0f0f3;font-size:14.5px}
-.chip,.chip-rapido{padding:10px 16px;border-radius:980px;background:#f0f0f3;color:var(--text);font-size:14.5px;font-weight:600}
-.chip.act{background:var(--blue);color:#fff;box-shadow:none}
-.cerrar-hoja,.ficha-volver{width:44px;height:44px;border-radius:50%;background:#f0f0f3}
-.enlace-cliente{padding:10px 4px;color:var(--blue);font-weight:600}
-a.btn{display:inline-flex;align-items:center;padding:11px 18px;border-radius:980px}
-.acciones{gap:10px;margin-top:14px}
-.badge{padding:6px 11px;font-size:12px;font-weight:700;border-radius:980px}
-nav{left:50%;right:auto;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(640px,calc(100% - 20px));border:1px solid rgba(0,0,0,.06);border-radius:24px;background:rgba(255,255,255,.86);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 12px 36px rgba(0,0,0,.13);padding:6px;gap:2px}
-nav button{flex:1;max-width:none;min-height:52px;padding:5px 2px 3px;border-radius:18px;background:transparent;color:#8e8e93;font-size:10.5px;font-weight:600;box-shadow:none}
-nav button svg{width:24px;height:24px}
-nav button.act{background:rgba(0,113,227,.1);color:var(--blue);box-shadow:none}
-nav button.act svg{transform:none}
-#app.vista-entra{animation:vistaEntra66 .18s ease-out}
-@keyframes vistaEntra66{from{opacity:0}to{opacity:1}}
-.hero-vivo{background:linear-gradient(150deg,#232326,#101012 70%);border-radius:22px;padding:24px;margin:0 0 20px;box-shadow:0 14px 32px rgba(0,0,0,.18)}
+/* Enlaces con aspecto de botón: texto legible sobre su fondo */
+a.btn{color:#fff;justify-content:center;text-align:center;min-height:48px;padding:10px 14px;border-radius:12px}
+a.btn.proveedor-abrir{background:var(--blue-soft);color:var(--blue)}
+
+/* Cerrar y volver: el relleno global del botón dejaba la × sin sitio (se veía un círculo vacío) */
+.cerrar-hoja,.ficha-volver{padding:0;display:inline-flex;align-items:center;justify-content:center;color:var(--label)}
+
+.cerrar-hoja:empty:before{content:"×";font-size:26px;font-weight:400;line-height:1}
+
+/* ---------- HOY ---------- */
+.card:has(>.hero-vivo){background:transparent;box-shadow:none;padding:0}
+.hero-vivo{background:var(--ink);border-radius:var(--r-hero);padding:var(--s-4) var(--s-4) var(--s-3);margin:0 0 var(--s-5);box-shadow:0 10px 28px rgba(16,26,46,.16)}
 .hero-vivo:after{display:none}
-.hero-vivo .eyebrow{color:#a1a1a6}
-.hero-vivo h2{font-size:27px;margin:5px 0 6px}
-.hero-vivo p{color:#d6d6da;font-size:15px}
-.anillo-dia{background:conic-gradient(#30d158 calc(var(--pct)*1%),rgba(255,255,255,.18) 0);box-shadow:none}
-.anillo-dia i{background:#1d1d1f}
-.anillo-dia span{color:#a1a1a6}
-.hero-chips span{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12);padding:8px 12px;font-size:13.5px}
-.orden{border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:12px;background:#fff}
-.bandeja.primera{background:#f5f9ff;border:1.5px solid #b9d9fb;border-radius:18px;padding:18px;box-shadow:none}
-.bandeja-etiqueta{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--blue);margin-bottom:8px}
-.coche-cab{min-height:52px;gap:11px;padding:0}
-.coche-id b{font-size:19px;font-weight:800;letter-spacing:.015em}
-.coche-id small{font-size:13.5px;color:var(--muted)}
-.coche-total{font-variant-numeric:tabular-nums;font-weight:700}
-.bandeja-que{font-size:17.5px;font-weight:700;letter-spacing:-.01em;margin-top:12px;line-height:1.35}
-.bandeja .acciones{margin-top:14px}
-.bandeja-accion{width:100%;min-height:52px;border-radius:14px;background:var(--blue);color:#fff;font-size:16px;font-weight:700}
-.hoy-ver-resto{width:100%;min-height:52px;margin-top:12px;border-radius:14px;background:#f0f0f3;color:var(--blue);font-size:15.5px;font-weight:700}
-.kpis{gap:12px}
-.kpi{background:#f5f5f7;border:0;border-radius:18px;padding:18px}
-.kpi b{font-size:26px;font-weight:750;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.kpi span{font-size:13px;color:var(--muted)}
-.hoy-fila{min-height:54px;padding:14px 2px;font-size:16px}
-.vacio,.vacio-guia{text-align:center;padding:36px 24px;background:#fbfbfd;border:1px solid var(--line);border-radius:20px;margin-top:14px;color:var(--muted);font-size:15px;line-height:1.55}
-.vacio b,.vacio-guia b{display:block;color:var(--text);font-size:18px;font-weight:700;letter-spacing:-.015em;margin-bottom:6px}
-.vacio .primary,.vacio-guia .primary{margin-top:16px}
-.vacio.limpio{background:#f2fbf4;border-color:#d3ecd9}
-.recepcion-pasos{gap:8px;margin:16px 0 6px}
-.recepcion-pasos span{border-radius:12px;padding:12px 6px;font-size:13px;background:#f0f0f3;color:var(--muted)}
-.recepcion-pasos span.ok{background:#e6f4ea;color:var(--green);transform:none}
-.scan-grid{gap:10px}
-.scan-grid button{min-height:52px;border-radius:14px;background:#f0f0f3;font-weight:650}
-.crear-fijo{bottom:calc(86px + env(safe-area-inset-bottom))}
-.crear-fijo .primary{min-height:60px;font-size:18px;box-shadow:0 10px 26px rgba(0,113,227,.28)}
-.orgullo-ano{background:#1d1d1f;border-radius:22px;padding:22px;margin:0 0 18px}
-.orgullo-grid div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:15px}
-.piezas-hero{background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px}
-.piezas-hero h3{font-size:24px;font-weight:750;letter-spacing:-.025em;margin:0 0 5px}
-.vin-contexto{background:#fbfbfd;border:1px solid var(--line);border-radius:16px;padding:15px}
-.buscador-grande{gap:10px}
-.btn-buscar-precio{min-height:56px;border-radius:14px;background:var(--blue);color:#fff;font-size:17px;font-weight:700}
-.resultado-google{border:1.5px solid #bfe6cc;border-radius:20px;padding:20px;box-shadow:none}
-.resultado-google .importe{font-size:42px;font-weight:800}
-.precio-fila{padding:14px 0}
-.prov-card{border-radius:18px}
-@media(max-width:560px){.wrap{padding:18px 14px 122px}.card{padding:19px;border-radius:20px}h2{font-size:22px}.hero-vivo{padding:20px}.hero-vivo h2{font-size:24px}.anillo-dia{width:80px;height:80px}.anillo-dia i{width:62px;height:62px}}
-@media(prefers-reduced-motion:reduce){#app.vista-entra{animation:none!important}button{transition:none}}
+.hero-vivo .eyebrow{color:#aebbd4}
+.hero-fila{gap:14px;margin-top:8px}
+.hero-fila>div:last-child{flex:1;min-width:0}
+.anillo-dia{width:64px;height:64px;background:conic-gradient(#63d693 calc(var(--pct)*1%),rgba(255,255,255,.16) 0);box-shadow:none}
+.anillo-dia i{width:52px;height:52px;background:var(--ink)}
+.anillo-dia b{font-size:16px;font-weight:700}
+.anillo-dia span span{font-size:10px;color:#aebbd4}
+.hero-vivo h2{font-size:23px;margin:0 0 3px;line-height:1.15}
+.hero-vivo p{font-size:14px;line-height:1.35;color:#d5ddec}
+.hero-chips{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:var(--s-3);border-top:1px solid rgba(255,255,255,.14);padding-top:10px}
+.hero-chips span{background:none;border:0;border-radius:0;padding:0 2px;text-align:center;font-size:12px;font-weight:500;line-height:1.25;color:#c3cde0}
+.hero-chips span+span{border-left:1px solid rgba(255,255,255,.14)}
+.hero-chips b{display:block;font-size:20px;font-weight:700;color:#fff}
+.card:has(>.hero-vivo)>h3{margin:0 4px var(--s-2)!important;font-size:20px;font-weight:700}
+.orden.bandeja{position:relative;background:var(--surface);border:0;border-radius:var(--r-group);box-shadow:var(--sh-1);padding:14px var(--s-4) var(--s-4);margin:0 0 10px}
+.orden.bandeja:first-of-type{border-top:0}
+.orden.bandeja.primera{background:var(--surface);box-shadow:var(--sh-2);margin:0 0 var(--s-3);border-radius:var(--r-hero);padding:var(--s-4)}
+.orden.bandeja:has(.coche-cab .dot.bad):before,.orden.coche-fila:has(.dot.bad):before,.orden.coche-fila:has(.dot.warn):before,#listapiezas .orden:has(.badge.bad):before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:4px;border-radius:0 4px 4px 0;background:var(--red)}
+.orden.coche-fila:has(.dot.warn):before{background:#e8930c}
+.bandeja-etiqueta{color:var(--blue);margin-bottom:6px}
+.coche-cab{min-height:var(--tap)}
+.coche-id b{font-size:19px;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.coche-id small{font-size:13.5px}
+.bandeja-que{font-size:16px;line-height:1.35;margin-top:10px;overflow-wrap:anywhere}
+.bandeja.primera .bandeja-que{font-size:19px;letter-spacing:-.012em;line-height:1.3}
+.bandeja .sub{font-size:13px;margin-top:3px}
+.bandeja .acciones .bandeja-accion{min-height:48px;font-size:16px;background:var(--blue-soft);color:var(--blue)}
+.bandeja.primera .acciones .bandeja-accion{min-height:var(--tap-main);font-size:17px;background:var(--blue);color:#fff;box-shadow:0 6px 16px rgba(0,98,196,.24)}
+.hoy-ver-resto{width:100%;min-height:52px;margin:2px 0 var(--s-3);background:var(--surface);color:var(--blue);font-weight:600;border-radius:var(--r-control);box-shadow:var(--sh-1)}
+.vacio.limpio{background:var(--surface);border:0;border-radius:var(--r-group);box-shadow:var(--sh-1)}
+.buscador-global{margin:var(--s-5) 0 var(--s-4)}
+.buscador-global label{margin:0 4px 6px;display:block;font-weight:600}
+.card .buscador-global input{background:var(--surface);box-shadow:var(--sh-1);border-color:transparent}
+.resultado-global{background:var(--surface);border:0;box-shadow:var(--sh-1)}
+.card.cierre-dia{background:var(--surface);border:0}
+.cierre-dia h2{font-size:19px;line-height:1.3}
+.cierre-dia .sub{font-size:13.5px;line-height:1.5}
+.cierre-dia button.primary{background:var(--blue-soft);color:var(--blue);box-shadow:none}
+.card .kpis{background:var(--fill-2);border:0;border-radius:var(--r-control)}
+.card .buscar-piezas-auto{min-height:var(--tap-main);font-weight:600;background:var(--blue-soft);color:var(--blue);border-radius:var(--r-control)}
+.hoy-fila,.mas-fila{min-height:52px}
+
+/* ---------- RECEPCIÓN ---------- */
+.card.recepcion{padding:var(--s-5) var(--s-4) var(--s-4);border-radius:var(--r-hero)}
+.recepcion h2{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:21px}
+.recepcion>.sub{font-size:14px;margin:4px 0 0}
+.recepcion-pasos{gap:6px;margin:var(--s-4) 0 var(--s-2)}
+.recepcion-pasos span{background:none;border-top:4px solid var(--fill);border-radius:2px;padding:6px 0 0;font-size:12px;font-weight:600;color:var(--muted)}
+.recepcion-pasos span.ok{background:none;border-top-color:var(--green);color:var(--green);transform:none}
+.recepcion label{font-size:13px;font-weight:600;color:var(--label-2);margin:14px 0 6px}
+.recepcion .row{gap:0 10px}
+.recepcion input:not([type=checkbox]):not([type=file]),.recepcion select{min-height:52px;font-size:17px}
+.recepcion input,.recepcion textarea,.recepcion select{scroll-margin-top:24px;scroll-margin-bottom:170px}
+.recepcion #matricula{font-size:22px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-variant-numeric:tabular-nums}
+.recepcion .check{align-items:center}
+.recepcion .check input{width:28px;height:28px;min-height:28px}
+.ayuda{background:var(--surface);border:1px solid var(--separator);border-radius:var(--r-control)}
+.ayuda summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px}
+.recepcion .ayuda summary{font-size:15px;font-weight:600;line-height:1.3}
+.ayuda summary:after{float:none;flex:none;font-size:18px}
+.recepcion .linea input{min-width:0}
+.crear-fijo{margin:var(--s-4) -8px 0;padding:8px;border-radius:20px;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);box-shadow:var(--sh-1);bottom:calc(72px + env(safe-area-inset-bottom))}
+.crear-fijo .primary{width:100%;min-height:var(--tap-main);box-shadow:none}
+
+/* ---------- COCHES ---------- */
+.card:has(>#lista){background:transparent;box-shadow:none;padding:0}
+.card:has(>#lista)>h2{margin:0 4px var(--s-3)}
+.orgullo-ano{background:var(--surface);color:var(--label);border-radius:var(--r-group);padding:14px var(--s-4) var(--s-3);margin:0 0 var(--s-3);box-shadow:var(--sh-1)}
+.orgullo-ano .eyebrow{color:var(--muted)}
+.orgullo-ano h3{color:var(--label);font-size:16px;margin:2px 0 10px}
+.orgullo-grid{gap:6px}
+.orgullo-grid div{display:flex;flex-direction:column;gap:2px;background:var(--fill-2);border:0;border-radius:12px;padding:8px 10px;min-width:0}
+.orgullo-grid b{font-size:19px;white-space:nowrap}
+.orgullo-grid span{font-size:12px;line-height:1.2;color:var(--muted)}
+.orgullo-ano p{color:var(--muted);font-size:12px;line-height:1.35;margin-top:8px}
+.card input#buscar{min-height:52px;background:var(--surface);border-color:transparent;box-shadow:var(--sh-1);margin-bottom:var(--s-3)!important}
+#buscar::placeholder{font-size:15px}
+.orden.coche-fila{position:relative;background:var(--surface);border:0;border-radius:var(--r-group);box-shadow:var(--sh-1);padding:10px var(--s-4);margin:0 0 10px}
+.coche-total{font-size:16px;white-space:nowrap}
+.coche-meta{border-top:1px solid var(--separator);margin-top:8px;padding-top:8px;gap:8px}
+.coche-meta .sub{font-size:13px}
+.coche-meta>.sub+.sub{margin-left:auto;background:var(--orange-soft);color:var(--orange);font-weight:700;border-radius:999px;padding:6px 12px}
+.coche-meta .enlace-cliente{min-height:var(--tap);padding:8px 14px;border-radius:12px;background:var(--blue-soft);color:var(--blue);font-weight:600}
+#lista>.vacio{background:var(--surface);border:0;border-radius:var(--r-group);box-shadow:var(--sh-1)}
+
+/* ---------- PIEZAS ---------- */
+.card:has(>.piezas-hero){background:transparent;box-shadow:none;padding:0}
+.card:has(>.piezas-hero)>h2{margin:0 4px var(--s-3)}
+.card:has(>.piezas-hero)>h3{font-size:20px;font-weight:700;margin:var(--s-6) 4px var(--s-2)!important}
+.card:has(>.piezas-hero)>input{background:var(--surface);border-color:transparent;box-shadow:var(--sh-1)}
+.piezas-hero{background:var(--surface);border:0;border-radius:var(--r-hero);padding:var(--s-4);margin:0;box-shadow:var(--sh-1)}
+.piezas-hero h3{font-size:20px;margin:0 0 4px}
+.piezas-hero .sub{font-size:13.5px;line-height:1.4}
+.vin-contexto{background:none;border:0;border-radius:0;padding:0;margin:var(--s-3) 0}
+.vin-contexto label{font-size:13px;font-weight:600;margin:0 0 6px}
+.vin-contexto p{margin-top:6px!important;font-size:12.5px!important}
+.pasos-precio{gap:12px;margin:0 0 6px}
+.pasos-precio span,.pasos-precio span:first-child,.pasos-precio span:last-child{flex:none;background:none;padding:0;font-size:12px;font-weight:600;color:var(--muted)}
+.buscador-grande{gap:8px}
+.card .buscador-grande input{min-height:56px;font-size:18px;font-weight:600;border-radius:var(--r-control)}
+.buscador-grande button{min-height:var(--tap-main);font-size:17px;font-weight:700;border-radius:var(--r-control)}
+.fp-guardar{background:var(--green)}
+.btn-buscar-precio{background:var(--blue)!important}
+.btn-guardar-precio{background:var(--green)!important;font-weight:700!important}
+.chips-rapidos{gap:8px}
+.chip-rapido,.recientes .chip-rapido{min-height:var(--tap);font-weight:600;background:var(--fill-2);color:var(--label);opacity:1}
+.vacio-guia{background:var(--fill-2);border-radius:var(--r-control);padding:14px;margin-top:var(--s-3);font-size:14px;color:var(--muted)}
+.vacio-guia b{font-size:16px;color:var(--label);margin-bottom:2px}
+.resultado-google{border:0;border-radius:var(--r-group);box-shadow:var(--sh-2);padding:var(--s-4)}
+.resultado-google .importe{font-size:40px;font-weight:700;font-variant-numeric:tabular-nums}
+.resultado-google .desde{font-weight:700;font-size:12px}
+.resultado-google .cobrar{font-size:15px;font-weight:600;line-height:1.4;margin:4px 0 6px}
+.resultado-acciones a,.resultado-acciones button{font-weight:600;border-radius:var(--r-control)}
+.resultado-acciones .guardar{min-height:var(--tap-main);font-size:17px;order:-1}
+.precio-fila .importe{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+#listapiezas>h4{font-size:13px;letter-spacing:.03em;color:var(--label-2);margin:var(--s-4) 4px var(--s-2)!important}
+#listapiezas .orden{background:var(--surface);border:0;border-radius:var(--r-group);box-shadow:var(--sh-1);padding:var(--s-4);margin:0 0 10px}
+#listapiezas .orden{position:relative}
+.pieza-card b{font-size:16px}
+.pieza-datos{gap:10px 12px;margin-top:var(--s-3);padding-top:var(--s-3);border-top:1px solid var(--separator)}
+.pieza-datos span{font-size:12px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--muted)}
+.pieza-datos b{font-size:14.5px}
+.pieza-datos b.pieza-falta{color:var(--red)}
+.pieza-card .acciones{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pieza-card .acciones .small{min-height:48px!important;padding:10px!important;border-radius:12px!important}
+.precios-publicos h4{font-size:14px;margin:var(--s-3) 0 4px}
+.precios-publicos .buscador-grande input{min-height:48px;font-size:16px}
+.precios-publicos .buscador-grande button{min-height:48px;font-size:16px}
+.precios-publicos .btn-buscar-precio{background:var(--blue-soft)!important;color:var(--blue)!important}
+.card:has(>.piezas-hero)>.oficiales{margin-top:var(--s-6);padding:var(--s-4);background:var(--surface);border-radius:var(--r-group);box-shadow:var(--sh-1)}
+.card:has(>.piezas-hero)>.oficiales>h4:first-child{margin-top:0!important;font-size:17px}
+.prov-card{border:1px solid var(--separator);border-radius:var(--r-control);box-shadow:none;padding:14px}
+.prov-comprar,.prov-pedir{min-height:48px;font-weight:600;border-radius:12px}
+.prov-comprar{background:var(--blue-soft);color:var(--blue)}
+.prov-comprar:active{background:#d5e6fa}
+
+@media(max-width:360px){.hero-chips{grid-template-columns:repeat(2,1fr);row-gap:8px}.hero-chips span:nth-child(3){border-left:0}.pieza-card .acciones{grid-template-columns:1fr}.bandeja .coche-id small{white-space:normal}}
+@media(prefers-reduced-transparency:reduce){nav,.crear-fijo{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-contrast:more){.card,.orden.bandeja,.orden.coche-fila,.piezas-hero{outline:1px solid #6b6b72}}
+@media(prefers-reduced-motion:reduce){#app.vista-entra,.celebracion,.celebracion .check-grande{animation:none!important}}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -1384,7 +1507,7 @@ function guardarCola(c){const k="asentra_cola_"+claveUsuario(),v=JSON.stringify(
  pintarConexion();}
 function esFalloRed(e){return !navigator.onLine||e instanceof TypeError||/failed to fetch|network|load failed|offline/i.test(String(e&&e.message||e));}
 function pintarConexion(){const el=document.getElementById("conexion");if(!el)return;const n=colaPendientes().length;
- const texto=!navigator.onLine||modoOffline?("Sin cobertura: sigues trabajando con la copia guardada."+(n?" "+n+(n===1?" 1 cambio pendiente de enviar.":" "+n+" cambios pendientes de enviar."):"")):(n?n===1?"1 cambio pendiente de enviar a Asentra.":n+" cambios pendientes de enviar a Asentra.":"");
+ const texto=!navigator.onLine||modoOffline?("Sin cobertura: sigues trabajando con la copia guardada."+(n?(n===1?" 1 cambio pendiente de enviar.":" "+n+" cambios pendientes de enviar."):"")):(n?n===1?"1 cambio pendiente de enviar a Asentra.":n+" cambios pendientes de enviar a Asentra.":"");
  el.textContent=texto;el.className="conexion"+(texto?" on":"");}
 function elegirConflictoOffline(item,servidor,conflicto){
  return new Promise(resolve=>{
@@ -1900,9 +2023,9 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=66",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=67",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
-  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v66"))return;recargando=true;sessionStorage.setItem("asentra_sw_v66","1");location.reload();});
+  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v67"))return;recargando=true;sessionStorage.setItem("asentra_sw_v67","1");location.reload();});
  }catch(e){}}
  window.addEventListener("online",()=>{modoOffline=false;pintarConexion();sincronizarPendientes();});
  window.addEventListener("offline",()=>{modoOffline=true;pintarConexion();});
@@ -3171,15 +3294,15 @@ function pintarPiezas(){
  const provFav=proveedorFavorito(config);
  document.getElementById("app").innerHTML=`<section class="card"><h2>Piezas</h2>
  ${heroPiezas()}
+ <h3 style="margin:18px 0 6px">Piezas de tus coches</h3>
+ <input id="buscarpieza" placeholder="Filtrar por matrícula, referencia o pieza" value="${esc(busquedaPiezas)}">
+ <div class="chips">${filtros.map(([k,t,n])=>`<button class="chip ${filtroPiezas===k?"act":""}" data-filtro-piezas="${k}" onclick="setFiltroPiezas('${k}')">${t} (${n})</button>`).join("")}</div>
+ <div id="listapiezas">${listaPiezasHTML()}</div>
  <div class="oficiales"><h4 style="margin:14px 0 6px">Tu distribuidor · ${esc(provFav.nombre)}</h4>
  <div class="proveedor-fav"><div><label>Proveedor favorito del taller</label>
  <select id="proveedor-favorito" ${esJefe()?"":"disabled"}>${opcionesProveedores(configProveedores(config).favorito,configProveedores(config).otro_nombre)}</select>
  <p class="sub">${esc(provFav.nota)}${esJefe()?"":" El jefe lo cambia en Ajustes."}</p></div>
- ${provFav.url?`<a class="proveedor-abrir" target="_blank" rel="noopener noreferrer" href="${esc(provFav.url)}">Comprar en su web ↗</a>`:'<button class="small" disabled>Falta enlace en Ajustes</button>'}</div>${listaOficialesPiezas()}</div>
- <h3 style="margin:18px 0 6px">Piezas de tus coches</h3>
- <input id="buscarpieza" placeholder="Filtrar por matrícula, referencia o pieza" value="${esc(busquedaPiezas)}">
- <div class="chips">${filtros.map(([k,t,n])=>`<button class="chip ${filtroPiezas===k?"act":""}" data-filtro-piezas="${k}" onclick="setFiltroPiezas('${k}')">${t} (${n})</button>`).join("")}</div>
- <div id="listapiezas">${listaPiezasHTML()}</div></section>`;
+ ${provFav.url?`<a class="proveedor-abrir" target="_blank" rel="noopener noreferrer" href="${esc(provFav.url)}">Comprar en su web ↗</a>`:'<button class="small" disabled>Falta enlace en Ajustes</button>'}</div>${listaOficialesPiezas()}</div></section>`;
  const selProv=document.getElementById("proveedor-favorito");
  if(selProv&&esJefe())selProv.onchange=async()=>{try{const modulos={...(config.modulos||{}),proveedores_piezas:{...configProveedores(config),favorito:selProv.value}};
   config=await rpc("panel_guardar_config",{p_sesion:sesion,p_nombre:config.nombre,p_modulos:modulos});guardarCache();pintar();aviso("Proveedor favorito guardado.",true);}catch(e){aviso(e.message);pintar();}};
@@ -3380,7 +3503,7 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
  <div><h2>${activos.length?activos.length+(activos.length===1?" coche en marcha":" coches en marcha"):"Taller limpio"}</h2><p>${fraseDia}</p></div></div>
  <div class="hero-chips"><span><b>${cerradosHoy}</b> cerrados hoy</span><span><b>${listos.length}</b> listos</span><span><b>${conBloqueo.length}</b> bloqueados</span><span><b>${citas.length}</b> citas hoy</span></div></div>
  <h3 style="margin:14px 0 4px">Siguiente acción</h3>
- ${bandeja.length?bandeja.slice(0,3).map((o,i)=>tarjetaBandeja(o,i===0)).join("")+(bandeja.length>3?`<div id="hoy-resto" hidden>${bandeja.slice(3).map(o=>tarjetaBandeja(o)).join("")}</div><button class="hoy-ver-resto" id="hoy-ver-resto" type="button" aria-expanded="false">Ver los ${bandeja.length-3} coches restantes</button>`:""):'<div class="vacio limpio"><div class="check-grande">✓</div><b>Día limpio</b>Ningún coche necesita acción. Buen trabajo.<p><button class="primary" onclick="vista=\'nueva\';pintar()">Nueva recepción</button></p></div>'}
+ ${bandeja.length?bandeja.slice(0,3).map((o,i)=>tarjetaBandeja(o,i===0)).join("")+(bandeja.length>3?`<div id="hoy-resto" hidden>${bandeja.slice(3).map(o=>tarjetaBandeja(o)).join("")}</div><button class="hoy-ver-resto" id="hoy-ver-resto" type="button" aria-expanded="false">${bandeja.length===4?"Ver 1 coche más":"Ver "+(bandeja.length-3)+" coches más"}</button>`:""):'<div class="vacio limpio"><div class="check-grande">✓</div><b>Día limpio</b>Ningún coche necesita acción. Buen trabajo.<p><button class="primary" onclick="vista=\'nueva\';pintar()">Nueva recepción</button></p></div>'}
  ${["Taller Demo","Tu taller",""].includes(String(config.nombre||"").trim())&&esJefe()?'<p class="sub"><b>Pon el nombre real de tu taller</b> en Más → Ajustes: es el que ve el cliente en su enlace.</p>':""}
  ${bloqueGuiaHoy()}
  <div class="buscador-global"><label for="buscar-global">Buscar en todo el taller</label>
@@ -3415,7 +3538,7 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
    else abrir(b.dataset.globalId);
   });
  };
- const btnResto=document.getElementById("hoy-ver-resto");if(btnResto)btnResto.onclick=()=>{const resto=document.getElementById("hoy-resto");const abrirResto=resto.hidden;resto.hidden=!abrirResto;btnResto.setAttribute("aria-expanded",String(abrirResto));btnResto.textContent=abrirResto?"Ocultar el resto":"Ver los "+(bandeja.length-3)+" coches restantes";};
+ const btnResto=document.getElementById("hoy-ver-resto");if(btnResto)btnResto.onclick=()=>{const resto=document.getElementById("hoy-resto");const abrirResto=resto.hidden;resto.hidden=!abrirResto;btnResto.setAttribute("aria-expanded",String(abrirResto));btnResto.textContent=abrirResto?"Ocultar el resto":(bandeja.length===4?"Ver 1 coche más":"Ver "+(bandeja.length-3)+" coches más");};
  document.getElementById("refrescarhoy").onclick=async()=>{try{await cargar();pintarHoy();aviso("Hoy actualizado.",true);}catch(e){aviso(e.message);}};
 }
 function bloqueOrgulloAno(){
@@ -3436,7 +3559,7 @@ function pintarOrdenes(){
  const filtrados=()=>busquedaCoches?ordenes.filter(o=>coincidePieza(o,{nombre:"",referencia:""},busquedaCoches)||(o.piezas||[]).some(p=>coincidePieza(o,p,busquedaCoches))):ordenes;
  const listaHTML=()=>filtrados().map(tarjetaOrden).join("")||(busquedaCoches?'<div class="vacio"><b>Sin resultados</b>Prueba con otra matrícula, cliente o referencia.</div>':'<div class="vacio"><b>Aún no hay coches</b>Matrícula, teléfono y precio. Lo demás, luego.<p><button class="primary" onclick="vista=\'nueva\';pintar()">Nueva recepción</button></p></div>');
  document.getElementById("app").innerHTML=`<section class="card"><h2>Coches</h2>${bloqueOrgulloAno()}
- <input id="buscar" placeholder="Buscar matrícula, VIN, cliente o referencia de pieza" style="margin-bottom:8px" value="${esc(busquedaCoches)}"><div id="lista">${listaHTML()}</div></section>`;
+ <input id="buscar" placeholder="Matrícula, cliente, VIN o pieza" aria-label="Buscar matrícula, VIN, cliente o referencia de pieza" style="margin-bottom:8px" value="${esc(busquedaCoches)}"><div id="lista">${listaHTML()}</div></section>`;
  document.getElementById("buscar").oninput=e=>{busquedaCoches=e.target.value;
   document.getElementById("lista").innerHTML=listaHTML();};}
 let fotosNuevas=[],firmaNueva="";

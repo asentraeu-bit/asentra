@@ -295,3 +295,9 @@ GitHub: `asentraeu-bit/asentra` (rama `main`), sincronizado por snapshot desde e
 - Hoy: lista corta de 3 coches por urgencia («Empieza por este» + 2) y el resto tras «Ver los N coches restantes» desplegable; ninguna acción se pierde.
 - Seguridad auditada (onclick/innerHTML con texto de cliente): todo escapado con `esc()`/`srcSeguro`, WhatsApp con teléfono solo dígitos y texto codificado, ids uuid/offline generados, favorito validado contra lista. Único punto frágil confirmado: la consulta reciente de Piezas viajaba dentro de un `onclick` entre comillas; ahora va en `data-consulta-reciente` escapado con handler al pintar.
 - Caché `asentra-v66`, service worker `sw.js?v=66`.
+
+## v67 (2026-12-25): diseño Mister.M, calma y jerarquía
+- Parche de diseño de Mister.M sobre v66 (solo presentación): variables de color/espacio/radio/sombra, tipografía 28/22/17/15/13/12, cabecera en una línea con sesión, superficies y tarjetas con una acción por bloque, barra inferior legible, foco visible y tocables ≥44 px.
+- Hoy: hero oscuro con anillo y 4 cifras separadas, primera tarjeta destacada y resto en tarjetas claras, franja roja/naranja en bloqueados, «Ver 1 coche más» en singular. Piezas: «Piezas de tus coches» sube antes que el distribuidor. Coches: buscador más corto con aria-label. Accesibilidad: pantallas ≤360 px, transparencia reducida, contraste alto y movimiento reducido.
+- Arreglo aviso sin cobertura: decía «1 1 cambio pendiente de enviar»; ahora «1 cambio pendiente de enviar» (plural igual).
+- Caché `asentra-v67`, service worker `sw.js?v=67`.

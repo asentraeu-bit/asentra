@@ -1371,10 +1371,14 @@ function encolarOrden(o){
 function telWA(o){const tel=String(o.telefono||"").replace(/\D/g,"");return tel?(tel.startsWith("34")?tel:"34"+tel):"";}
 function linkCliente(o,i){return location.origin+location.pathname+"?t="+o.token+(i===undefined||i===null?"":"&tarea="+i);}
 function urlWA(o,texto){const tel=telWA(o);return tel?"https://wa.me/"+tel+"?text="+encodeURIComponent(texto):"";}
+window.pedirAprobacionWA=id=>{const o=ordenes.find(x=>String(x.id)===String(id));if(!o)return;
+ const sin=(o.lineas||[]).map((l,i)=>({...l,i})).filter(l=>!lineaAprobada(l,o));
+ const wa=urlWA(o,mensajeAprobacion(o,sin));if(!wa)return aviso("Sin teléfono: copia el enlace del cliente.");
+ marcarPresupuestoEnviado(o.id);window.open(wa,"_blank");};
 function mensajeAprobacion(o,tareasPendientes){
  const lista=tareasPendientes.map(t=>"• "+t.concepto+": "+eur(t.precio)+" sin IVA").join("\n");
  const link=linkCliente(o,tareasPendientes.length===1?tareasPendientes[0].i:null);
- return "Hola "+(o.cliente||"")+", soy de "+config.nombre+". Para seguir con tu coche "+o.matricula+" falta tu aprobación:\n"+lista+"\nTotal del presupuesto: "+eur(o.total)+" con IVA.\nPuedes aprobar solo esa tarea o todo aquí: "+link;
+ return "Hola "+(o.cliente||"")+", soy de "+nombreTallerVisible(config.nombre)+". Para seguir con tu coche "+o.matricula+" falta tu aprobación:\n"+lista+"\nTotal del presupuesto: "+eur(o.total)+" con IVA.\nPuedes aprobar solo esa tarea o todo aquí: "+link;
 }
 function csvCelda(v){return '"'+String(v??"").replaceAll('"','""')+'"';}
 function descargar(nombre,contenido,tipo="text/csv;charset=utf-8"){
@@ -1803,9 +1807,9 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=62",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=63",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
-  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v62"))return;recargando=true;sessionStorage.setItem("asentra_sw_v62","1");location.reload();});
+  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v63"))return;recargando=true;sessionStorage.setItem("asentra_sw_v63","1");location.reload();});
  }catch(e){}}
  window.addEventListener("online",()=>{modoOffline=false;pintarConexion();sincronizarPendientes();});
  window.addEventListener("offline",()=>{modoOffline=true;pintarConexion();});
@@ -1828,13 +1832,13 @@ function login(){
  document.getElementById("app").innerHTML=`<section class="card login-card"><div class="eyebrow">Asentra</div><h2>${crear?"Crea el PIN de tu taller":"Entra a tu taller"}</h2>
  <p class="sub">${crear?"Este será el PIN del jefe. Después creas el PIN de cada empleado en Equipo. El cliente entra sin PIN con su enlace.":"Pon tu PIN personal. Asentra reconoce tu rol y te enseña solo lo que necesitas."}</p>
  ${crear?"":tarjetasRoles()}
- ${crear?`<label>Nombre del taller (lo ve el cliente en su enlace)</label><input id="nombre" value="${esc(config.nombre==="Taller Demo"?"":config.nombre)}" placeholder="Ej.: Talleres García">`:""}
+ ${crear?`<label>Nombre del taller (lo ve el cliente en su enlace)</label><input id="nombre" value="${esc(["Taller Demo","Tu taller"].includes(config.nombre)?"":config.nombre)}" placeholder="Ej.: Talleres García">`:""}
  <label for="pin">PIN personal · 4 a 8 dígitos</label><input id="pin" class="pin-input" inputmode="numeric" type="password" autocomplete="current-password" maxlength="8" placeholder="••••">
  <p><button class="primary" id="entrar">${crear?"Crear PIN y entrar":"Entrar"}</button></p></section>`;
  document.getElementById("pin").onkeydown=e=>{if(e.key==="Enter")document.getElementById("entrar").click();};
  document.getElementById("entrar").onclick=async()=>{try{
    const pin=document.getElementById("pin").value.trim();
-   const d=crear?await rpc("taller_crear_pin",{p_pin:pin,p_nombre:document.getElementById("nombre").value.trim()}):await loginPin(pin);
+   const d=crear?await rpc("taller_crear_pin",{p_pin:pin,p_nombre:validarNombreTaller(document.getElementById("nombre").value)}):await loginPin(pin);
    sesion=d.sesion;localStorage.setItem("asentra_sesion",sesion);guardarUsuario(d.usuario);
    vista=esMecanico()?"mecanico":"hoy";await cargar();await cargarMecanicos();pintar();
    aviso("Dentro, "+nombreUsuario()+". Bienvenido a Asentra.",true);
@@ -2214,7 +2218,7 @@ function siguienteAccion(o){
  if(sinAprobar.length){
   const wa=urlWA(o,mensajeAprobacion(o,sinAprobar)),link=linkCliente(o,sinAprobar.length===1?sinAprobar[0].i:null);
   return{responsable:"Cliente",que:"Aprobar: "+sinAprobar.map(t=>t.concepto).join(", "),
-   boton:wa?"WhatsApp: pedir aprobación":"Copiar link de aprobación",accion:wa?`window.open(decodeURIComponent('${encodeURIComponent(wa)}'),'_blank')`:`copiar('${link}','${o.id}')`,prioridad:3};
+   boton:wa?"WhatsApp: pedir aprobación":"Copiar link de aprobación",accion:wa?`pedirAprobacionWA('${o.id}')`:`copiar('${link}','${o.id}')`,prioridad:3};
  }
  const conPieza=r.bloqueadas.filter(t=>t.piezas.length);
  if(conPieza.length){
@@ -2576,7 +2580,15 @@ function resumenCierreDia(lista,ahora=new Date()){
 }
 // V49-FIN
 
-let ultimaVistaPintada="";
+let ultimaVistaPintada="",escritoPendiente=null;
+function capturarEscrito(){const m={};document.querySelectorAll("#app input[id],#app textarea[id],#app select[id]").forEach(el=>{if(el.type==="file"||el.type==="password")return;m[el.id]={v:el.value,c:el.type==="checkbox"?el.checked:null};});
+ const a=document.activeElement;return{valores:m,foco:a&&a.id?a.id:"",sel:a&&typeof a.selectionStart==="number"?a.selectionStart:null};}
+function restaurarEscrito(cap){if(!cap)return;for(const[id,x]of Object.entries(cap.valores)){const el=document.getElementById(id);if(!el||el.type==="file"||el.type==="password")continue;
+  if(x.c!==null&&el.type==="checkbox")el.checked=x.c;else if(el.value!==x.v)el.value=x.v;}
+ const f=cap.foco&&document.getElementById(cap.foco);if(f){f.focus();if(cap.sel!==null&&f.setSelectionRange)try{f.setSelectionRange(cap.sel,cap.sel);}catch(e){}
+  if(f.id==="buscar-global")f.dispatchEvent(new Event("input",{bubbles:true}));}}
+window.irVista=async v=>{vista=v;detalleId=null;pintar();try{await cargar();}catch(e){}
+ if(vista===v&&!detalleId){escritoPendiente=capturarEscrito();pintar();}};
 function pintar(){
  pintarUsuario();
  const nav=document.getElementById("nav");nav.style.display="";
@@ -2594,10 +2606,10 @@ function pintar(){
  const btnNav=([k,t])=>`<button class="${vista===k?"act":""}" data-v="${k}" aria-label="${t}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONOS_NAV[k]||""}</svg><span>${t}</span></button>`;
  const usarMas=resto.length&&principales.length&&tabs.length>5;
  nav.innerHTML=(usarMas?principales:tabs).map(btnNav).join("")+(usarMas?`<button class="${enMas?"act":""}" data-mas="1" aria-label="Más"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg><span>Más</span></button>`:"");
- nav.querySelectorAll("button[data-v]").forEach(b=>b.onclick=async()=>{vista=b.dataset.v;detalleId=null;try{await cargar();}catch(e){}pintar();});
+ nav.querySelectorAll("button[data-v]").forEach(b=>b.onclick=()=>irVista(b.dataset.v));
  const btnMas=nav.querySelector("button[data-mas]");
  if(btnMas)btnMas.onclick=()=>{abrirHoja({titulo:"Más",html:`<div class="mas-lista">${resto.map(([k,t])=>`<button class="mas-fila ${vista===k?"act":""}" data-mas-v="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONOS_NAV[k]||""}</svg><span>${t}</span><i>›</i></button>`).join("")}</div>`});
-  document.querySelectorAll("[data-mas-v]").forEach(b=>b.onclick=async()=>{cerrarHoja();vista=b.dataset.masV;detalleId=null;try{await cargar();}catch(e){}pintar();});};
+  document.querySelectorAll("[data-mas-v]").forEach(b=>b.onclick=()=>{cerrarHoja();irVista(b.dataset.masV);});};
  document.body.classList.toggle("en-ficha",!!detalleId);
  document.body.classList.toggle("en-mecanico",vista==="mecanico"&&!detalleId);
  if(detalleId)return pintarDetalle();
@@ -2606,6 +2618,7 @@ function pintar(){
  const claveVista=vista+"|"+(detalleId||"");
  if(claveVista!==ultimaVistaPintada){ultimaVistaPintada=claveVista;const app=document.getElementById("app");
   app.classList.remove("vista-entra");void app.offsetWidth;app.classList.add("vista-entra");window.scrollTo({top:0,behavior:"auto"});}
+ if(escritoPendiente){const cap=escritoPendiente;escritoPendiente=null;restaurarEscrito(cap);}
 }
 function lineaTarea(t){
  return`<div class="linea-tarea"><i class="dot ${t.estado==="hecha"?"ok":t.puede?"ok":"bad"}"></i><span><b>${esc(t.concepto)}</b> · ${eur(t.precio)} sin IVA${t.asignado_nombre?" · "+esc(t.asignado_nombre):" · sin asignar"}<br><span class="lt-estado">${t.estado==="hecha"?"Hecha":t.puede?(t.estado==="en_curso"?"En curso":"Puede avanzar"):esc(t.motivo)}</span></span></div>`;
@@ -2632,6 +2645,10 @@ function datoPieza(etiqueta,valor,falta=false){
 
 const preciosPublicos={};
 function nombreTallerVisible(n){return !n||n==="Taller Demo"?"Tu taller":n;}
+function validarNombreTaller(n){const limpio=String(n||"").trim().replace(/\s+/g," ");
+ if(!limpio||["taller demo","tu taller","mi taller","taller"].includes(limpio.toLowerCase()))
+  throw new Error("Pon el nombre real de tu taller: es el que ve el cliente en su enlace.");
+ return limpio;}
 function cocheTexto(o){const v=o?.datos?.vehiculo||{};return [v.marca,v.modelo,v.ano].filter(Boolean).join(" ");}
 function margenPiezas(){return configProveedores(config).margen_piezas_pct;}
 function precioSugeridoCliente(total){return deCent(precioPiezaCliente(total,margenPiezas()).ventaSinIvaCent);}
@@ -2954,7 +2971,12 @@ window.buscarHeroPiezas=async(consultaForzada)=>{
 };
 window.usarPrecioHero=j=>{
  const x=busquedaHero.ofertas?.[j];if(!x)return;
- const pendientes=todasPiezas().filter(y=>!esPiezaRota(y.p)&&y.p.estado==="pendiente");
+ let pendientes=todasPiezas().filter(y=>!esPiezaRota(y.p)&&y.p.estado==="pendiente");
+ const ctx=cocheContextoPiezas();
+ if(ctx){pendientes=pendientes.filter(y=>String(y.o.id)===String(ctx.id));
+  if(!pendientes.length)return aviso("Ese precio no se ha guardado en otro coche: "+ctx.matricula+" no tiene pieza pendiente. Añádela en su ficha y vuelve a guardar.");}
+ else if(new Set(pendientes.map(y=>String(y.o.id))).size>1)
+  return aviso("Elige arriba el coche de esta búsqueda: hay piezas pendientes en varios coches y no quiero guardar el precio en el equivocado.");
  if(!pendientes.length)return aviso("Precio guardado en recientes. Crea un coche con una pieza y úsalo ahí en 1 toque.",true);
  const y=pendientes[0];
  preciosPublicos[y.o.id+"-"+y.i]={ofertas:busquedaHero.ofertas,resumen:busquedaHero.resumen,consulta:busquedaHero.consulta,consultada_at:busquedaHero.consultada_at,caduca_at:busquedaHero.caduca_at};
@@ -2994,7 +3016,19 @@ function heroPiezas(){
  ${rec.length?`<div class="recientes"><div class="sub" style="font-weight:800">Recientes</div><div class="chips-rapidos">${rec.map(x=>`<button class="chip-rapido" onclick="buscarHeroPiezas('${esc(String(x.consulta).replace(/'/g,""))}')">${esc(x.consulta)}${x.resumen?.mejor?" · "+eur(x.resumen.mejor):""}</button>`).join("")}</div></div>`:""}
  ${resultado}</div>`;
 }
-window.setFiltroPiezas=f=>{filtroPiezas=f;pintarPiezas();};
+window.setFiltroPiezas=f=>{filtroPiezas=f;document.querySelectorAll("[data-filtro-piezas]").forEach(b=>b.classList.toggle("act",b.dataset.filtroPiezas===f));pintarListaPiezas();};
+function listaPiezasHTML(){
+ const todas=todasPiezas();
+ const pasaFiltro=x=>filtroPiezas==="todas"||(filtroPiezas==="pedir"&&!esPiezaRota(x.p)&&x.p.estado==="pendiente")||
+  (filtroPiezas==="camino"&&["pedida","en_camino"].includes(x.p.estado))||(filtroPiezas==="retrasadas"&&piezaRetrasada(x.p))||
+  (filtroPiezas==="recibidas"&&["recibida","instalada"].includes(x.p.estado))||(filtroPiezas==="rotas"&&esPiezaRota(x.p));
+ const lista=todas.filter(x=>pasaFiltro(x)&&coincidePieza(x.o,x.p,busquedaPiezas))
+  .sort((a,b)=>ordenPieza(a)[0]-ordenPieza(b)[0]||ordenPieza(a)[1]-ordenPieza(b)[1]||String(a.o.matricula).localeCompare(String(b.o.matricula)));
+ if(!lista.length)return '<div class="vacio-guia"><b>Sin piezas con este filtro</b>Cambia el filtro o la búsqueda: no se ha borrado nada.</div>';
+ const grupos=new Map();for(const x of lista){const k=String(x.o.id);if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(x);}
+ return [...grupos.values()].map(g=>`<h4 style="margin:16px 0 6px">${esc(g[0].o.matricula)}${g[0].o.cliente?" · "+esc(g[0].o.cliente):""} <span class="sub">(${g.length} ${g.length===1?"pieza":"piezas"})</span></h4>`+g.map(x=>tarjetaPieza(x.o,x.p,x.i,true)).join("")).join("");
+}
+function pintarListaPiezas(){const el=document.getElementById("listapiezas");if(el)el.innerHTML=listaPiezasHTML();}
 function pintarPiezas(){
  const todas=todasPiezas();
  const filtros=[["todas","Todas",todas.length],["pedir","Por pedir",todas.filter(x=>!esPiezaRota(x.p)&&x.p.estado==="pendiente").length],
@@ -3002,11 +3036,6 @@ function pintarPiezas(){
   ["retrasadas","Retrasadas",todas.filter(x=>piezaRetrasada(x.p)).length],
   ["recibidas","Recibidas",todas.filter(x=>["recibida","instalada"].includes(x.p.estado)).length],
   ["rotas","Rotas guardadas",todas.filter(x=>esPiezaRota(x.p)).length]];
- const pasaFiltro=x=>filtroPiezas==="todas"||(filtroPiezas==="pedir"&&!esPiezaRota(x.p)&&x.p.estado==="pendiente")||
-  (filtroPiezas==="camino"&&["pedida","en_camino"].includes(x.p.estado))||(filtroPiezas==="retrasadas"&&piezaRetrasada(x.p))||
-  (filtroPiezas==="recibidas"&&["recibida","instalada"].includes(x.p.estado))||(filtroPiezas==="rotas"&&esPiezaRota(x.p));
- const lista=todas.filter(x=>pasaFiltro(x)&&coincidePieza(x.o,x.p,busquedaPiezas))
-  .sort((a,b)=>ordenPieza(a)[0]-ordenPieza(b)[0]||ordenPieza(a)[1]-ordenPieza(b)[1]||String(a.o.matricula).localeCompare(String(b.o.matricula)));
  const provFav=proveedorFavorito(config);
  document.getElementById("app").innerHTML=`<section class="card"><h2>Piezas</h2>
  ${heroPiezas()}
@@ -3017,14 +3046,13 @@ function pintarPiezas(){
  ${provFav.url?`<a class="proveedor-abrir" target="_blank" rel="noopener noreferrer" href="${esc(provFav.url)}">Comprar en su web ↗</a>`:'<button class="small" disabled>Falta enlace en Ajustes</button>'}</div>${listaOficialesPiezas()}</div>
  <h3 style="margin:18px 0 6px">Piezas de tus coches</h3>
  <input id="buscarpieza" placeholder="Filtrar por matrícula, referencia o pieza" value="${esc(busquedaPiezas)}">
- <div class="chips">${filtros.map(([k,t,n])=>`<button class="chip ${filtroPiezas===k?"act":""}" onclick="setFiltroPiezas('${k}')">${t} (${n})</button>`).join("")}</div>
- <div id="listapiezas">${lista.map(x=>tarjetaPieza(x.o,x.p,x.i,true)).join("")||'<div class="vacio-guia"><b>Aún no hay piezas aquí</b>Busca un precio arriba o crea un coche en Recepción y añade su primera pieza.</div>'}</div></section>`;
+ <div class="chips">${filtros.map(([k,t,n])=>`<button class="chip ${filtroPiezas===k?"act":""}" data-filtro-piezas="${k}" onclick="setFiltroPiezas('${k}')">${t} (${n})</button>`).join("")}</div>
+ <div id="listapiezas">${listaPiezasHTML()}</div></section>`;
  const selProv=document.getElementById("proveedor-favorito");
  if(selProv&&esJefe())selProv.onchange=async()=>{try{const modulos={...(config.modulos||{}),proveedores_piezas:{...configProveedores(config),favorito:selProv.value}};
   config=await rpc("panel_guardar_config",{p_sesion:sesion,p_nombre:config.nombre,p_modulos:modulos});guardarCache();pintar();aviso("Proveedor favorito guardado.",true);}catch(e){aviso(e.message);pintar();}};
  const input=document.getElementById("buscarpieza");
- input.oninput=e=>{busquedaPiezas=e.target.value;const pos=input.selectionStart;pintarPiezas();
-  const nuevo=document.getElementById("buscarpieza");nuevo.focus();nuevo.setSelectionRange(pos,pos);};
+ input.oninput=e=>{busquedaPiezas=e.target.value;pintarListaPiezas();};
 }
 // Info del coche para el mecánico: solo lo guardado (Autoref en
 // datos.vehiculo + VIN/km/combustible). Sin precios ni teléfono, y sin
@@ -3186,7 +3214,7 @@ async function refrescarHoySilencioso(){
  try{await cargar();}catch(e){return;}
  const ahora=clavesAprobadas();aprobadasConocidas=ahora;
  const nuevas=[...ahora].filter(k=>!antes.has(k));
- if(vista==="hoy"&&!detalleId)pintarHoy();
+ if(vista==="hoy"&&!detalleId){escritoPendiente=capturarEscrito();pintarHoy();const cap=escritoPendiente;escritoPendiente=null;restaurarEscrito(cap);}
  if(nuevas.length){const o=ordenes.find(x=>nuevas.some(k=>k.startsWith(x.id+":")));
   aviso("✓ Aprobado"+(o?": "+o.matricula+" "+(o.cliente||""):"")+". Ya puede avanzar.",true);
   try{if("Notification" in window&&Notification.permission==="granted")
@@ -3218,14 +3246,13 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
  <div class="hero-fila"><div class="anillo-dia" style="--pct:${pctDia}" role="progressbar" aria-valuenow="${pctDia}" aria-valuemin="0" aria-valuemax="100" aria-label="Coches cerrados hoy"><i><span><b>${pctDia}%</b><span>del día</span></span></i></div>
  <div><h2>${activos.length?activos.length+(activos.length===1?" coche en marcha":" coches en marcha"):"Taller limpio"}</h2><p>${fraseDia}</p></div></div>
  <div class="hero-chips"><span><b>${cerradosHoy}</b> cerrados hoy</span><span><b>${listos.length}</b> listos</span><span><b>${conBloqueo.length}</b> bloqueados</span><span><b>${citas.length}</b> citas hoy</span></div></div>
- ${config.nombre==="Taller Demo"&&esJefe()?'<p class="sub"><b>Pon el nombre real de tu taller</b> en Más → Ajustes: es el que ve el cliente en su enlace. Mientras tanto ve «Tu taller», no «Taller Demo».</p>':""}
- <p class="sub">Capa ligera al lado de tu programa: solo que ningún coche se quede parado.</p>
+ <h3 style="margin:14px 0 4px">Siguiente acción</h3>
+ ${bandeja.map((o,i)=>tarjetaBandeja(o,i===0)).join("")||'<div class="vacio limpio"><div class="check-grande">✓</div><b>Día limpio</b>Ningún coche necesita acción. Buen trabajo.<p><button class="primary" onclick="vista=\'nueva\';pintar()">Nueva recepción</button></p></div>'}
+ ${["Taller Demo","Tu taller",""].includes(String(config.nombre||"").trim())&&esJefe()?'<p class="sub"><b>Pon el nombre real de tu taller</b> en Más → Ajustes: es el que ve el cliente en su enlace.</p>':""}
  ${bloqueGuiaHoy()}
  <div class="buscador-global"><label for="buscar-global">Buscar en todo el taller</label>
  <input id="buscar-global" type="search" autocomplete="off" placeholder="Matrícula, cliente, teléfono, resumen, pieza o referencia">
  <div id="resultados-global" aria-live="polite"></div></div>
- <h3 style="margin:14px 0 4px">Siguiente acción</h3>
- ${bandeja.map((o,i)=>tarjetaBandeja(o,i===0)).join("")||'<div class="vacio limpio"><div class="check-grande">✓</div><b>Día limpio</b>Ningún coche necesita acción. Buen trabajo.<p><button class="primary" onclick="vista=\'nueva\';pintar()">Nueva recepción</button></p></div>'}
  </section>
  ${esJefe()?bloqueCierreDia():""}
  <section class="card"><h2>Resumen del día</h2>
@@ -3259,7 +3286,7 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
 }
 function bloqueOrgulloAno(){
  const ano=new Date().getFullYear(),enAno=f=>{const d=new Date(f||"");return !isNaN(d)&&d.getFullYear()===ano;};
- const hechos=ordenes.filter(o=>enAno(o.datos?.cerrado_at)||(o.estado==="entregado"&&enAno(o.updated_at))).length;
+ const hechos=ordenes.filter(o=>enAno(o.datos?.cerrado_at)).length;
  const enTaller=ordenes.filter(cocheAbierto).length;
  const bloqueados=ordenes.filter(o=>cocheAbierto(o)&&resumenTareas(o).bloqueadas.length).length;
  const cobradoCent=ordenes.reduce((s,o)=>s+(o.pagos||[]).filter(p=>enAno(p.cuando)).reduce((x,p)=>x+aCent(p.importe),0),0);
@@ -3268,7 +3295,7 @@ function bloqueOrgulloAno(){
  <div><b>${enTaller}</b><span>en el taller ahora</span></div>
  <div><b>${bloqueados}</b><span>bloqueados por resolver</span></div>
  ${esJefe()?`<div><b>${eur(deCent(cobradoCent))}</b><span>cobrado registrado este año</span></div>`:`<div><b>${ordenes.length}</b><span>coches registrados</span></div>`}</div>
- <p>Números reales de Asentra. Sin coches de prueba mezclados, esto es el pulso del taller.</p></div>`;
+ <p>Números de los coches cargados en Asentra: cerrados y cobros con fecha de ${ano}; en taller y bloqueados, ahora mismo.</p></div>`;
 }
 function pintarOrdenes(){document.getElementById("app").innerHTML=`<section class="card"><h2>Coches</h2>${bloqueOrgulloAno()}
  <input id="buscar" placeholder="Buscar matrícula, VIN, cliente o referencia de pieza" style="margin-bottom:8px"><div id="lista">${ordenes.map(tarjetaOrden).join("")||'<div class="vacio"><b>Aún no hay coches</b>Matrícula, teléfono y precio. Lo demás, luego.<p><button class="primary" onclick="vista=\'nueva\';pintar()">Nueva recepción</button></p></div>'}</div></section>`;
@@ -3433,9 +3460,10 @@ function pintarRevisionPdf(fondo,d){
 }
 
 function pintarNueva(){
- fotosNuevas=[];firmaNueva="";cronoInicio=Date.now();clearInterval(cronoTimer);
+ if(!escritoPendiente){fotosNuevas=[];firmaNueva="";cronoInicio=Date.now();clearInterval(cronoTimer);}
  document.getElementById("app").innerHTML=`<section class="card recepcion"><h2>Recepción en 60 segundos <span class="badge blue" id="crono">0:00</span></h2><p class="sub">Cuatro cosas y el coche entra. Cada paso se enciende al completarlo.</p>
  <div class="recepcion-pasos" aria-label="Progreso de recepción"><span data-paso="matricula">Matrícula</span><span data-paso="telefono">Teléfono</span><span data-paso="averia">Trabajo</span><span data-paso="precio">Precio</span></div>
+ ${(!navigator.onLine||modoOffline)?'<p class="sub"><b>Sin cobertura:</b> el coche quedará guardado en este móvil y se enviará al volver la red. Su enlace de cliente no funcionará hasta entonces.</p>':""}
  <div class="recepcion-lista" id="recepcion-lista">Listo. Pulsa Crear coche y queda dentro.</div>
  <details class="ayuda"><summary>Cliente que ya vino: buscar por teléfono o matrícula</summary><div class="recurrente"><label for="buscar-recurrente">Cliente que ya vino: busca por teléfono o matrícula</label>
  <input id="buscar-recurrente" inputmode="search" autocomplete="off" placeholder="600 123 456 o 1234BCD">
@@ -3983,14 +4011,15 @@ function pintarNueva(){
    elevador:document.getElementById("elevador").value,mecanico:mecanicoV,mecanico_id:mecSel?mecSel.id:null,recepcion_segundos:Math.round((Date.now()-cronoInicio)/1000),fotos:fotosNuevas,firma:firmaNueva,cobro:{aseguradora:0,franquicia:0,cliente:t.total}},
    historial:[{cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Recepción creada",porque:autorizacionMarcada?"Entrada del coche · autorización con firma del cliente":"Entrada del coche"}]};
   const d=await guardarCreacion(o);clearInterval(cronoTimer);detalleId=d.id;vista="ordenes";pintar();
+  const sinRed=!navigator.onLine||modoOffline||String(d.id||"").startsWith("offline-");
   const fondo=document.createElement("div");fondo.className="celebracion-fondo";fondo.setAttribute("role","dialog");fondo.setAttribute("aria-label","Coche creado");
-  fondo.innerHTML=`<div class="celebracion"><div class="check-grande">✓</div><h2>Coche dentro</h2>
-  <p><b>${esc(o.matricula)}</b>${o.cliente?" · "+esc(o.cliente):""}<br>Ya está en Hoy con su siguiente acción. Nada se ha enviado solo.</p>
+  fondo.innerHTML=`<div class="celebracion"><div class="check-grande">✓</div><h2>${sinRed?"Guardado sin cobertura":"Coche dentro"}</h2>
+  <p><b>${esc(o.matricula)}</b>${o.cliente?" · "+esc(o.cliente):""}<br>${sinRed?"Queda en este móvil y se enviará solo al volver la cobertura. El enlace del cliente aún no funciona: no se lo mandes todavía.":"Ya está en Hoy con su siguiente acción. Nada se ha enviado solo."}</p>
   <button class="primary" type="button">Ver su ficha</button></div>`;
   document.body.appendChild(fondo);if(navigator.vibrate)try{navigator.vibrate([18,40,18]);}catch(e){}
   fondo.querySelector("button").onclick=()=>fondo.remove();
   fondo.addEventListener("click",e=>{if(e.target===fondo)fondo.remove();});
-  aviso("Coche creado. Su enlace está en la ficha.",true);
+  aviso(sinRed?"Guardado sin cobertura: se enviará al volver la red.":"Coche creado. Su enlace está en la ficha.",true);
  }catch(e){aviso(e.message);}
  finally{if(document.body.contains(btnCrear)){btnCrear.disabled=false;btnCrear.textContent="Crear coche";}}};
 }
@@ -5382,7 +5411,7 @@ window.guardarEmpleado=async(id,activo)=>{try{
 function pintarAjustes(){
  const m=config.modulos||{};
  document.getElementById("app").innerHTML=`<section class="card"><h2>Ajustes de ${esc(nombreTallerVisible(config.nombre))}</h2>
- <label>Nombre del taller</label><input id="nombre" value="${esc(config.nombre==="Taller Demo"?"":config.nombre)}" placeholder="Ej.: Talleres García">
+ <label>Nombre del taller</label><input id="nombre" value="${esc(["Taller Demo","Tu taller"].includes(config.nombre)?"":config.nombre)}" placeholder="Ej.: Talleres García">
  <h3>Módulos</h3>
  ${[["agenda","Agenda por elevador"],["fichaje","Fichaje"],["rentabilidad","Rentabilidad"],["seguros","Seguros Plus"]].map(([k,t])=>`<label class="check"><input type="checkbox" id="mod-${k}" ${m[k]?"checked":""}><span>${t}</span></label>`).join("")}
  <h3>Recordatorios y Plan Plus</h3>
@@ -5487,7 +5516,7 @@ function pintarAjustes(){
    resena_google_url:resenaUrl,enlace_dias:Math.min(365,Math.max(0,Math.round(Number(document.getElementById("enlace-dias").value)||0))),
    correo_jefe:"",
    proveedor_llamadas:"Sinfonai"};
-  const nombreTaller=document.getElementById("nombre").value.trim();if(!nombreTaller||nombreTaller==="Taller Demo")throw new Error("Pon el nombre real de tu taller: es el que ve el cliente.");
+  const nombreTaller=validarNombreTaller(document.getElementById("nombre").value);
   config=await rpc("panel_guardar_config",{p_sesion:sesion,p_nombre:nombreTaller,p_modulos:modulos});
   document.getElementById("subtitulo").textContent=nombreTallerVisible(config.nombre)+" · fácil y rápido";pintar();aviso("Ajustes guardados.",true);
  }catch(e){aviso(e.message);}};

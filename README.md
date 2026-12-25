@@ -281,3 +281,10 @@ GitHub: `asentraeu-bit/asentra` (rama `main`), sincronizado por snapshot desde e
 - Ficha sin cobertura (coche `offline-` o sin token): WhatsApp, enlace del cliente, QR, audio y envío de resumen ocultos con aviso, porque el enlace aún no existe en servidor; acción principal y Avisado/Resumen explican que aparece al volver la red.
 - Coches: el buscador conserva el filtro entre repintados (`busquedaCoches`) y la lista nace ya filtrada.
 - Caché `asentra-v64`.
+
+## v65 (2026-12-25): parche final Mister.M sobre v64
+- Seguridad: fotos/firmas/audio solo con `srcSeguro` (data:image/audio/video, blob o https sin comillas ni <>); token del enlace del cliente filtrado a [A-Za-z0-9_-]; CSV con freno anti-fórmula (= + - @); valores de cobro/horas/correo escapados; fecha inválida no se pinta cruda.
+- Sesión: al cerrar sesión se borra la caché local de coches; si la cola offline no cabe, se libera la caché de lectura y se reintenta, y si aún no cabe avisa sin perder en silencio.
+- Sin cobertura: coche solo en el móvil no ofrece enlace/WhatsApp de aprobación (Hoy, Coches, Agenda y hoja de aprobación lo dicen claro).
+- Formularios: Recepción y Ajustes no se repintan al llegar datos; al sincronizar se restaura solo lo tocado. Piezas: respuesta de búsqueda vieja no pisa la nueva ni se guarda sin confirmar coche/pieza.
+- Caché `asentra-v65`, service worker `sw.js?v=65`.

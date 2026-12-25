@@ -803,6 +803,8 @@ const SUPABASE_URL="https://wdikyztujygioakopvxw.supabase.co";
 const SUPABASE_ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndkaWt5enR1anlnaW9ha29wdnh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyNjI4NzYsImV4cCI6MjExMTgzODg3Nn0.QyRTPWZgLnCMT_CLUXHO3G9wGeNqnIckTGDhomQhAa4";
 const H={"apikey":SUPABASE_ANON,"Authorization":"Bearer "+SUPABASE_ANON,"Content-Type":"application/json"};
 const eur=n=>Number(n||0).toLocaleString("es-ES",{style:"currency",currency:"EUR"});
+// Solo data:, blob: o https sin comillas ni < >: lo guardado no puede salirse del atributo src.
+const srcSeguro=v=>/^(data:(image|audio|video)\/[^"'<>`]+|(https:\/\/|blob:)[^\s"'<>`]+)$/i.test(String(v||""))?esc(v):"";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const r2=n=>Math.round(Number(n||0)*100)/100;
 // Aritmética exacta en céntimos enteros (recomendación Gemini): nada de flotantes para dinero.
@@ -1055,7 +1057,7 @@ function bloquePruebaAprobacion(o){
  ${pr.lineas.map(l=>`<div class="sub"><b>${esc(l.concepto)}</b> · ${eur(deCent(l.baseCent))} sin IVA${l.cuando?" · "+fechaHoraCompleta(l.cuando):""}${l.por?" · "+esc(l.por):""}</div>`).join("")}
  <div class="totales"><div><span>Base aprobada</span><span>${eur(deCent(pr.baseCent))}</span></div><div><span>IVA 21%</span><span>${eur(deCent(pr.ivaCent))}</span></div><div class="total"><span>Total aprobado</span><span>${eur(deCent(pr.totalCent))}</span></div></div>
  ${pr.enviado_at?`<p class="sub">Presupuesto enviado: ${fechaHoraCompleta(pr.enviado_at)}${pr.cuando?" · aprobado: "+fechaHoraCompleta(pr.cuando)+" · tardó "+fmtHoras((new Date(pr.cuando)-new Date(pr.enviado_at))/3600000):""}</p>`:""}
- ${pr.firma?`<h3>Firma guardada</h3><img class="foto" style="aspect-ratio:auto;object-fit:contain;background:#fff" src="${pr.firma}" alt="Firma guardada del cliente">`:""}
+ ${pr.firma?`<h3>Firma guardada</h3><img class="foto" style="aspect-ratio:auto;object-fit:contain;background:#fff" src="${srcSeguro(pr.firma)}" alt="Firma guardada del cliente">`:""}
  </div></details>`;
 }
 function bloqueMetricasPiloto(){
@@ -1240,7 +1242,7 @@ function pintarUsuario(){const el=document.getElementById("usuariochip");documen
  const inicial=(usuarioActual.nombre||"A").trim().charAt(0).toUpperCase()||"A";
  const rolTxt=ROLES[usuarioActual.rol]||usuarioActual.rol;const rolDuplicado=String(usuarioActual.nombre||"").trim().toLowerCase()===String(rolTxt).trim().toLowerCase();
  el.innerHTML=`<div class="usuario-bar"><div class="usuario-identidad"><span class="avatar" aria-hidden="true">${esc(inicial)}</span><span class="usuario-nombre">${esc(usuarioActual.nombre)}</span>${rolDuplicado?"":`<span class="usuario-rol">${esc(rolTxt)}</span>`}</div><button class="cambiar-usuario" type="button" onclick="abrirCambioUsuario()">Cambiar</button></div>`;}
-window.cerrarSesion=()=>{cerrarCambioUsuario();sesion="";ordenes=[];empleadosMecanicos=[];empleadosEquipo=[];detalleId=null;vista="hoy";localStorage.removeItem("asentra_sesion");guardarUsuario(null);login();};
+window.cerrarSesion=()=>{cerrarCambioUsuario();try{Object.keys(localStorage).filter(k=>k==="asentra_cache"||k.startsWith("asentra_cache_")).forEach(k=>localStorage.removeItem(k));}catch(e){}sesion="";ordenes=[];empleadosMecanicos=[];empleadosEquipo=[];detalleId=null;vista="hoy";localStorage.removeItem("asentra_sesion");guardarUsuario(null);login();};
 window.cerrarCambioUsuario=()=>{const el=document.getElementById("cambiador");if(el)el.innerHTML="";};
 window.abrirCambioUsuario=()=>{
  const el=document.getElementById("cambiador");if(!el||!usuarioActual)return;
@@ -1290,7 +1292,12 @@ const PLANTILLAS=[
 function guardarCache(){try{localStorage.setItem("asentra_cache_"+claveUsuario(),JSON.stringify({config,ordenes,cuando:new Date().toISOString()}));}catch(e){}}
 function leerCache(){try{return JSON.parse(localStorage.getItem("asentra_cache_"+claveUsuario())||(claveUsuario()==="jefe"?localStorage.getItem("asentra_cache"):null)||"null");}catch(e){return null;}}
 function colaPendientes(){if(esMecanico())return[];try{return JSON.parse(localStorage.getItem("asentra_cola_"+claveUsuario())||(claveUsuario()==="jefe"?localStorage.getItem("asentra_cola"):null)||"[]");}catch(e){return[];}}
-function guardarCola(c){try{localStorage.setItem("asentra_cola_"+claveUsuario(),JSON.stringify(c));}catch(e){}pintarConexion();}
+function guardarCola(c){const k="asentra_cola_"+claveUsuario(),v=JSON.stringify(c);
+ try{localStorage.setItem(k,v);}catch(e){
+  // La cola manda sobre la copia de lectura: se libera la copia y se reintenta.
+  try{localStorage.removeItem("asentra_cache_"+claveUsuario());localStorage.removeItem("asentra_cache");localStorage.setItem(k,v);}
+  catch(_){pintarConexion();throw new Error("El móvil no tiene sitio para guardar sin cobertura. No cierres esta pantalla: busca cobertura y vuelve a pulsar.");}}
+ pintarConexion();}
 function esFalloRed(e){return !navigator.onLine||e instanceof TypeError||/failed to fetch|network|load failed|offline/i.test(String(e&&e.message||e));}
 function pintarConexion(){const el=document.getElementById("conexion");if(!el)return;const n=colaPendientes().length;
  const texto=!navigator.onLine||modoOffline?("Sin cobertura: sigues trabajando con la copia guardada."+(n?" "+n+(n===1?" 1 cambio pendiente de enviar.":" "+n+" cambios pendientes de enviar."):"")):(n?n===1?"1 cambio pendiente de enviar a Asentra.":n+" cambios pendientes de enviar a Asentra.":"");
@@ -1347,7 +1354,7 @@ window.sincronizarPendientes=async(manual=false)=>{
    }
    cola=cola.filter(x=>x.clave!==item.clave);guardarCola(cola);
   }
-  modoOffline=false;await cargar();pintar();aviso("Cambios sin cobertura enviados a Asentra.",true);
+  modoOffline=false;await cargar();if(detalleId){const cap=soloTocado(capturarEscrito());pintar();restaurarEscrito(cap);}else if(vista!=="nueva"&&vista!=="ajustes"){escritoPendiente=soloTocado(capturarEscrito());pintar();}aviso("Cambios sin cobertura enviados a Asentra.",true);
  }catch(e){if(manual)aviso("Todavía no se pudo enviar: "+e.message);}
  finally{sincronizando=false;pintarConexion();}
 };
@@ -1369,8 +1376,10 @@ function encolarOrden(o){
  modoOffline=true;guardarCache();pintarConexion();return copia;
 }
 function telWA(o){const tel=String(o.telefono||"").replace(/\D/g,"");return tel?(tel.startsWith("34")?tel:"34"+tel):"";}
-function linkCliente(o,i){return location.origin+location.pathname+"?t="+o.token+(i===undefined||i===null?"":"&tarea="+i);}
+function linkCliente(o,i){return location.origin+location.pathname+"?t="+String(o.token||"").replace(/[^A-Za-z0-9_-]/g,"")+(i===undefined||i===null?"":"&tarea="+i);}
 function urlWA(o,texto){const tel=telWA(o);return tel?"https://wa.me/"+tel+"?text="+encodeURIComponent(texto):"";}
+// Coche que aún no está en el servidor: su enlace de cliente no funciona.
+function soloEnMovil(o){return String(o?.id||"").startsWith("offline-")||!o?.token;}
 window.pedirAprobacionWA=id=>{const o=ordenes.find(x=>String(x.id)===String(id));if(!o)return;
  const sin=(o.lineas||[]).map((l,i)=>({...l,i})).filter(l=>!lineaAprobada(l,o));
  const wa=urlWA(o,mensajeAprobacion(o,sin));if(!wa)return aviso("Sin teléfono: copia el enlace del cliente.");
@@ -1380,7 +1389,7 @@ function mensajeAprobacion(o,tareasPendientes){
  const link=linkCliente(o,tareasPendientes.length===1?tareasPendientes[0].i:null);
  return "Hola "+(o.cliente||"")+", soy de "+nombreTallerVisible(config.nombre)+". Para seguir con tu coche "+o.matricula+" falta tu aprobación:\n"+lista+"\nTotal del presupuesto: "+eur(o.total)+" con IVA.\nPuedes aprobar solo esa tarea o todo aquí: "+link;
 }
-function csvCelda(v){return '"'+String(v??"").replaceAll('"','""')+'"';}
+function csvCelda(v){let s=String(v??"");if(/^[=+\-@\t\r]/.test(s)&&!/^[+-]?[\d\s.,]+$/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';}
 function descargar(nombre,contenido,tipo="text/csv;charset=utf-8"){
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+contenido],{type:tipo}));a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
@@ -1807,9 +1816,9 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=63",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=65",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
-  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v63"))return;recargando=true;sessionStorage.setItem("asentra_sw_v63","1");location.reload();});
+  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v65"))return;recargando=true;sessionStorage.setItem("asentra_sw_v65","1");location.reload();});
  }catch(e){}}
  window.addEventListener("online",()=>{modoOffline=false;pintarConexion();sincronizarPendientes();});
  window.addEventListener("offline",()=>{modoOffline=true;pintarConexion();});
@@ -2120,7 +2129,7 @@ const ESTADOS_PIEZA={pendiente:"Por pedir",pedida:"Pedida",en_camino:"En camino"
 const ZONAS_PIEZA=["Motor","Frenos","Suspensión","Dirección","Transmisión","Escape","Eléctrica","Refrigeración","Carrocería","Interior","Ruedas","Otro"];
 const LADOS_PIEZA=["","Delantero izquierdo","Delantero derecho","Trasero izquierdo","Trasero derecho","Delantero","Trasero","Izquierdo","Derecho","Centro"];
 function hoyISO(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
-function fechaCorta(f){if(!f)return"";const d=new Date(String(f).slice(0,10)+"T00:00:00");return isNaN(d)?String(f):d.toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"numeric"});}
+function fechaCorta(f){if(!f)return"";const d=new Date(String(f).slice(0,10)+"T00:00:00");return isNaN(d)?"":d.toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"numeric"});}
 function diasFecha(f){if(!f)return null;const hoy=new Date();hoy.setHours(0,0,0,0);const d=new Date(String(f).slice(0,10)+"T00:00:00");return isNaN(d)?null:Math.round((d-hoy)/86400000);}
 function esPiezaRota(p){return p?.condicion==="rota";}
 function piezaBloquea(p){return !esPiezaRota(p)&&["pendiente","pedida","en_camino"].includes(p?.estado||"pendiente");}
@@ -2208,6 +2217,7 @@ function fechaPrometida(o){
  return"sin fecha prometida";
 }
 function siguienteAccion(o){
+ if(soloEnMovil(o))return{responsable:"Taller",que:"Pendiente de enviar: busca cobertura",boton:"Ver coche",accion:`abrir('${o.id}')`,prioridad:3};
  const r=resumenTareas(o),falta=deCent(Math.max(0,aCent(o.total)-aCent(pagado(o))));
  if(o.estado==="listo"&&hechoCompleto(o))return{responsable:"Cliente",que:"Recoger el coche",boton:"Abrir para entregar",accion:`abrir('${o.id}')`,prioridad:1};
  if(o.estado==="facturado"&&falta>0&&hechoCompleto(o))return{responsable:"Recepción",que:"Cobrar "+eur(falta),boton:"Abrir para cobrar",accion:`abrir('${o.id}')`,prioridad:2};
@@ -2360,6 +2370,7 @@ window.abrirAprobacionManual=(id,i)=>{
   catch(e){aviso(e.message);}
  };
  fondo.querySelector("#aprob-enlace").onclick=()=>{
+  if(soloEnMovil(o)){cerrarHoja();return aviso("Este coche aún no se ha enviado: su enlace no funciona todavía. Busca cobertura.");}
   const pendientes=tareas(o).filter(t=>indices.includes(t.i));
   marcarPresupuestoEnviado(o.id);
   if(tel)window.open(urlWA(o,mensajeAprobacion(o,pendientes)),"_blank");
@@ -2585,6 +2596,9 @@ function capturarEscrito(){const m={};document.querySelectorAll("#app input[id],
  const lineasRec=[...document.querySelectorAll("#lineas .linea")].map(d=>{const[a,b]=d.querySelectorAll("input");return{concepto:a?a.value:"",precio:b?b.value:""};});
  if(lineasRec.length)m.__lineasRecepcion={v:lineasRec,c:null};
  const a=document.activeElement;return{valores:m,foco:a&&a.id?a.id:"",sel:a&&typeof a.selectionStart==="number"?a.selectionStart:null};}
+function soloTocado(cap){for(const id of Object.keys(cap.valores)){const el=document.getElementById(id);if(!el)continue;
+ const igual=el.type==="checkbox"||el.type==="radio"?el.checked===el.defaultChecked:el.tagName==="SELECT"?[...el.options].every(o=>o.selected===o.defaultSelected):el.value===el.defaultValue;
+ if(igual)delete cap.valores[id];}return cap;}
 function restaurarEscrito(cap){if(!cap)return;
  const lineasRec=cap.valores.__lineasRecepcion?.v,contLineas=document.getElementById("lineas");
  if(Array.isArray(lineasRec)&&lineasRec.length&&contLineas){
@@ -2600,7 +2614,8 @@ function restaurarEscrito(cap){if(!cap)return;
  const f=cap.foco&&document.getElementById(cap.foco);if(f){f.focus();if(cap.sel!==null&&f.setSelectionRange)try{f.setSelectionRange(cap.sel,cap.sel);}catch(e){}
   if(f.id==="buscar-global"||f.id==="buscar")f.dispatchEvent(new Event("input",{bubbles:true}));}}
 window.irVista=async v=>{vista=v;detalleId=null;pintar();try{await cargar();}catch(e){}
- if(vista===v&&!detalleId){escritoPendiente=capturarEscrito();pintar();}};
+ // Recepción y Ajustes son formularios: no se repintan al llegar los datos.
+ if(v!=="nueva"&&v!=="ajustes"&&vista===v&&!detalleId){escritoPendiente=capturarEscrito();pintar();}};
 function pintar(){
  pintarUsuario();
  const nav=document.getElementById("nav");nav.style.display="";
@@ -2636,11 +2651,11 @@ function lineaTarea(t){
  return`<div class="linea-tarea"><i class="dot ${t.estado==="hecha"?"ok":t.puede?"ok":"bad"}"></i><span><b>${esc(t.concepto)}</b> · ${eur(t.precio)} sin IVA${t.asignado_nombre?" · "+esc(t.asignado_nombre):" · sin asignar"}<br><span class="lt-estado">${t.estado==="hecha"?"Hecha":t.puede?(t.estado==="en_curso"?"En curso":"Puede avanzar"):esc(t.motivo)}</span></span></div>`;
 }
 function tarjetaOrden(o){
- const[s,cls,txt]=semaforo(o);const link=location.origin+location.pathname+"?t="+o.token;const r=resumenTareas(o);
+ const[s,cls,txt]=semaforo(o);const link=linkCliente(o);const r=resumenTareas(o);
  return`<div class="orden coche-fila">
  <button class="coche-cab" onclick="abrir('${o.id}')"><span class="semaforo">${s}</span><span class="coche-id"><b>${esc(o.matricula)}</b><small>${esc(o.cliente||"Sin nombre")}${o.averia?" · "+esc(o.averia):""}</small></span><span class="coche-total">${eur(o.total)}</span><i>›</i></button>
  <div class="coche-meta"><span class="badge ${cls}">${esc(txt)}</span><span class="sub">${r.hechas.length}/${r.ts.length} tareas · Pagado ${eur(pagado(o))}</span>
- <button class="enlace-cliente" onclick="copiar('${link}','${o.id}')">Enlace del cliente</button></div></div>`;
+ ${soloEnMovil(o)?'<span class="sub">Pendiente de enviar</span>':`<button class="enlace-cliente" onclick="copiar('${link}','${o.id}')">Enlace del cliente</button>`}</div></div>`;
 }
 function tarjetaBandeja(o,primera=false){
  const[s,cls,txt]=semaforo(o),a=siguienteAccion(o),r=resumenTareas(o);
@@ -2940,7 +2955,7 @@ function tarjetaPieza(o,p,i,enGlobal=true){
  botones.push(`<button class="small" onclick="abrirPieza('${o.id}',${i})">Editar / foto</button>`);
  if(enGlobal)botones.push(`<button class="small" onclick="abrir('${o.id}')">Abrir coche</button>`);
  return`<div class="orden"><div class="pieza-card">
-  ${p.foto?`<img class="pieza-foto" src="${p.foto}" alt="Foto de ${esc(p.nombre)}">`:""}
+  ${p.foto?`<img class="pieza-foto" src="${srcSeguro(p.foto)}" alt="Foto de ${esc(p.nombre)}">`:""}
   <div style="flex:1;min-width:0"><b>${esPiezaRota(p)?"Pieza rota":""} ${esc(p.nombre)}</b>
   <span class="badge ${piezaRetrasada(p)?"bad":piezaBloquea(p)?"":"ok"}">${piezaRetrasada(p)?"Retraso · ":""}${esc(estado)}</span>
   ${esPiezaRota(p)?'<span class="badge blue">No bloquea</span>':""}
@@ -2972,15 +2987,18 @@ window.buscarHeroPiezas=async(consultaForzada)=>{
  const consulta=String(consultaForzada||document.getElementById("hero-pieza")?.value||"").trim();
  if(!consulta)return aviso("Escribe una referencia o una pieza.");
  const cocheBusquedaId=cochePiezasId||"";
- busquedaHero={consulta,cargando:true,ofertas:null,error:"",cocheId:cocheBusquedaId};pintarPiezas();
+ const peticion=busquedaHero={consulta,cargando:true,ofertas:null,error:"",cocheId:cocheBusquedaId};pintarPiezas();
+ let respuesta;
  try{
   const r=await fetch("/api/precios",{method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify({sesion,referencia:consulta,pieza:consulta,coche:cocheContextoPiezas()?cocheTexto(cocheContextoPiezas()):"",vin:cocheContextoPiezas()?vinRealVisible(cocheContextoPiezas()):"",ambito:configProveedores(config).ambito_precios})});
   const d=await r.json().catch(()=>null);
   if(!r.ok)throw new Error(d?.error||"No se pudieron buscar precios.");
-  busquedaHero={consulta,cargando:false,...d,cocheId:cocheBusquedaId};guardarHistorialPrecios(consulta,d);
- }catch(e){busquedaHero={consulta,cargando:false,error:e.message,ofertas:[],cocheId:cocheBusquedaId};}
- pintarPiezas();
+  respuesta={consulta,cargando:false,...d,cocheId:cocheBusquedaId};guardarHistorialPrecios(consulta,d);
+ }catch(e){respuesta={consulta,cargando:false,error:e.message,ofertas:[],cocheId:cocheBusquedaId};}
+ if(busquedaHero!==peticion)return; // se cambió de coche o hay otra búsqueda
+ busquedaHero=respuesta;
+ if(vista==="piezas"&&!detalleId)pintarPiezas();
 };
 window.guardarPrecioHeroEnPieza=(j,ordenId,i)=>{
  const x=busquedaHero.ofertas?.[j];if(!x)return;
@@ -3009,7 +3027,8 @@ window.usarPrecioHero=j=>{
    html:pendientes.map(y=>`<div class="orden"><b>${esc(y.p.nombre)}</b>${y.p.referencia?" · ref. "+esc(y.p.referencia):""}<br><span class="sub">${esc(y.o.matricula)}${y.o.cliente?" · "+esc(y.o.cliente):""}</span><div class="acciones"><button class="small" type="button" data-guardar-hero-pieza="${esc(y.o.id)}|${y.i}">Guardar en esta pieza</button></div></div>`).join("")});
   fondo.querySelectorAll("[data-guardar-hero-pieza]").forEach(b=>b.onclick=()=>{const[oid,ii]=b.dataset.guardarHeroPieza.split("|");guardarPrecioHeroEnPieza(j,oid,Number(ii));});
   return;}
- guardarPrecioHeroEnPieza(j,pendientes[0].o.id,pendientes[0].i);
+ const y=pendientes[0];
+ if(confirm("¿Guardar este precio en "+y.o.matricula+" · "+(y.p.nombre||y.p.referencia||"pieza")+"?\nBuscaste: "+busquedaHero.consulta))guardarPrecioHeroEnPieza(j,y.o.id,y.i);
 };
 function heroPiezas(){
  const rec=recientesPiezas(),b=busquedaHero;let resultado="";
@@ -3942,7 +3961,7 @@ function pintarNueva(){
  document.getElementById("fotoescaneogaleria").onchange=procesarArchivoEscaneo;
  cronoTimer=setInterval(()=>{const el=document.getElementById("crono");if(!el){clearInterval(cronoTimer);return;}const seg=Math.floor((Date.now()-cronoInicio)/1000);el.textContent=Math.floor(seg/60)+":"+String(seg%60).padStart(2,"0");el.className="badge "+(seg<=60?"ok":"bad");},500);
  document.getElementById("fotos").onchange=async e=>{if(e.target.files.length>4)aviso("Se guardan las 4 primeras fotos.");fotosNuevas=[];for(const f of[...e.target.files].slice(0,4)){try{fotosNuevas.push(await comprimir(f));}catch(err){aviso("Una foto no se pudo leer.");}}
-  document.getElementById("prevfotos").innerHTML=fotosNuevas.map(f=>`<img src="${f}">`).join("");};
+  document.getElementById("prevfotos").innerHTML=fotosNuevas.map(f=>`<img src="${srcSeguro(f)}">`).join("");};
  document.getElementById("abrirfirma").onclick=async()=>{
   const mat=document.getElementById("matricula").value.trim().toUpperCase()||"Coche sin matrícula aún";
   const cli=document.getElementById("cliente").value.trim();
@@ -4164,7 +4183,7 @@ function blobADataURL(blob){return new Promise((resolve,reject)=>{const r=new Fi
 function pintarDetalle(){
  const o=ordenes.find(x=>x.id===detalleId);if(!o){detalleId=null;return pintar();}
  const cocheOffline=String(o.id||"").startsWith("offline-")||!o.token;
- const[s,cls,txt]=semaforo(o),link=location.origin+location.pathname+"?t="+o.token,c=cobro(o),pag=pagado(o);
+ const[s,cls,txt]=semaforo(o),link=linkCliente(o),c=cobro(o),pag=pagado(o);
  const tel=telWA(o);const pendientesAprobar=resumenTareas(o).bloqueadas.filter(t=>!t.aprobada);
  const wa=pendientesAprobar.length?urlWA(o,mensajeAprobacion(o,pendientesAprobar)):urlWA(o,"Hola "+(o.cliente||"")+", soy de "+config.nombre+". Aquí tienes tu coche "+o.matricula+" y el presupuesto ("+eur(o.total)+" con IVA): "+link);
  const waListo=urlWA(o,textoCocheListo(o,config,link));
@@ -4273,7 +4292,7 @@ function pintarDetalle(){
   <div><label>Paga el seguro €</label><input id="seg-importe" inputmode="decimal" value="${rs.activo?deCent(rs.seguroCent):""}" placeholder="726"></div>
   <div><label>Franquicia cliente €</label><input id="seg-franquicia" inputmode="decimal" value="${rs.activo?deCent(rs.franquiciaCent):""}" placeholder="242"></div>
  </div>
- ${(seg.fotos||[]).length?`<div class="seguro-fotos">${seg.fotos.map(f=>`<img src="${f}" alt="Foto del golpe">`).join("")}</div>`:""}
+ ${(seg.fotos||[]).length?`<div class="seguro-fotos">${seg.fotos.map(f=>`<img src="${srcSeguro(f)}" alt="Foto del golpe">`).join("")}</div>`:""}
  <div class="seguro-fotos" id="seg-fotos-nuevas"></div>
  <div class="seguro-cifras">
   <div class="seguro-cifra"><span>Total coche</span><b>${eur(o.total)}</b><small>con IVA</small></div>
@@ -4283,7 +4302,7 @@ function pintarDetalle(){
  <p class="sub" id="seg-check" style="margin:8px 0 0"></p>
  <label>Firma del cliente (acepta su parte)</label>
  <button class="firma-cta ${seg.firma?"hecha":""}" id="seg-abrir-firma" type="button"><span class="firma-icono">${seg.firma?"":""}</span><span><b id="seg-firma-titulo">${seg.firma?"Firma guardada":"Que firme el cliente"}</b><span id="seg-firma-estado">${seg.firma?"Toca para volver a firmar":"Pantalla completa, sin ver el programa"}</span></span></button>
- <img class="firma-previa" id="seg-firma-previa" alt="Firma del cliente" src="${seg.firma||""}" style="display:${seg.firma?"block":"none"}">
+ <img class="firma-previa" id="seg-firma-previa" alt="Firma del cliente" src="${srcSeguro(seg.firma||"")}" style="display:${seg.firma?"block":"none"}">
  <div class="seguro-botones">
   <button type="button" class="ancho" id="seg-guardar">Guardar seguro y reparto</button>
   <button type="button" class="verde" id="seg-autorizar">Seguro autoriza</button>
@@ -4296,8 +4315,8 @@ function pintarDetalle(){
  ${bloquePruebaAprobacion(o)}
  <details class="ficha-det det-cliente"><summary>Cliente y avisos<span>${esc(o.cliente||"Sin nombre")}</span></summary><div class="ficha-det-cuerpo">
  <p class="sub">${esc(o.cliente||"")} · ${esc(o.telefono||"")} · ${esc(o.averia||"")}<br>${o.datos?.vehiculo?.modelo?esc([o.datos.vehiculo.modelo,o.datos.vehiculo.motor,o.datos.vehiculo.ano,o.datos.vehiculo.variante,o.datos.vehiculo.version,o.datos.vehiculo.carroceria,o.datos.vehiculo.caja,o.datos.vehiculo.traccion].filter(Boolean).join(" · "))+"<br>":""}${vinRealVisible(o)?"VIN "+esc(vinRealVisible(o))+" · ":""}${o.datos?.km?esc(o.datos.km)+" km · ":""}${esc(o.datos?.combustible||"")} ${o.datos?.elevador?"· "+esc(o.datos.elevador):""} ${o.datos?.cita?"· Cita "+fecha(o.datos.cita):""}</p>
- ${(o.datos?.fotos||[]).length?`<div class="fotos">${o.datos.fotos.map(f=>`<img src="${f}">`).join("")}</div>`:""}
- ${o.datos?.firma?`<h3>Firma de recepción</h3><img class="foto" style="aspect-ratio:auto;object-fit:contain;background:#fff" src="${o.datos.firma}">`:""}
+ ${(o.datos?.fotos||[]).length?`<div class="fotos">${o.datos.fotos.map(f=>`<img src="${srcSeguro(f)}">`).join("")}</div>`:""}
+ ${o.datos?.firma?`<h3>Firma de recepción</h3><img class="foto" style="aspect-ratio:auto;object-fit:contain;background:#fff" src="${srcSeguro(o.datos.firma)}">`:""}
  ${cocheOffline?'<p class="sub"><b>Sin cobertura:</b> WhatsApp, enlace del cliente, QR y audio quedan ocultos porque el coche aún no está en Asentra y su enlace no funcionaría. Al volver la red se envía solo y aparecen aquí.</p>':`<div class="acciones"><button class="small" onclick="copiar('${link}','${o.id}')">Enlace del cliente</button>${tel?`<a class="btn" target="_blank" ${pendientesAprobar.length?`onclick="marcarPresupuestoEnviado('${o.id}')"`:""} href="${wa}">${pendientesAprobar.length?"WhatsApp: pedir aprobación":"WhatsApp al cliente"}</a>`:`<span class="badge bad">Sin teléfono: no se puede enviar por WhatsApp</span>`}
  ${tel&&o.estado==="listo"&&hechoCompleto(o)?`<a class="btn" target="_blank" href="${waListo}">WhatsApp: coche listo</a>`:""}
  ${tel&&faltaCobro>0&&o.factura_numero?`<a class="btn" target="_blank" href="${waPago}">WhatsApp: recordar pago</a>`:""}
@@ -4308,7 +4327,7 @@ function pintarDetalle(){
  <div class="acciones"><button class="small" id="llamada-preguntando" type="button">📞 Me han llamado preguntando «¿está ya?» (${Number(o.datos?.llamadas_preguntando||0)})</button></div>
  <section class="presencial"><div class="modulo-cabecera"><div><h3 style="margin-top:0">Cliente en persona</h3><p class="sub">Sin WhatsApp: marca tareas, el cliente firma aquí y quedan aprobadas.</p></div><span class="badge blue">En taller</span></div>
  ${pendientesPresencial(rt).length?pendientesPresencial(rt).map(t=>`<label class="check"><input type="checkbox" class="aprobar-presencial" value="${t.i}" checked><span><b>${esc(t.concepto)}</b> · ${eur(t.precio)} sin IVA</span></label>`).join(""):'<p class="sub">Todas las tareas están aprobadas.</p>'}
- ${o.datos?.aprobacion_presencial?.firma?`<p class="sub">Última firma presencial: ${fecha(o.datos.aprobacion_presencial.cuando)} · ${esc((o.datos.aprobacion_presencial.conceptos||[]).join(", "))}</p><img class="foto" style="aspect-ratio:auto;object-fit:contain;background:#fff" src="${o.datos.aprobacion_presencial.firma}" alt="Firma presencial del cliente">`:""}
+ ${o.datos?.aprobacion_presencial?.firma?`<p class="sub">Última firma presencial: ${fecha(o.datos.aprobacion_presencial.cuando)} · ${esc((o.datos.aprobacion_presencial.conceptos||[]).join(", "))}</p><img class="foto" style="aspect-ratio:auto;object-fit:contain;background:#fff" src="${srcSeguro(o.datos.aprobacion_presencial.firma)}" alt="Firma presencial del cliente">`:""}
  ${pendientesPresencial(rt).length?`<label>Firma del cliente</label>
  <button class="firma-cta" id="abrir-firma-presencial" type="button"><span class="firma-icono"></span><span><b id="presencial-firma-titulo">Que firme el cliente</b><span id="presencial-firma-estado">Pantalla completa, sin ver el programa</span></span></button>
  <img class="firma-previa" id="presencial-firma-previa" alt="Firma presencial del cliente" style="display:none">
@@ -4317,7 +4336,7 @@ function pintarDetalle(){
  <section class="llamada-plus"><div class="modulo-cabecera"><div><h3 style="margin-top:0">Llamada coche listo · Plan Plus</h3><p class="sub">Sinfonai llama al cliente desde el servidor. Plan Plus se activa a mano en Ajustes: Asentra no cobra ni comprueba ningún pago en el servidor. No llama sin que el cliente lo autorice al preguntárselo; el guion dice que es un asistente automático con IA.</p></div><span class="badge ${estadoLlamada.lista?"ok":""}">${estadoLlamada.lista?"Preparada":"Plus"}</span></div>
  <label class="check"><input type="checkbox" id="consentimiento-llamada" ${llamada.consentimiento?"checked":""}><span>El cliente me autorizó, al preguntárselo, a recibir la llamada automática con IA cuando el coche esté listo (no lo marco por él)</span></label>
  <p class="sub">Guion:</p><div class="guion">${esc(estadoLlamada.guion)}</div>
- <p class="sub">${estadoLlamada.lista?"Listo: al pulsar, Sinfonai llama al cliente y dice el guion.":"Falta: "+esc(estadoLlamada.faltan.join(", "))+"."}${llamada.estado?" Última llamada: "+esc({llamada_solicitada:"pedida, esperando resultado",llamada_en_curso:"en curso",llamada_hecha:"hecha, el cliente contestó",llamada_no_contestada:"no la cogió nadie",llamada_fallida:"falló en Sinfonai",permiso_guardado:"permiso guardado",sin_permiso:"sin permiso"}[llamada.estado]||llamada.estado)+(llamada.duracion_seg!=null?" ("+llamada.duracion_seg+" s)":"")+".":""}${llamada.resumen?" "+esc(llamada.resumen):""}</p>
+ <p class="sub">${estadoLlamada.lista?"Listo: al pulsar, Sinfonai llama al cliente y dice el guion.":"Falta: "+esc(estadoLlamada.faltan.join(", "))+"."}${llamada.estado?" Última llamada: "+esc({llamada_solicitada:"pedida, esperando resultado",llamada_en_curso:"en curso",llamada_hecha:"hecha, el cliente contestó",llamada_no_contestada:"no la cogió nadie",llamada_fallida:"falló en Sinfonai",permiso_guardado:"permiso guardado",sin_permiso:"sin permiso"}[llamada.estado]||llamada.estado)+(llamada.duracion_seg!=null?" ("+Number(llamada.duracion_seg)+" s)":"")+".":""}${llamada.resumen?" "+esc(llamada.resumen):""}</p>
  <div class="acciones"><button class="small" id="guardar-consentimiento-llamada" type="button">Guardar permiso</button>
  <button class="small" id="preparar-llamada-plus" type="button" ${llamada.call_id&&["llamada_solicitada","llamada_en_curso"].includes(llamada.estado)?"disabled":""}>${llamada.call_id&&["llamada_solicitada","llamada_en_curso"].includes(llamada.estado)?"Llamada pedida… comprobando":"Llamar coche listo"}</button>${llamada.call_id&&["llamada_solicitada","llamada_en_curso"].includes(llamada.estado)?'<button class="small" id="comprobar-llamada-ia" type="button">Comprobar resultado</button>':""}</div></section>
 
@@ -4404,9 +4423,9 @@ function pintarDetalle(){
  <p class="sub">${facturacion.correo_preparado_at?"Último correo preparado: "+fecha(facturacion.correo_preparado_at)+". El envío lo hace el taller en su app de correo.":"Todavía no se ha preparado ningún correo."}</p></section>
 
  ${config.modulos?.seguros?"<h3>Cobro partido</h3>":"<h3>Cobro</h3>"}
- <div class="row"><div><label>Aseguradora €</label><input id="cob-aseg" inputmode="decimal" value="${c.aseguradora||0}"></div>
- <div><label>Franquicia €</label><input id="cob-franq" inputmode="decimal" value="${c.franquicia||0}"></div>
- <div><label>Cliente €</label><input id="cob-cli" inputmode="decimal" value="${c.cliente||0}"></div></div>
+ <div class="row"><div><label>Aseguradora €</label><input id="cob-aseg" inputmode="decimal" value="${esc(c.aseguradora||0)}"></div>
+ <div><label>Franquicia €</label><input id="cob-franq" inputmode="decimal" value="${esc(c.franquicia||0)}"></div>
+ <div><label>Cliente €</label><input id="cob-cli" inputmode="decimal" value="${esc(c.cliente||0)}"></div></div>
  <p class="sub" id="cobrocheck"></p><button class="small" id="guardarcobro">Guardar reparto</button>
  <div class="totales"><div><span>Pagado</span><span>${eur(pag)}</span></div><div class="total"><span>Falta</span><span>${eur(Math.max(0,r2(o.total-pag)))}</span></div></div>
  <div class="prog"><i style="width:${o.total?Math.min(100,pag/o.total*100):0}%"></i></div>
@@ -4416,8 +4435,8 @@ function pintarDetalle(){
  ${(o.pagos||[]).map(p=>`<div class="sub">${eur(p.importe)} de ${esc(p.de)}${p.metodo?" · "+esc(p.metodo):""} · ${fecha(p.cuando)}</div>`).join("")}
 
  ${esJefe()&&config.modulos?.rentabilidad?`<h3>Rentabilidad</h3>
- <div class="row"><div><label>Horas de mecánico</label><input id="horas" inputmode="decimal" value="${o.datos?.horas||""}" placeholder="2"></div>
- <div><label>Coste por hora €</label><input id="costehora" inputmode="decimal" value="${o.datos?.coste_hora||""}" placeholder="25"></div></div>
+ <div class="row"><div><label>Horas de mecánico</label><input id="horas" inputmode="decimal" value="${esc(o.datos?.horas||"")}" placeholder="2"></div>
+ <div><label>Coste por hora €</label><input id="costehora" inputmode="decimal" value="${esc(o.datos?.coste_hora||"")}" placeholder="25"></div></div>
  <div class="acciones"><button class="small" id="guardarhoras">Guardar horas</button></div>
  <p class="sub" id="horasvivas">Horas fichadas hoy: cargando…</p>${(()=>{const r=rentabilidadCoche(o);return `<div class="totales"><div><span>Cobrado con IVA</span><span>${eur(deCent(r.cobradoCent))}</span></div><div><span>Cobrado sin IVA</span><span>${eur(deCent(r.cobradoBaseCent))}</span></div><div><span>Piezas</span><span>− ${eur(deCent(r.costePiezasCent))}${r.piezasSinCoste?" + "+r.piezasSinCoste+" sin coste":""}</span></div><div><span>Horas mecánico</span><span>${r.horas?"− "+eur(deCent(r.costeHorasCent)):"sin datos"}</span></div><div class="total"><span>Beneficio estimado</span><span>${r.calculable?eur(deCent(r.beneficioCent)):"No calculable"}</span></div></div><p class="sub">${r.calculable?`Si cobra todo: <b>${eur(deCent(r.beneficioTotalCent))}</b>. Antes de gastos generales del taller.`:`Falta ${esc(r.faltan.join(" y "))}; no se inventa ningún coste.`}</p>`;})()}`:""}
 
@@ -4480,7 +4499,7 @@ function pintarDetalle(){
   const fondo=abrirHoja({titulo:"Audio para el cliente",
    sub:"Graba un mensaje corto (máx. 60 s). El cliente lo escucha en su enlace. Nada se envía solo.",
    html:`<div class="audio-caja">
-    ${audioValido(actual)?`<b>Audio guardado</b> <span class="sub">${esc(actual.quien||"")}${actual.cuando?" · "+fecha(actual.cuando):""}${actual.duracion?" · "+duracionAudio(actual.duracion):""}</span><audio controls preload="metadata" src="${actual.data}"></audio>`:'<p class="sub" style="margin:0">Todavía no hay audio para este coche.</p>'}
+    ${audioValido(actual)?`<b>Audio guardado</b> <span class="sub">${esc(actual.quien||"")}${actual.cuando?" · "+fecha(actual.cuando):""}${actual.duracion?" · "+duracionAudio(actual.duracion):""}</span><audio controls preload="metadata" src="${srcSeguro(actual.data)}"></audio>`:'<p class="sub" style="margin:0">Todavía no hay audio para este coche.</p>'}
     <p class="audio-estado" id="audio-estado">Grabando… 0:00</p>
     <audio id="audio-previa" controls style="display:none"></audio>
     <div class="audio-botones">
@@ -4638,7 +4657,7 @@ function pintarDetalle(){
    sub:o.matricula+" · Total "+eur(o.total)+" con IVA. Documento interno ya emitido; elige cómo entregarlo. Nada se envía solo: tú pulsas enviar.",
    html:`<div class="opciones">
     ${opcionHTML("factura-wa","","WhatsApp",tel?"Resumen y enlace listos, tú pulsas enviar":"Sin teléfono guardado","wa")}
-    ${opcionHTML("factura-correo","","Correo",emailActual||"Te pedirá el correo del cliente")}
+    ${opcionHTML("factura-correo","","Correo",esc(emailActual||"Te pedirá el correo del cliente"))}
     ${opcionHTML("factura-qr","▦","QR en persona","El cliente escanea y ve su resumen del trabajo")}
     ${opcionHTML("factura-audio","","Audio para el cliente",audioValido(o.datos?.audio_cliente)?"Ya hay audio en su enlace":"Graba un mensaje corto para su enlace")}
     ${opcionHTML("factura-copiar","","Copiar enlace","Para pegarlo donde quieras")}
@@ -4682,7 +4701,7 @@ function pintarDetalle(){
    html:url?`<div class="guion">${esc(textoResena(o,config,url))}</div>
     <div class="opciones" style="margin-top:12px">
     ${opcionHTML("resena-wa","","WhatsApp",tel?"Mensaje listo, tú pulsas enviar":"Sin teléfono guardado","wa")}
-    ${opcionHTML("resena-correo","","Correo",emailActual||"Te pedirá el correo del cliente")}
+    ${opcionHTML("resena-correo","","Correo",esc(emailActual||"Te pedirá el correo del cliente"))}
     ${opcionHTML("resena-qr","▦","QR en persona","El cliente escanea y opina aquí mismo")}
     ${opcionHTML("resena-copiar","","Copiar texto y enlace","Para pegarlo donde quieras")}
     ${ya?"":opcionHTML("resena-marcar","","Ya se la pedí en persona","Marcar como pedida sin enviar nada")}
@@ -4855,7 +4874,7 @@ function pintarDetalle(){
   document.getElementById("seg-fotos").onchange=async e=>{
    segFotosNuevas=[];
    for(const f of[...e.target.files].slice(0,4)){try{segFotosNuevas.push(await comprimir(f));}catch(err){aviso("Una foto no se pudo leer.");}}
-   document.getElementById("seg-fotos-nuevas").innerHTML=segFotosNuevas.map(f=>`<img src="${f}" alt="Foto nueva del golpe">`).join("");};
+   document.getElementById("seg-fotos-nuevas").innerHTML=segFotosNuevas.map(f=>`<img src="${srcSeguro(f)}" alt="Foto nueva del golpe">`).join("");};
   const segGuardar=async(estadoForzado)=>{
    const aseguradora=document.getElementById("seg-aseguradora").value.trim();
    const parte=document.getElementById("seg-parte").value.trim();
@@ -5309,7 +5328,7 @@ function pintarAgenda(){
  const confirmadasCliente=ordenes.filter(o=>o.datos?.cita_solicitud?.estado==="confirmada"&&o.datos.cita===o.datos.cita_solicitud.cuando&&new Date(o.datos.cita)>new Date(Date.now()-86400000));
  // Un enlace por coche/cliente ya conocido: no es un enlace público abierto.
  const vistos=new Set(),clientesCita=[];
- for(const o of ordenes){const k=normMatricula(o.matricula);if(!o.token||vistos.has(k))continue;vistos.add(k);clientesCita.push(o);if(clientesCita.length>=30)break;}
+ for(const o of ordenes){const k=normMatricula(o.matricula);if(soloEnMovil(o)||vistos.has(k))continue;vistos.add(k);clientesCita.push(o);if(clientesCita.length>=30)break;}
  document.getElementById("app").innerHTML=`<section class="card"><h2>Agenda por elevador</h2>
  <div class="solicitud-cita"><h3 style="margin-top:0">Solicitudes de cita pendientes (${solicitudes.length})</h3>
  ${solicitudes.map(o=>{const sol=o.datos.cita_solicitud,oc=ocupacionCita(ordenes,sol.cuando,o.id);return`<div class="orden">
@@ -5595,7 +5614,7 @@ async function vistaCliente(tok){
   <p class="sub">Documento interno de tu taller con los datos de tu coche. No es una factura fiscal. Guárdalo para tus papeles.</p>`
   :`<h2>Presupuesto de tu coche ${esc(o.matricula)}</h2>
   <p class="sub">${esc(nombreTallerVisible(o.taller))} · ${esc(o.averia||"")} · Estado: ${esc(ESTADOS[o.estado]||o.estado)}</p>`}
-  ${(o.fotos||[]).length?`<div class="fotos">${o.fotos.map(f=>`<img src="${f}">`).join("")}</div>`:o.foto_url?`<img class="foto" src="${esc(o.foto_url)}">`:""}
+  ${(o.fotos||[]).length?`<div class="fotos">${o.fotos.map(f=>`<img src="${srcSeguro(f)}">`).join("")}</div>`:o.foto_url?`<img class="foto" src="${esc(o.foto_url)}">`:""}
   ${(o.lineas||[]).map((l,i)=>{if(esFactura)return`<div class="factura-linea"><span>${esc(l.concepto)}</span><b>${eur(deCent(Math.round(aCent(l.precio)*121/100)))}<br><small>con IVA · ${eur(l.precio)} sin IVA</small></b></div>`;const aprobada=!l.requiere_aprobacion&&!!(l.aprobada||o.aprobado_cliente);const destacada=String(i)===String(tareaCliente);return`<div class="tarea ${destacada?"destacada":""}" id="tarea-${i}"><b>${esc(l.concepto)}</b> · ${eur(deCent(Math.round(aCent(l.precio)*121/100)))} con IVA <span class="sub">(${eur(l.precio)} sin IVA)</span>
   <span class="badge ${aprobada?"ok":""}">${aprobada?"Aprobada":"Pendiente de tu aprobación"}</span>${destacada&&!aprobada?' <span class="badge blue">Te piden aprobar esta</span>':""}
   ${!aprobada&&!["facturado","cobrado","entregado"].includes(o.estado)?`<div class="acciones"><button class="small aprobar-tarea" data-i="${i}">Aprobar solo esta tarea</button></div>`:""}</div>`;}).join("")}

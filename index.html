@@ -995,6 +995,28 @@ a.btn.proveedor-abrir{background:var(--blue-soft);color:var(--blue)}
 @media(max-width:360px){.hero-chips{grid-template-columns:repeat(2,1fr);row-gap:8px}.hero-chips span:nth-child(3){border-left:0}.pieza-card .acciones{grid-template-columns:1fr}.bandeja .coche-id small{white-space:normal}}
 @media(prefers-reduced-transparency:reduce){nav,.crear-fijo{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media(prefers-contrast:more){.card,.orden.bandeja,.orden.coche-fila,.piezas-hero{outline:1px solid #6b6b72}}
+
+/* ===== v68 ideas del dueño: Hoy con energía, recepción que premia, orgullo, piezas España ===== */
+.momentum-hoy{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+.momentum-hoy div{background:var(--fill-2,#f2f2f7);border-radius:14px;padding:10px;text-align:center}
+.momentum-hoy b{display:block;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
+.momentum-hoy span{font-size:12px;color:var(--muted);font-weight:650;line-height:1.25;display:block}
+.momentum-hoy .pueden b{color:var(--green)} .momentum-hoy .paradas b{color:var(--red,#c40012)}
+.empieza-este{width:100%;min-height:58px;font-size:17px;font-weight:850;border:0;border-radius:16px;background:var(--blue);color:#fff;margin:0 0 14px}
+.barra-recepcion{height:10px;border-radius:99px;background:var(--fill,#e9e9ee);overflow:hidden;margin:10px 0 4px}
+.barra-recepcion i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--green));border-radius:99px;transition:width .35s cubic-bezier(.32,.72,.24,1)}
+.recepcion-meta{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-weight:700;color:var(--muted);margin:0 0 4px}
+.recepcion-meta b{color:var(--label,#1d1d1f)}
+.ranking-mecanicos{margin-top:12px;border-top:.5px solid var(--line);padding-top:10px}
+.ranking-mecanicos h4{margin:0 0 8px;font-size:15px}
+.ranking-fila{display:flex;align-items:center;gap:10px;padding:7px 0}
+.ranking-fila .puesto{width:28px;height:28px;flex:none;border-radius:50%;background:var(--fill-2,#f2f2f7);display:grid;place-items:center;font-weight:850;font-size:13px}
+.ranking-fila:first-of-type .puesto{background:#fff3cd}
+.ranking-fila b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ranking-fila span{color:var(--muted);font-size:13px;font-weight:650;text-align:right}
+.prov-acciones .prov-wa{background:#248a3d;color:#fff}
+.prov-acciones .prov-llamar{background:var(--fill-2,#f2f2f7);color:var(--blue)}
+@media(prefers-reduced-motion:reduce){.barra-recepcion i{transition:none}}
 @media(prefers-reduced-motion:reduce){#app.vista-entra,.celebracion,.celebracion .check-grande{animation:none!important}}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
@@ -2023,9 +2045,9 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=67",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=68",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
-  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v67"))return;recargando=true;sessionStorage.setItem("asentra_sw_v67","1");location.reload();});
+  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v68"))return;recargando=true;sessionStorage.setItem("asentra_sw_v68","1");location.reload();});
  }catch(e){}}
  window.addEventListener("online",()=>{modoOffline=false;pintarConexion();sincronizarPendientes();});
  window.addEventListener("offline",()=>{modoOffline=true;pintarConexion();});
@@ -2177,7 +2199,8 @@ window.pedirPrecioProveedor=async id=>{
  catch(e){prompt("Copia el mensaje para tu proveedor:",texto);}
 };
 function listaOficialesPiezas(){
- const favId=configProveedores(typeof config!=="undefined"?config:null).favorito;
+ const cfgProv=configProveedores(typeof config!=="undefined"?config:null);
+ const favId=cfgProv.favorito,telProv=telProveedorWA(cfgProv.whatsapp);
  const iniciales=n=>n.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase();
  const notaCorta=x=>x.id==="tecdoc"?"Identifica la pieza exacta. No vende: compras en tu distribuidor."
   :x.tipo.includes("Alianza")?"Alianza de distribuidores. Compras a su distribuidor de tu zona."
@@ -2190,7 +2213,8 @@ function listaOficialesPiezas(){
   <p class="prov-nota">${esc(notaCorta(x))}</p>
   <div class="prov-acciones">
    ${x.url?`<a class="prov-comprar" target="_blank" rel="noopener noreferrer" href="${esc(x.url)}">${x.id==="tecdoc"?"Abrir catálogo ↗":"Comprar en su web ↗"}</a>`:'<span class="prov-comprar" style="background:#e9e9ee;color:#6e6e73">Falta tu enlace</span>'}
-   <button class="prov-pedir" type="button" onclick="pedirPrecioProveedor('${x.id}')">Pedir precio</button>
+   <button class="prov-pedir prov-wa" type="button" onclick="pedirPrecioProveedor('${x.id}')">${telProv?"WhatsApp: precio y stock":"Pedir precio"}</button>
+   ${telProv?`<a class="prov-pedir prov-llamar" href="tel:+${telProv}">Llamar</a>`:""}
   </div></article>`;
  const confianza=["adparts","serca","groupauto"].map(id=>PROVEEDORES_PIEZAS.find(x=>x.id===id)).filter(Boolean);
  const resto=PROVEEDORES_PIEZAS.filter(x=>!confianza.some(y=>y.id===x.id)&&x.zona!=="otro");
@@ -3166,7 +3190,7 @@ function tarjetaPieza(o,p,i,enGlobal=true){
   <div style="flex:1;min-width:0"><b>${esPiezaRota(p)?"Pieza rota":""} ${esc(p.nombre)}</b>
   <span class="badge ${piezaRetrasada(p)?"bad":piezaBloquea(p)?"":"ok"}">${piezaRetrasada(p)?"Retraso · ":""}${esc(estado)}</span>
   ${esPiezaRota(p)?'<span class="badge blue">No bloquea</span>':""}
-  <div class="sub"><b>${esc(o.matricula)}</b>${o.datos?.vin?" · VIN "+esc(o.datos.vin):""}${o.cliente?" · "+esc(o.cliente):""}</div>
+  <div class="sub"><b>${esc(o.matricula)}</b>${vinRealVisible(o)?" · VIN "+esc(vinRealVisible(o)):""}${o.cliente?" · "+esc(o.cliente):""}</div>
   <div class="pieza-datos">
    ${datoPieza("Qué pedir / para",tarea)}
    ${datoPieza("Zona del coche",zona||"Sin zona",!zona)}
@@ -3502,6 +3526,8 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
  <div class="hero-fila"><div class="anillo-dia" style="--pct:${pctDia}" role="progressbar" aria-valuenow="${pctDia}" aria-valuemin="0" aria-valuemax="100" aria-label="Coches cerrados hoy"><i><span><b>${pctDia}%</b><span>del día</span></span></i></div>
  <div><h2>${activos.length?activos.length+(activos.length===1?" coche en marcha":" coches en marcha"):"Taller limpio"}</h2><p>${fraseDia}</p></div></div>
  <div class="hero-chips"><span><b>${cerradosHoy}</b> cerrados hoy</span><span><b>${listos.length}</b> listos</span><span><b>${conBloqueo.length}</b> bloqueados</span><span><b>${citas.length}</b> citas hoy</span></div></div>
+ <div class="momentum-hoy" aria-label="Energía del día"><div class="pueden"><b>${tareasPueden}</b><span>tareas pueden avanzar ya</span></div><div class="paradas"><b>${tareasBloqueadas}</b><span>tareas paradas: a desbloquear</span></div><div><b>${cerradosHoy}</b><span>coches cerrados hoy</span></div></div>
+ ${bandeja.length?`<button type="button" class="empieza-este" onclick="abrir('${esc(bandeja[0].id)}')">Empieza por este: ${esc(bandeja[0].matricula)} ›</button>`:""}
  <h3 style="margin:14px 0 4px">Siguiente acción</h3>
  ${bandeja.length?bandeja.slice(0,3).map((o,i)=>tarjetaBandeja(o,i===0)).join("")+(bandeja.length>3?`<div id="hoy-resto" hidden>${bandeja.slice(3).map(o=>tarjetaBandeja(o)).join("")}</div><button class="hoy-ver-resto" id="hoy-ver-resto" type="button" aria-expanded="false">${bandeja.length===4?"Ver 1 coche más":"Ver "+(bandeja.length-3)+" coches más"}</button>`:""):'<div class="vacio limpio"><div class="check-grande">✓</div><b>Día limpio</b>Ningún coche necesita acción. Buen trabajo.<p><button class="primary" onclick="vista=\'nueva\';pintar()">Nueva recepción</button></p></div>'}
  ${["Taller Demo","Tu taller",""].includes(String(config.nombre||"").trim())&&esJefe()?'<p class="sub"><b>Pon el nombre real de tu taller</b> en Más → Ajustes: es el que ve el cliente en su enlace.</p>':""}
@@ -3541,6 +3567,33 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
  const btnResto=document.getElementById("hoy-ver-resto");if(btnResto)btnResto.onclick=()=>{const resto=document.getElementById("hoy-resto");const abrirResto=resto.hidden;resto.hidden=!abrirResto;btnResto.setAttribute("aria-expanded",String(abrirResto));btnResto.textContent=abrirResto?"Ocultar el resto":(bandeja.length===4?"Ver 1 coche más":"Ver "+(bandeja.length-3)+" coches más");};
  document.getElementById("refrescarhoy").onclick=async()=>{try{await cargar();pintarHoy();aviso("Hoy actualizado.",true);}catch(e){aviso(e.message);}};
 }
+
+function rankingMecanicos(lista,ano=new Date().getFullYear()){
+ const enAno=f=>{const d=new Date(f||"");return !isNaN(d)&&d.getFullYear()===ano;};
+ const mapa=new Map();
+ const suma=(nombre,campo)=>{const n=String(nombre||"").trim();if(!n)return;
+  if(!mapa.has(n))mapa.set(n,{nombre:n,coches:0,tareas:0});
+  mapa.get(n)[campo]++;};
+ for(const o of lista||[]){
+  if(enAno(o.datos?.cerrado_at))suma(o.datos?.mecanico,"coches");
+  for(const l of o.lineas||[])if(l.estado_tarea==="hecha"&&(enAno(l.terminada_at)||(!l.terminada_at&&enAno(o.datos?.cerrado_at))))suma(l.asignado_nombre,"tareas");
+ }
+ return[...mapa.values()].filter(x=>x.coches||x.tareas)
+  .sort((a,b)=>b.coches-a.coches||b.tareas-a.tareas||a.nombre.localeCompare(b.nombre)).slice(0,3);
+}
+function textoSeguroCorreo(o,configuracion){
+ const seg=o?.datos?.seguro||{},c=cobro(o);
+ return["Hola"+(seg.aseguradora?" "+seg.aseguradora:"")+", soy de "+nombreTallerVisible(configuracion?.nombre)+".",
+  seg.parte?"Parte: "+seg.parte:"",
+  "Coche: "+(o?.matricula||"")+(cocheTexto(o)?" · "+cocheTexto(o):""),
+  vinRealVisible(o)?"VIN: "+vinRealVisible(o):"",
+  o?.cliente?"Cliente: "+o.cliente:"",
+  o?.averia?"Trabajo: "+o.averia:"",
+  "Total con IVA: "+eur(o?.total||0),
+  "Paga el seguro: "+eur(c.aseguradora||0)+" · Franquicia cliente: "+eur(c.franquicia||0)+((c.cliente||0)>0?" · Resto cliente: "+eur(c.cliente):""),
+  o?.factura_numero?"Resumen del trabajo (documento interno, no factura fiscal): "+o.factura_numero:"",
+  "¿Me confirmáis la autorización, por favor? Hasta entonces no reparamos. Gracias."].filter(Boolean).join("\n");
+}
 function bloqueOrgulloAno(){
  const ano=new Date().getFullYear(),enAno=f=>{const d=new Date(f||"");return !isNaN(d)&&d.getFullYear()===ano;};
  const hechos=ordenes.filter(o=>enAno(o.datos?.cerrado_at)).length;
@@ -3552,7 +3605,8 @@ function bloqueOrgulloAno(){
  <div><b>${enTaller}</b><span>en el taller ahora</span></div>
  <div><b>${bloqueados}</b><span>bloqueados por resolver</span></div>
  ${esJefe()?`<div><b>${eur(deCent(cobradoCent))}</b><span>cobrado registrado este año</span></div>`:`<div><b>${ordenes.length}</b><span>coches registrados</span></div>`}</div>
- <p>Números de los coches cargados en Asentra: cerrados y cobros con fecha de ${ano}; en taller y bloqueados, ahora mismo.</p></div>`;
+ ${(()=>{const r=rankingMecanicos(ordenes,ano);return `<div class="ranking-mecanicos"><h4>Equipo ${ano}: quién más coches lleva</h4>${r.length?r.map((x,i)=>`<div class="ranking-fila"><span class="puesto">${i+1}</span><b>${esc(x.nombre)}</b><span>${x.coches} ${x.coches===1?"coche cerrado":"coches cerrados"} · ${x.tareas} ${x.tareas===1?"tarea hecha":"tareas hechas"}</span></div>`).join(""):'<p style="margin:0">Asigna mecánico a las tareas y al cerrar coches saldrá aquí quién más lleva. Sin datos no se inventa ningún ranking.</p>'}</div>`;})()}
+ <p>Números de los coches cargados en Asentra: cerrados y cobros con fecha de ${ano}; en taller y bloqueados, ahora mismo. Cada coche registrado queda ordenado con su resumen y CSV para tu gestor: todo a mano, sin prometer ningún beneficio fiscal.</p></div>`;
 }
 let busquedaCoches="";
 function pintarOrdenes(){
@@ -3723,6 +3777,8 @@ function pintarNueva(){
  if(!escritoPendiente){fotosNuevas=[];firmaNueva="";cronoInicio=Date.now();clearInterval(cronoTimer);}
  document.getElementById("app").innerHTML=`<section class="card recepcion"><h2>Recepción en 60 segundos <span class="badge blue" id="crono">0:00</span></h2><p class="sub">Cuatro cosas y el coche entra. Cada paso se enciende al completarlo.</p>
  <div class="recepcion-pasos" aria-label="Progreso de recepción"><span data-paso="matricula">Matrícula</span><span data-paso="telefono">Teléfono</span><span data-paso="averia">Trabajo</span><span data-paso="precio">Precio</span></div>
+ <div class="barra-recepcion" role="progressbar" aria-label="Recepción completada" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" id="barra-recepcion"><i></i></div>
+ <p class="recepcion-meta"><span id="recepcion-meta-texto">Empieza por la matrícula</span><b id="recepcion-meta-num">0 de 4</b></p>
  ${(!navigator.onLine||modoOffline)?'<p class="sub"><b>Sin cobertura:</b> el coche quedará guardado en este móvil y se enviará al volver la red. Su enlace de cliente no funcionará hasta entonces.</p>':""}
  <div class="recepcion-lista" id="recepcion-lista">Listo. Pulsa Crear coche y queda dentro.</div>
  <details class="ayuda"><summary>Cliente que ya vino: buscar por teléfono o matrícula</summary><div class="recurrente"><label for="buscar-recurrente">Cliente que ya vino: busca por teléfono o matrícula</label>
@@ -4222,6 +4278,14 @@ function pintarNueva(){
    averia:!!document.getElementById("averia")?.value.trim(),
    precio:[...document.querySelectorAll("#lineas .linea")].some(d=>String(d.querySelectorAll("input")[1]?.value||"").trim()!=="")};
   document.querySelectorAll("[data-paso]").forEach(el=>el.classList.toggle("ok",!!ok[el.dataset.paso]));
+  const hechos=Object.values(ok).filter(Boolean).length;
+  const barra=document.getElementById("barra-recepcion");
+  if(barra){barra.setAttribute("aria-valuenow",String(hechos));const i=barra.querySelector("i");if(i)i.style.width=(hechos*25)+"%";}
+  const num=document.getElementById("recepcion-meta-num");if(num)num.textContent=hechos+" de 4";
+  const falta=!ok.matricula?"Empieza por la matrícula":!ok.telefono?"Bien. Ahora el teléfono":!ok.averia?"Casi. ¿Qué trabajo es?":!ok.precio?"Precio si lo sabes; si no, luego":"Todo puesto. A crear el coche";
+  const meta=document.getElementById("recepcion-meta-texto");if(meta)meta.textContent=falta;
+  if(hechos>(pintarPasosRecepcion._antes||0)&&hechos>0&&navigator.vibrate)try{navigator.vibrate(10);}catch(e){}
+  pintarPasosRecepcion._antes=hechos;
   const lista=document.getElementById("recepcion-lista");
   if(lista)lista.classList.toggle("on",ok.matricula&&ok.telefono&&ok.averia);
  };
@@ -4274,7 +4338,7 @@ function pintarNueva(){
   const sinRed=!navigator.onLine||modoOffline||String(d.id||"").startsWith("offline-");
   const fondo=document.createElement("div");fondo.className="celebracion-fondo";fondo.setAttribute("role","dialog");fondo.setAttribute("aria-label","Coche creado");
   fondo.innerHTML=`<div class="celebracion"><div class="check-grande">✓</div><h2>${sinRed?"Guardado sin cobertura":"Coche dentro"}</h2>
-  <p><b>${esc(o.matricula)}</b>${o.cliente?" · "+esc(o.cliente):""}<br>${sinRed?"Queda en este móvil y se enviará solo al volver la cobertura. El enlace del cliente aún no funciona: no se lo mandes todavía.":"Ya está en Hoy con su siguiente acción. Nada se ha enviado solo."}</p>
+  <p><b>${esc(o.matricula)}</b>${o.cliente?" · "+esc(o.cliente):""}${o.datos.recepcion_segundos?" · dentro en "+o.datos.recepcion_segundos+" s":""}<br>${sinRed?"Queda en este móvil y se enviará solo al volver la cobertura. El enlace del cliente aún no funciona: no se lo mandes todavía.":"Ya está en Hoy con su siguiente acción. Nada se ha enviado solo."}</p>
   <button class="primary" type="button">Ver su ficha</button></div>`;
   document.body.appendChild(fondo);if(navigator.vibrate)try{navigator.vibrate([18,40,18]);}catch(e){}
   fondo.querySelector("button").onclick=()=>fondo.remove();
@@ -4459,9 +4523,10 @@ function pintarDetalle(){
    <b>Cobrar ${eur(faltaCobro)}</b> <span class="sub">Total ${eur(o.total)} · pagado ${eur(pag)}</span>
    <div class="flujo-metodos">
     <button type="button" class="flujo-metodo act" data-metodo="efectivo">Efectivo</button>
-    <button type="button" class="flujo-metodo" data-metodo="tarjeta">Tarjeta</button>
+    <button type="button" class="flujo-metodo" data-metodo="tarjeta">Tarjeta / datáfono</button>
     <button type="button" class="flujo-metodo" data-metodo="Bizum">Bizum</button>
    </div>
+   <p class="sub" id="flujo-tpv-nota" style="display:none"><b>Datáfono:</b> cobra primero en tu TPV y confirma aquí el importe. Asentra registra el cobro; no cobra por ti ni se conecta al datáfono.</p>
    <label>Importe €</label><input id="flujo-importe" inputmode="decimal" value="${faltaCobro||""}">
    <div class="acciones"><button type="button" class="small" id="flujo-confirmar-cobro">Confirmar cobro</button></div>
  </div>
@@ -4498,6 +4563,7 @@ function pintarDetalle(){
   <div><label>Nº de parte</label><input id="seg-parte" value="${esc(seg.parte||"")}" placeholder="Ej.: 2026-12345"></div>
   <div><label>Estado</label><select id="seg-estado">${Object.entries(ESTADOS_SEGURO).map(([k,v])=>`<option value="${k}" ${rs.estado===k?"selected":""}>${v}</option>`).join("")}</select></div>
   <div><label>Fotos del golpe</label><input id="seg-fotos" type="file" accept="image/*" capture="environment" multiple></div>
+  <div><label>Correo de la aseguradora</label><input id="seg-correo" type="email" inputmode="email" autocomplete="email" value="${esc(seg.correo_aseguradora||"")}" placeholder="siniestros@aseguradora.es"></div>
   <div><label>Paga el seguro €</label><input id="seg-importe" inputmode="decimal" value="${rs.activo?deCent(rs.seguroCent):""}" placeholder="726"></div>
   <div><label>Franquicia cliente €</label><input id="seg-franquicia" inputmode="decimal" value="${rs.activo?deCent(rs.franquiciaCent):""}" placeholder="242"></div>
  </div>
@@ -4518,7 +4584,10 @@ function pintarDetalle(){
   <button type="button" id="seg-factura">${o.factura_numero?"Enviar resumen "+esc(o.factura_numero):"Emitir resumen"}</button>
   <button type="button" id="seg-cobrar-seguro">Cobrar al seguro${rs.faltaSeguroCent>0?" "+eur(deCent(rs.faltaSeguroCent)):""}</button>
   <button type="button" id="seg-cobrar-cliente">Cobrar al cliente${rs.faltaClienteCent>0?" "+eur(deCent(rs.faltaClienteCent)):""}</button>
+  <button type="button" class="ancho" id="seg-correo-listo">Correo al seguro listo para enviar</button>
+  <button type="button" class="ancho" id="seg-avisar-cliente">Avisar al cliente de su parte</button>
  </div>
+ <p class="sub">El correo sale de tu app de correo con parte, matrícula, VIN, total y reparto ya escritos: tú pulsas enviar. Asentra no lo manda solo ni promete que el seguro autorice.</p>
  </div>
  </details>`:""}
  ${bloquePruebaAprobacion(o)}
@@ -4639,7 +4708,9 @@ function pintarDetalle(){
  <div class="totales"><div><span>Pagado</span><span>${eur(pag)}</span></div><div class="total"><span>Falta</span><span>${eur(Math.max(0,r2(o.total-pag)))}</span></div></div>
  <div class="prog"><i style="width:${o.total?Math.min(100,pag/o.total*100):0}%"></i></div>
  <div class="row"><select id="pagode"><option value="cliente">Cliente</option><option value="aseguradora">Aseguradora</option><option value="franquicia">Franquicia</option></select>
+ <select id="pagometodo" aria-label="Método de cobro"><option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta / datáfono</option><option value="Bizum">Bizum</option><option value="transferencia">Transferencia</option></select>
  <input id="pagoimporte" inputmode="decimal" placeholder="Importe €"></div>
+ <p class="sub">TPV: cobra en tu datáfono y registra aquí método e importe para que el gestor lo vea ordenado. Asentra no se conecta al datáfono.</p>
  <div class="acciones"><button class="small" id="registrarpago">Registrar cobro</button></div>
  ${(o.pagos||[]).map(p=>`<div class="sub">${eur(p.importe)} de ${esc(p.de)}${p.metodo?" · "+esc(p.metodo):""} · ${fecha(p.cuando)}</div>`).join("")}
 
@@ -4953,7 +5024,8 @@ function pintarDetalle(){
  // Barra fija de flujo: Hecho -> Avisado -> Cobrar -> Factura -> Cerrar
  let metodoCobro="efectivo";
  document.querySelectorAll(".flujo-metodo").forEach(b=>b.onclick=()=>{metodoCobro=b.dataset.metodo;
-  document.querySelectorAll(".flujo-metodo").forEach(x=>x.classList.toggle("act",x===b));});
+  document.querySelectorAll(".flujo-metodo").forEach(x=>x.classList.toggle("act",x===b));
+  const nota=document.getElementById("flujo-tpv-nota");if(nota)nota.style.display=metodoCobro==="tarjeta"?"block":"none";});
  document.getElementById("accion-principal").onclick=()=>{
   if(bloqueoFicha==="aprobacion"){
    if(cocheOffline){aviso("Guardado sin cobertura: WhatsApp y enlace del cliente aparecen cuando el coche se envíe a Asentra al volver la red.");return;}
@@ -5106,7 +5178,7 @@ function pintarDetalle(){
    const firma=segFirma||antes.firma||"";
    o.datos={...o.datos,
     cobro:{aseguradora:r.aseguradora,franquicia:r.franquicia,cliente:r.cliente},
-    seguro:{...antes,activo:true,aseguradora,parte,estado,
+    seguro:{...antes,activo:true,aseguradora,parte,estado,correo_aseguradora:document.getElementById("seg-correo")?.value.trim()||antes.correo_aseguradora||"",
      importe_seguro:r.aseguradora,franquicia:r.franquicia,
      fotos:[...(antes.fotos||[]),...segFotosNuevas].slice(-6),
      firma,firma_at:segFirma?new Date().toISOString():(antes.firma_at||null),
@@ -5153,6 +5225,21 @@ function pintarDetalle(){
   document.getElementById("seg-cobrar-seguro").onclick=()=>segCobrar("aseguradora");
   document.getElementById("seg-cobrar-cliente").onclick=()=>segCobrar("cliente");
   document.getElementById("seg-factura").onclick=()=>document.getElementById("flujo-factura").click();
+  document.getElementById("seg-correo-listo").onclick=async()=>{
+   const correo=document.getElementById("seg-correo").value.trim();
+   const texto=textoSeguroCorreo(o,config);
+   if(emailValido(correo)){location.href="mailto:"+encodeURIComponent(correo)+"?subject="+encodeURIComponent("Parte "+(document.getElementById("seg-parte").value.trim()||o.matricula)+" · "+o.matricula+" · autorización")+"&body="+encodeURIComponent(texto);
+    aviso("Correo listo en tu app: revísalo y pulsa enviar.",true);return;}
+   try{await navigator.clipboard.writeText(texto);aviso("Correo copiado. Pon el correo de la aseguradora y saldrá directo.",true);}
+   catch(e){prompt("Copia el correo para la aseguradora:",texto);}};
+  document.getElementById("seg-avisar-cliente").onclick=async()=>{
+   const r=segCheck();if(!r.ok)return aviso(r.error);
+   const parteCliente=eur(deCent(r.franquiciaCent+r.clienteCent));
+   const texto="Hola "+(o.cliente||"")+", soy de "+nombreTallerVisible(config.nombre)+". Tu coche "+o.matricula+": total "+eur(o.total)+" con IVA. El seguro paga "+eur(r.aseguradora)+" y tu parte es "+parteCliente+(o.factura_numero?". Resumen del trabajo "+o.factura_numero+" (documento interno)":"")+". Te aviso en cuanto esté listo.";
+   const waSeg=urlWA(o,texto);
+   if(waSeg){window.open(waSeg,"_blank","noopener");aviso("WhatsApp listo con tu parte y el total: tú pulsas enviar.",true);return;}
+   try{await navigator.clipboard.writeText(texto);aviso("Aviso copiado: sin teléfono no sale WhatsApp.",true);}
+   catch(e){prompt("Copia el aviso para el cliente:",texto);}};
  }
  const btnLlamadaPreg=document.getElementById("llamada-preguntando");
  if(btnLlamadaPreg)btnLlamadaPreg.onclick=async()=>{
@@ -5434,7 +5521,7 @@ function pintarDetalle(){
   const de=document.getElementById("pagode").value;
   const yaDe=r2((o.pagos||[]).filter(p=>p.de===de).reduce((s,p)=>s+Number(p.importe||0),0));
   if(config.modulos?.seguros&&r2(yaDe+importe)>r2(c[de]||0))return aviso("Ese cobro pasa de la parte de "+de+" ("+eur(c[de]||0)+"). Guarda primero el reparto si ha cambiado.");
-  o.pagos=[...(o.pagos||[]),{de:document.getElementById("pagode").value,importe,cuando:new Date().toISOString()}];
+  o.pagos=[...(o.pagos||[]),{de:document.getElementById("pagode").value,metodo:document.getElementById("pagometodo")?.value||"efectivo",importe,cuando:new Date().toISOString()}];
   if(r2(pag+importe)===r2(o.total))o.estado="cobrado";
   hist("Cobro "+eur(importe)+" de "+document.getElementById("pagode").value);await guardarY("Cobro registrado.");
  };

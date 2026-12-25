@@ -731,6 +731,64 @@ body.en-ficha #app>.seguro-inactivo{order:8}
 .recepcion .sub,.recepcion .ayuda p,.recepcion .ayuda summary{font-size:16px}
 .crear-fijo{position:sticky;bottom:calc(78px + env(safe-area-inset-bottom));z-index:4;margin:14px 0 0}
 .crear-fijo .primary{min-height:60px;font-size:18px;box-shadow:0 10px 26px rgba(0,102,214,.30)}
+
+/* ===== v62 diseño vivo: energía real, sin trucos ===== */
+:root{--vivo-azul:#0066d6;--vivo-verde:#1d7a35;--vivo-tinta:#101828}
+body{background:linear-gradient(180deg,#eef5ff 0,#f2f2f7 240px)}
+#app.vista-entra{animation:vistaEntra .34s cubic-bezier(.32,.72,.24,1)}
+@keyframes vistaEntra{from{opacity:0;transform:translateY(10px) scale(.995)}to{opacity:1;transform:none}}
+nav button{transition:color .2s,transform .2s}
+nav button.act{color:var(--vivo-azul)}
+nav button.act svg{transform:translateY(-1px) scale(1.08)}
+nav button svg{transition:transform .22s cubic-bezier(.32,.72,.24,1)}
+.card{border-radius:20px;box-shadow:0 8px 28px rgba(16,24,40,.06)}
+.hero-vivo{background:linear-gradient(135deg,#0b2a5b,#0066d6 58%,#2f9e6e);color:#fff;border-radius:24px;padding:20px;margin:-2px 0 16px;box-shadow:0 16px 36px rgba(0,80,180,.28);overflow:hidden;position:relative}
+.hero-vivo:after{content:"";position:absolute;right:-70px;top:-90px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.14)}
+.hero-vivo .eyebrow{color:#bcd9ff}.hero-vivo h2{font-size:28px;line-height:1.08;margin:4px 0 6px;position:relative;z-index:1}
+.hero-vivo p{margin:0;color:#e3f0ff;font-size:15.5px;line-height:1.45;position:relative;z-index:1}
+.hero-fila{display:flex;align-items:center;gap:16px;position:relative;z-index:1}
+.anillo-dia{--pct:0;flex:none;width:92px;height:92px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#7ee2a8 calc(var(--pct)*1%),rgba(255,255,255,.25) 0);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.anillo-dia i{width:72px;height:72px;border-radius:50%;background:#0d3a78;display:grid;place-items:center;font-style:normal;text-align:center}
+.anillo-dia b{font-size:21px;line-height:1}.anillo-dia span{display:block;font-size:10.5px;color:#bcd9ff;margin-top:2px}
+.hero-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;position:relative;z-index:1}
+.hero-chips span{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);padding:7px 11px;border-radius:99px;font-size:13.5px;font-weight:650}
+.hero-chips b{font-variant-numeric:tabular-nums}
+.bandeja.primera{background:linear-gradient(180deg,#f0f7ff,#fff);border:1.5px solid #bcd9ff;border-radius:18px;padding:16px;margin:12px 0 4px;box-shadow:0 10px 26px rgba(0,102,214,.12)}
+.bandeja-accion{min-height:52px;font-size:16px;border-radius:14px}
+.recepcion-pasos{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:14px 0 4px}
+.recepcion-pasos span{background:#eef1f6;color:#667085;border-radius:13px;padding:10px 6px;text-align:center;font-size:13px;font-weight:700;transition:all .25s}
+.recepcion-pasos span.ok{background:#e6f4ea;color:var(--vivo-verde);transform:translateY(-1px)}
+.recepcion-pasos span.ok:before{content:"✓ "}
+.recepcion-lista{margin:10px 0 0;padding:12px 14px;border-radius:14px;background:#f2fbf4;color:#145c27;font-weight:700;display:none}
+.recepcion-lista.on{display:block;animation:checkPop .4s cubic-bezier(.32,.72,.24,1)}
+.orgullo-ano{background:linear-gradient(135deg,#101828,#173a6b);color:#fff;border-radius:22px;padding:18px;margin:0 0 16px}
+.orgullo-ano .eyebrow{color:#9fc6ff}.orgullo-ano h3{color:#fff;font-size:22px;margin:4px 0 12px}
+.orgullo-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.orgullo-grid div{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:13px}
+.orgullo-grid b{display:block;font-size:25px;line-height:1.05;font-variant-numeric:tabular-nums}
+.orgullo-grid span{font-size:13px;color:#c9dcf5}
+.orgullo-ano p{margin:12px 0 0;color:#c9dcf5;font-size:13.5px;line-height:1.45}
+.piezas-hero{border-radius:22px;background:linear-gradient(180deg,#f0f7ff,#fff);border:1.5px solid #cfe4fb;padding:18px}
+.piezas-hero h3{font-size:25px;margin:0 0 4px;letter-spacing:-.02em}
+.vin-contexto{background:#fff;border:1px solid #d7e6f8;border-radius:16px;padding:13px;margin:12px 0}
+.vin-contexto label{margin-top:0}.vin-contexto .vin-num{font-weight:800;letter-spacing:.04em;overflow-wrap:anywhere}
+.resultado-google{background:#fff;border:1.5px solid #bfe6cc;border-radius:20px;padding:17px;margin-top:14px;box-shadow:0 12px 30px rgba(29,122,53,.12)}
+.resultado-google .desde{color:var(--vivo-verde);font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+.resultado-google .importe{font-size:42px;font-weight:850;letter-spacing:-.04em;line-height:1.05}
+.resultado-acciones{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}
+.resultado-acciones a,.resultado-acciones button{min-height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;padding:8px}
+.resultado-acciones .visitar{background:var(--vivo-azul);color:#fff}
+.resultado-acciones .wa{background:#e6f4ea;color:#0b5c24}
+.resultado-acciones .guardar{grid-column:1/-1;background:var(--vivo-verde);color:#fff}
+.prov-confianza{display:grid;gap:10px;margin-top:12px}
+@media(min-width:700px){.prov-confianza{grid-template-columns:repeat(3,1fr)}.orgullo-grid{grid-template-columns:repeat(4,1fr)}}
+.prov-confianza .prov-card{padding:15px}
+.celebracion-fondo{position:fixed;inset:0;z-index:90;background:rgba(8,20,40,.48);display:grid;place-items:end center;padding:16px}
+.celebracion{background:#fff;border-radius:26px;padding:24px 20px calc(20px + env(safe-area-inset-bottom));width:min(520px,100%);text-align:center;animation:hojaSube .34s cubic-bezier(.32,.72,.24,1)}
+.celebracion .check-grande{width:74px;height:74px;margin:0 auto 12px;border-radius:50%;background:var(--vivo-verde);color:#fff;display:grid;place-items:center;font-size:38px;font-weight:850;animation:checkPop .5s cubic-bezier(.32,.72,.24,1)}
+.celebracion h2{font-size:28px;margin:0 0 6px}.celebracion p{color:var(--muted);line-height:1.5;margin:0 0 16px}
+.celebracion button{width:100%;min-height:56px;font-size:17px}
+@media(prefers-reduced-motion:reduce){#app.vista-entra,.celebracion,.celebracion .check-grande{animation:none!important}}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -1745,9 +1803,9 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=57",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=62",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
-  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v58"))return;recargando=true;sessionStorage.setItem("asentra_sw_v58","1");location.reload();});
+  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v62"))return;recargando=true;sessionStorage.setItem("asentra_sw_v62","1");location.reload();});
  }catch(e){}}
  window.addEventListener("online",()=>{modoOffline=false;pintarConexion();sincronizarPendientes();});
  window.addEventListener("offline",()=>{modoOffline=true;pintarConexion();});
@@ -1886,8 +1944,12 @@ window.pedirPrecioProveedor=async id=>{
  const x=PROVEEDORES_PIEZAS.find(y=>y.id===id);if(!x)return;
  const cfg=configProveedores(typeof config!=="undefined"?config:null);
  const ref=(typeof busquedaHero!=="undefined"&&busquedaHero.consulta)?busquedaHero.consulta:"";
+ const ctx=(typeof cocheContextoPiezas==="function")?cocheContextoPiezas():null;
  const texto=["Hola, soy de "+((typeof config!=="undefined"&&config?.nombre)||"mi taller")+". ¿Me das precio, stock y plazo de esta pieza?",
-  ref?"Referencia: "+ref:"Referencia: (te la paso ahora)","Proveedor: "+x.nombre,"Gracias."].join("\n");
+  ref?"Referencia: "+ref:"Referencia: (te la paso ahora)",
+  ctx?.matricula?"Matrícula: "+ctx.matricula:"",ctx&&cocheTexto(ctx)?"Coche: "+cocheTexto(ctx):"",
+  ctx&&vinRealVisible(ctx)?"VIN: "+vinRealVisible(ctx):"",
+  "Proveedor: "+x.nombre,"Gracias."].filter(Boolean).join("\n");
  const tel=telProveedorWA(cfg.whatsapp);
  if(tel){window.open("https://wa.me/"+tel+"?text="+encodeURIComponent(texto),"_blank","noopener");return;}
  if(cfg.correo){location.href="mailto:"+cfg.correo+"?subject="+encodeURIComponent("Precio de pieza"+(ref?" · "+ref:""))+"&body="+encodeURIComponent(texto);return;}
@@ -1910,15 +1972,14 @@ function listaOficialesPiezas(){
    ${x.url?`<a class="prov-comprar" target="_blank" rel="noopener noreferrer" href="${esc(x.url)}">${x.id==="tecdoc"?"Abrir catálogo ↗":"Comprar en su web ↗"}</a>`:'<span class="prov-comprar" style="background:#e9e9ee;color:#6e6e73">Falta tu enlace</span>'}
    <button class="prov-pedir" type="button" onclick="pedirPrecioProveedor('${x.id}')">Pedir precio</button>
   </div></article>`;
- const lista=PROVEEDORES_PIEZAS.filter(x=>x.zona===zonaProveedores);
+ const confianza=["adparts","serca","groupauto"].map(id=>PROVEEDORES_PIEZAS.find(x=>x.id===id)).filter(Boolean);
+ const resto=PROVEEDORES_PIEZAS.filter(x=>!confianza.some(y=>y.id===x.id)&&x.zona!=="otro");
  return `<div class="oficiales">
-  <h4 style="margin:16px 0 2px;font-size:20px;letter-spacing:-.02em">Comprar a tu distribuidor</h4>
-  <p class="sub" style="margin:0">Toca, entra con tu cuenta y compra. Asentra no guarda tu contraseña.</p>
-  <div class="prov-zona" role="tablist" aria-label="Zona de proveedores">
-   <button type="button" role="tab" aria-selected="${zonaProveedores==="espana"}" class="${zonaProveedores==="espana"?"act":""}" onclick="setZonaProveedores('espana')">España</button>
-   <button type="button" role="tab" aria-selected="${zonaProveedores==="europa"}" class="${zonaProveedores==="europa"?"act":""}" onclick="setZonaProveedores('europa')">Europa</button>
-  </div>
-  <div class="prov-lista">${lista.map(tarjeta).join("")}</div></div>`;
+  <h4 style="margin:18px 0 2px;font-size:21px;letter-spacing:-.02em">3 distribuidores de confianza en España</h4>
+  <p class="sub" style="margin:0">Entra con tu cuenta y compra, o pide precio por WhatsApp. Asentra no guarda tu contraseña ni compra por ti.</p>
+  <div class="prov-confianza">${confianza.map(tarjeta).join("")}</div>
+  <details class="ayuda" style="margin-top:14px"><summary>Más proveedores España y Europa</summary>
+  <div class="prov-lista">${resto.map(tarjeta).join("")}</div></details></div>`;
 }
 function configProveedores(configuracion){
  const c=configuracion?.modulos?.proveedores_piezas||{};
@@ -2515,6 +2576,7 @@ function resumenCierreDia(lista,ahora=new Date()){
 }
 // V49-FIN
 
+let ultimaVistaPintada="";
 function pintar(){
  pintarUsuario();
  const nav=document.getElementById("nav");nav.style.display="";
@@ -2541,6 +2603,9 @@ function pintar(){
  if(detalleId)return pintarDetalle();
  if(vista==="agenda"&&!config.modulos?.agenda)vista="hoy";if(vista==="fichaje"&&!config.modulos?.fichaje)vista="hoy";
  ({hoy:pintarHoy,nueva:pintarNueva,ordenes:pintarOrdenes,mecanico:pintarMecanico,piezas:pintarPiezas,avisos:pintarAvisos,agenda:pintarAgenda,fichaje:pintarFichaje,rentabilidad:pintarRentabilidad,equipo:pintarEquipo,ajustes:pintarAjustes}[vista]||pintarHoy)();
+ const claveVista=vista+"|"+(detalleId||"");
+ if(claveVista!==ultimaVistaPintada){ultimaVistaPintada=claveVista;const app=document.getElementById("app");
+  app.classList.remove("vista-entra");void app.offsetWidth;app.classList.add("vista-entra");window.scrollTo({top:0,behavior:"auto"});}
 }
 function lineaTarea(t){
  return`<div class="linea-tarea"><i class="dot ${t.estado==="hecha"?"ok":t.puede?"ok":"bad"}"></i><span><b>${esc(t.concepto)}</b> · ${eur(t.precio)} sin IVA${t.asignado_nombre?" · "+esc(t.asignado_nombre):" · sin asignar"}<br><span class="lt-estado">${t.estado==="hecha"?"Hecha":t.puede?(t.estado==="en_curso"?"En curso":"Puede avanzar"):esc(t.motivo)}</span></span></div>`;
@@ -2869,6 +2934,9 @@ function tarjetaPieza(o,p,i,enGlobal=true){
 }
 
 let busquedaHero={consulta:"",cargando:false,ofertas:null,error:"",resumen:null,consultada_at:null,caduca_at:null};
+let cochePiezasId="";
+window.setCochePiezas=id=>{cochePiezasId=id||"";pintarPiezas();};
+function cocheContextoPiezas(){return ordenes.find(o=>String(o.id)===String(cochePiezasId))||null;}
 const CHIPS_PIEZAS=[["Filtro de aceite","filtro aceite coche"],["Pastillas de freno","pastillas freno coche"],["Batería","batería coche"],["Bujías","bujías coche"],["Kit antipinchazos","kit antipinchazos coche"]];
 function recientesPiezas(){return Object.values(historialPrecios()).sort((a,b)=>String(b.cuando).localeCompare(String(a.cuando))).slice(0,5);}
 window.buscarHeroPiezas=async(consultaForzada)=>{
@@ -2877,7 +2945,7 @@ window.buscarHeroPiezas=async(consultaForzada)=>{
  busquedaHero={consulta,cargando:true,ofertas:null,error:""};pintarPiezas();
  try{
   const r=await fetch("/api/precios",{method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({sesion,referencia:consulta,pieza:consulta,coche:"",vin:"",ambito:configProveedores(config).ambito_precios})});
+   body:JSON.stringify({sesion,referencia:consulta,pieza:consulta,coche:cocheContextoPiezas()?cocheTexto(cocheContextoPiezas()):"",vin:cocheContextoPiezas()?vinRealVisible(cocheContextoPiezas()):"",ambito:configProveedores(config).ambito_precios})});
   const d=await r.json().catch(()=>null);
   if(!r.ok)throw new Error(d?.error||"No se pudieron buscar precios.");
   busquedaHero={consulta,cargando:false,...d};guardarHistorialPrecios(consulta,d);
@@ -2898,16 +2966,28 @@ function heroPiezas(){
  else if(b.error)resultado=`<div class="vacio-guia"><b>No salió precio</b>${esc(b.error)}</div>`;
  else if(b.ofertas?.length){
   const mejor=b.ofertas[0],total=mejor.total??mejor.precio,r=b.resumen;
-  resultado=`<div class="mejor-precio"><div class="desde">Mejor precio ${mejor.exacta?"exacto":"parecido"} · ${esc(mejor.pais_nombre||mejor.pais||"España")}</div>
+  const urlMejor=urlCompraValida(mejor.url),telProv=telProveedorWA(configProveedores(config).whatsapp);
+  resultado=`<div class="resultado-google"><div class="desde">${mejor.exacta?"Referencia exacta":"Parecido · comprueba"} · ${esc(mejor.pais_nombre||mejor.pais||"España")}</div>
    <div class="importe">${eur(total)}</div>
    <div class="cobrar">Cobrar al cliente ~${eur(precioSugeridoCliente(total))} sin IVA · ${eur(deCent(precioPiezaCliente(total,margenPiezas()).ventaConIvaCent))} con IVA <span style="opacity:.8;font-weight:600">(margen ${esc(margenPiezas())}% tras quitar IVA)</span></div>
-   <div class="sub">${esc(mejor.proveedor)}${mejor.envio==null?" · envío sin publicar":" · envío incluido"}${r?.mejor_es!=null&&r?.mejor_europa!=null?" · España "+eur(r.mejor_es)+" · Europa "+eur(r.mejor_europa):""}</div>
-   <button class="btn-guardar-precio" onclick="usarPrecioHero(0)">✓ Guardar precio</button></div>`
+   <div class="sub"><b>${esc(mejor.proveedor)}</b>${mejor.titulo?" · "+esc(mejor.titulo):""}${mejor.envio==null?" · envío sin publicar":" · envío incluido"}${r?.mejor_es!=null&&r?.mejor_europa!=null?" · España "+eur(r.mejor_es)+" · Europa "+eur(r.mejor_europa):""}</div>
+   <p class="sub">Precio público orientativo, no precio de tu distribuidor. Compatibilidad: confírmala con referencia exacta, TecDoc o tu distribuidor.</p>
+   <div class="resultado-acciones">
+    ${urlMejor?`<a class="visitar" target="_blank" rel="noopener noreferrer" href="${esc(urlMejor)}">Visitar web ↗</a>`:`<button type="button" class="visitar" onclick="pedirPrecioProveedor('${configProveedores(config).favorito}')">Visitar distribuidor</button>`}
+    <button type="button" class="wa" onclick="pedirPrecioProveedor('${configProveedores(config).favorito}')">${telProv?"WhatsApp a mi distribuidor":"Pedir precio"}</button>
+    ${telProv?`<a class="wa" href="tel:+${telProv}">Llamar a mi distribuidor</a>`:""}
+    <button class="guardar" onclick="usarPrecioHero(0)">✓ Guardar precio</button></div></div>`
    +(b.ofertas.length>1?`<div class="otros-precios"><h5>Otros precios</h5>${b.ofertas.slice(1,7).map((x,j)=>`<div class="precio-fila"><div><b>${esc(x.proveedor)}</b> <span class="badge ${x.exacta?"ok":""}">${x.exacta?"Exacta":"Comprueba"}</span><div class="sub">${esc(x.pais_nombre||x.pais||"España")} · ${textoPrecioPieza(x.total??x.precio,margenPiezas())}</div></div><div style="text-align:right"><div class="importe">${eur(x.total??x.precio)}</div><button class="btn-guardar-precio" onclick="usarPrecioHero(${j+1})">Guardar</button></div></div>`).join("")}</div>`:"");
  }
  else if(b.consulta)resultado='<div class="vacio-guia"><b>Sin precio claro</b>Prueba con la referencia exacta, sin texto extra.</div>';
  else resultado='<div class="vacio-guia"><b>Escribe la referencia</b>Precio y cuánto cobrar, sin salir de Asentra.</div>';
- return `<div class="piezas-hero"><h3>¿Qué pieza buscas?</h3><div class="pasos-precio"><span>1 · Buscar</span><span>2 · Guardar</span></div>
+ const abiertos=ordenes.filter(cocheAbierto),ctx=cocheContextoPiezas();
+ return `<div class="piezas-hero"><h3>¿Qué pieza buscas?</h3><p class="sub" style="margin:0">Referencia exacta primero. España primero. Resultado claro y a comprar o pedir.</p>
+ <div class="vin-contexto"><label for="coche-piezas">Coche para esta búsqueda (opcional)</label>
+ <select id="coche-piezas" onchange="setCochePiezas(this.value)"><option value="">Sin coche elegido</option>
+ ${abiertos.map(o=>`<option value="${esc(o.id)}" ${String(o.id)===String(cochePiezasId)?"selected":""}>${esc(o.matricula)}${cocheTexto(o)?" · "+esc(cocheTexto(o)):""}</option>`).join("")}</select>
+ ${ctx?`<p class="sub" style="margin:9px 0 0">${esc(ctx.matricula)}${cocheTexto(ctx)?" · "+esc(cocheTexto(ctx)):""}${vinRealVisible(ctx)?`<br>VIN <span class="vin-num">${esc(vinRealVisible(ctx))}</span>`:"<br>Sin VIN guardado: escanéalo en Recepción para no perder tiempo."}<br>El VIN ayuda a buscar y a pedir, pero Asentra no inventa compatibilidad: se confirma con referencia/TecDoc/distribuidor.</p>`:`<p class="sub" style="margin:9px 0 0">Elige un coche y su VIN viaja con la búsqueda y el mensaje al distribuidor.</p>`}</div>
+ <div class="pasos-precio"><span>1 · Buscar</span><span>2 · Guardar</span></div>
  <div class="buscador-grande"><input id="hero-pieza" value="${esc(b.consulta||"")}" placeholder="Ej. 0451103316" aria-label="Buscar pieza" onkeydown="if(event.key==='Enter')buscarHeroPiezas()">
  <button class="btn-buscar-precio" onclick="buscarHeroPiezas()" ${b.cargando?"disabled":""}>${b.cargando?"Buscando…":"🔍 Buscar precio"}</button></div>
  <div class="chips-rapidos">${CHIPS_PIEZAS.map(([t,q])=>`<button class="chip-rapido" onclick="buscarHeroPiezas('${q}')">${t}</button>`).join("")}</div>
@@ -3134,10 +3214,12 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
  const fraseDia=!activos.length?(cerradosHoy?"Día limpio. Todo entregado y guardado.":"Sin coches en el taller. Cuando entre uno, recepción en 60 segundos.")
   :listos.length?listos.length===1?"1 coche listo: avisar, cobrar y entregar.":listos.length+" coches listos: avisar, cobrar y entregar."
   :"Una cosa cada vez: la siguiente acción manda.";
- document.getElementById("app").innerHTML=`<section class="card"><h2>Hoy en ${esc(nombreTallerVisible(config.nombre))}</h2>${config.nombre==="Taller Demo"&&esJefe()?'<p class="sub"><b>Pon el nombre real de tu taller</b> en Más → Ajustes: es el que ve el cliente en su enlace. Mientras tanto ve «Tu taller», no «Taller Demo».</p>':""}<p class="sub">Capa ligera al lado de tu programa: solo que ningún coche se quede parado.</p>
- <div class="hoy-mision"><div class="hoy-mision-top"><b>Tu día, en orden</b><span>${cerradosHoy} de ${totalDia} cerrados hoy</span></div>
- <div class="barra-dia" role="progressbar" aria-valuenow="${pctDia}" aria-valuemin="0" aria-valuemax="100" aria-label="Coches cerrados hoy"><i style="width:${pctDia}%"></i></div>
- <p>${fraseDia}</p></div>
+ document.getElementById("app").innerHTML=`<section class="card"><div class="hero-vivo"><div class="eyebrow">Hoy en ${esc(nombreTallerVisible(config.nombre))}</div>
+ <div class="hero-fila"><div class="anillo-dia" style="--pct:${pctDia}" role="progressbar" aria-valuenow="${pctDia}" aria-valuemin="0" aria-valuemax="100" aria-label="Coches cerrados hoy"><i><span><b>${pctDia}%</b><span>del día</span></span></i></div>
+ <div><h2>${activos.length?activos.length+(activos.length===1?" coche en marcha":" coches en marcha"):"Taller limpio"}</h2><p>${fraseDia}</p></div></div>
+ <div class="hero-chips"><span><b>${cerradosHoy}</b> cerrados hoy</span><span><b>${listos.length}</b> listos</span><span><b>${conBloqueo.length}</b> bloqueados</span><span><b>${citas.length}</b> citas hoy</span></div></div>
+ ${config.nombre==="Taller Demo"&&esJefe()?'<p class="sub"><b>Pon el nombre real de tu taller</b> en Más → Ajustes: es el que ve el cliente en su enlace. Mientras tanto ve «Tu taller», no «Taller Demo».</p>':""}
+ <p class="sub">Capa ligera al lado de tu programa: solo que ningún coche se quede parado.</p>
  ${bloqueGuiaHoy()}
  <div class="buscador-global"><label for="buscar-global">Buscar en todo el taller</label>
  <input id="buscar-global" type="search" autocomplete="off" placeholder="Matrícula, cliente, teléfono, resumen, pieza o referencia">
@@ -3175,7 +3257,20 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
  };
  document.getElementById("refrescarhoy").onclick=async()=>{try{await cargar();pintarHoy();aviso("Hoy actualizado.",true);}catch(e){aviso(e.message);}};
 }
-function pintarOrdenes(){document.getElementById("app").innerHTML=`<section class="card"><h2>Coches</h2>
+function bloqueOrgulloAno(){
+ const ano=new Date().getFullYear(),enAno=f=>{const d=new Date(f||"");return !isNaN(d)&&d.getFullYear()===ano;};
+ const hechos=ordenes.filter(o=>enAno(o.datos?.cerrado_at)||(o.estado==="entregado"&&enAno(o.updated_at))).length;
+ const enTaller=ordenes.filter(cocheAbierto).length;
+ const bloqueados=ordenes.filter(o=>cocheAbierto(o)&&resumenTareas(o).bloqueadas.length).length;
+ const cobradoCent=ordenes.reduce((s,o)=>s+(o.pagos||[]).filter(p=>enAno(p.cuando)).reduce((x,p)=>x+aCent(p.importe),0),0);
+ return`<div class="orgullo-ano"><div class="eyebrow">Tu taller en ${ano}</div><h3>Esto es lo que lleváis hecho</h3>
+ <div class="orgullo-grid"><div><b>${hechos}</b><span>coches cerrados este año</span></div>
+ <div><b>${enTaller}</b><span>en el taller ahora</span></div>
+ <div><b>${bloqueados}</b><span>bloqueados por resolver</span></div>
+ ${esJefe()?`<div><b>${eur(deCent(cobradoCent))}</b><span>cobrado registrado este año</span></div>`:`<div><b>${ordenes.length}</b><span>coches registrados</span></div>`}</div>
+ <p>Números reales de Asentra. Sin coches de prueba mezclados, esto es el pulso del taller.</p></div>`;
+}
+function pintarOrdenes(){document.getElementById("app").innerHTML=`<section class="card"><h2>Coches</h2>${bloqueOrgulloAno()}
  <input id="buscar" placeholder="Buscar matrícula, VIN, cliente o referencia de pieza" style="margin-bottom:8px"><div id="lista">${ordenes.map(tarjetaOrden).join("")||'<div class="vacio"><b>Aún no hay coches</b>Matrícula, teléfono y precio. Lo demás, luego.<p><button class="primary" onclick="vista=\'nueva\';pintar()">Nueva recepción</button></p></div>'}</div></section>`;
  document.getElementById("buscar").oninput=e=>{const q=e.target.value;
   const f=ordenes.filter(o=>coincidePieza(o,{nombre:"",referencia:""},q)||(o.piezas||[]).some(p=>coincidePieza(o,p,q)));
@@ -3339,7 +3434,9 @@ function pintarRevisionPdf(fondo,d){
 
 function pintarNueva(){
  fotosNuevas=[];firmaNueva="";cronoInicio=Date.now();clearInterval(cronoTimer);
- document.getElementById("app").innerHTML=`<section class="card recepcion"><h2>Recepción en 60 segundos <span class="badge blue" id="crono">0:00</span></h2><p class="sub">Matrícula, teléfono, trabajo y precio. El precio puede ir a 0. Lo demás está plegado abajo.</p>
+ document.getElementById("app").innerHTML=`<section class="card recepcion"><h2>Recepción en 60 segundos <span class="badge blue" id="crono">0:00</span></h2><p class="sub">Cuatro cosas y el coche entra. Cada paso se enciende al completarlo.</p>
+ <div class="recepcion-pasos" aria-label="Progreso de recepción"><span data-paso="matricula">Matrícula</span><span data-paso="telefono">Teléfono</span><span data-paso="averia">Trabajo</span><span data-paso="precio">Precio</span></div>
+ <div class="recepcion-lista" id="recepcion-lista">Listo. Pulsa Crear coche y queda dentro.</div>
  <details class="ayuda"><summary>Cliente que ya vino: buscar por teléfono o matrícula</summary><div class="recurrente"><label for="buscar-recurrente">Cliente que ya vino: busca por teléfono o matrícula</label>
  <input id="buscar-recurrente" inputmode="search" autocomplete="off" placeholder="600 123 456 o 1234BCD">
  <p class="sub" style="margin:6px 0 0">Si ya estuvo, ves sus coches, resúmenes y recordatorios y rellenas con un toque. No se crea otro cliente: se reusa su historial.</p>
@@ -3831,6 +3928,18 @@ function pintarNueva(){
     aviso("Datos del coche puestos. Revísalos antes de crear.",true);}
    else{sal.textContent=""+(d.mensaje||"Sin datos. Escanea el VIN o escribe a mano.");}
   }catch(e){sal.textContent=""+e.message;}finally{b.disabled=false;b.textContent="Datos coche";}};
+ const pintarPasosRecepcion=()=>{
+  const ok={matricula:!!document.getElementById("matricula")?.value.trim(),
+   telefono:document.getElementById("telefono")?.value.replace(/\D/g,"").length>=9,
+   averia:!!document.getElementById("averia")?.value.trim(),
+   precio:[...document.querySelectorAll("#lineas .linea")].some(d=>String(d.querySelectorAll("input")[1]?.value||"").trim()!=="")};
+  document.querySelectorAll("[data-paso]").forEach(el=>el.classList.toggle("ok",!!ok[el.dataset.paso]));
+  const lista=document.getElementById("recepcion-lista");
+  if(lista)lista.classList.toggle("on",ok.matricula&&ok.telefono&&ok.averia);
+ };
+ ["matricula","telefono","averia"].forEach(id=>document.getElementById(id)?.addEventListener("input",pintarPasosRecepcion));
+ document.querySelector(".recepcion")?.addEventListener("input",pintarPasosRecepcion);
+ pintarPasosRecepcion();
  document.getElementById("crear").onclick=async(ev)=>{
   const btnCrear=ev.currentTarget;
   if(btnCrear.disabled)return;
@@ -3873,7 +3982,15 @@ function pintarNueva(){
    autorizacion_evidencia:autorizacionMarcada?{tipo:"firma_recepcion",cuando:new Date().toISOString(),quien_taller:nombreUsuario()}:null,km:document.getElementById("km").value,combustible:document.getElementById("combustible").value,cita:document.getElementById("cita").value||null,
    elevador:document.getElementById("elevador").value,mecanico:mecanicoV,mecanico_id:mecSel?mecSel.id:null,recepcion_segundos:Math.round((Date.now()-cronoInicio)/1000),fotos:fotosNuevas,firma:firmaNueva,cobro:{aseguradora:0,franquicia:0,cliente:t.total}},
    historial:[{cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Recepción creada",porque:autorizacionMarcada?"Entrada del coche · autorización con firma del cliente":"Entrada del coche"}]};
-  const d=await guardarCreacion(o);clearInterval(cronoTimer);detalleId=d.id;vista="ordenes";pintar();aviso("Coche creado. Su enlace está en la ficha.",true);
+  const d=await guardarCreacion(o);clearInterval(cronoTimer);detalleId=d.id;vista="ordenes";pintar();
+  const fondo=document.createElement("div");fondo.className="celebracion-fondo";fondo.setAttribute("role","dialog");fondo.setAttribute("aria-label","Coche creado");
+  fondo.innerHTML=`<div class="celebracion"><div class="check-grande">✓</div><h2>Coche dentro</h2>
+  <p><b>${esc(o.matricula)}</b>${o.cliente?" · "+esc(o.cliente):""}<br>Ya está en Hoy con su siguiente acción. Nada se ha enviado solo.</p>
+  <button class="primary" type="button">Ver su ficha</button></div>`;
+  document.body.appendChild(fondo);if(navigator.vibrate)try{navigator.vibrate([18,40,18]);}catch(e){}
+  fondo.querySelector("button").onclick=()=>fondo.remove();
+  fondo.addEventListener("click",e=>{if(e.target===fondo)fondo.remove();});
+  aviso("Coche creado. Su enlace está en la ficha.",true);
  }catch(e){aviso(e.message);}
  finally{if(document.body.contains(btnCrear)){btnCrear.disabled=false;btnCrear.textContent="Crear coche";}}};
 }

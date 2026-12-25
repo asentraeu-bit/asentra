@@ -789,6 +789,90 @@ nav button svg{transition:transform .22s cubic-bezier(.32,.72,.24,1)}
 .celebracion h2{font-size:28px;margin:0 0 6px}.celebracion p{color:var(--muted);line-height:1.5;margin:0 0 16px}
 .celebracion button{width:100%;min-height:56px;font-size:17px}
 @media(prefers-reduced-motion:reduce){#app.vista-entra,.celebracion,.celebracion .check-grande{animation:none!important}}
+
+/* ===== v66 diseño Apple premium: jerarquía, aire, tarjetas, nav ===== */
+:root{--bg:#f5f5f7;--card:#fff;--text:#1d1d1f;--muted:#6e6e73;--blue:#0071e3;--blue-soft:#eef5ff;--green:#248a3d;--red:#d70015;--orange:#b25000;--line:#e8e8ed;--r:22px}
+body{background:var(--bg);letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+.wrap{max-width:820px;padding:26px 18px 128px}
+header{gap:14px;margin:4px 2px 22px;align-items:center}
+.logo{width:50px;height:50px;border-radius:14px;background:#1d1d1f;box-shadow:0 6px 18px rgba(0,0,0,.16);font-size:24px}
+h1{font-size:29px;font-weight:750;letter-spacing:-.03em;line-height:1.05}
+h2{font-size:24px;font-weight:750;letter-spacing:-.028em;line-height:1.15;margin:0 0 8px}
+h3{font-size:17px;font-weight:700;letter-spacing:-.015em;margin:24px 0 10px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.sub{font-size:14.5px;line-height:1.5;color:var(--muted)}
+.card{background:var(--card);border:1px solid rgba(0,0,0,.04);border-radius:var(--r);padding:24px;margin-bottom:18px;box-shadow:0 4px 24px rgba(0,0,0,.045),0 1px 3px rgba(0,0,0,.04)}
+label{font-size:13px;font-weight:600;color:#48484a;margin:18px 0 7px}
+input,textarea,select{min-height:52px;padding:14px 16px;border:1px solid #d2d2d7;border-radius:14px;font-size:16px;background:#fbfbfd}
+input:focus,textarea:focus,select:focus{border-color:var(--blue);background:#fff;box-shadow:0 0 0 4px rgba(0,113,227,.15)}
+button,a.btn,.chip,.chip-rapido,.small,.enlace-cliente,.cerrar-hoja,.ficha-volver,.cambiar-usuario,.hoy-fila,.mas-fila,.resultado-global,.filtro,.btn-guardar-precio,.prov-pedir,.proveedor-abrir,summary,.ayuda summary{min-height:44px}
+button{border-radius:14px;font-weight:650;-webkit-tap-highlight-color:transparent;transition:opacity .15s,transform .12s,background .15s}
+button:active{transform:scale(.985);opacity:.9}
+.primary,.green{border-radius:14px;min-height:56px;font-size:17px;box-shadow:none}
+.small{padding:11px 18px;border-radius:980px;background:#f0f0f3;font-size:14.5px}
+.chip,.chip-rapido{padding:10px 16px;border-radius:980px;background:#f0f0f3;color:var(--text);font-size:14.5px;font-weight:600}
+.chip.act{background:var(--blue);color:#fff;box-shadow:none}
+.cerrar-hoja,.ficha-volver{width:44px;height:44px;border-radius:50%;background:#f0f0f3}
+.enlace-cliente{padding:10px 4px;color:var(--blue);font-weight:600}
+a.btn{display:inline-flex;align-items:center;padding:11px 18px;border-radius:980px}
+.acciones{gap:10px;margin-top:14px}
+.badge{padding:6px 11px;font-size:12px;font-weight:700;border-radius:980px}
+nav{left:50%;right:auto;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(640px,calc(100% - 20px));border:1px solid rgba(0,0,0,.06);border-radius:24px;background:rgba(255,255,255,.86);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 12px 36px rgba(0,0,0,.13);padding:6px;gap:2px}
+nav button{flex:1;max-width:none;min-height:52px;padding:5px 2px 3px;border-radius:18px;background:transparent;color:#8e8e93;font-size:10.5px;font-weight:600;box-shadow:none}
+nav button svg{width:24px;height:24px}
+nav button.act{background:rgba(0,113,227,.1);color:var(--blue);box-shadow:none}
+nav button.act svg{transform:none}
+#app.vista-entra{animation:vistaEntra66 .18s ease-out}
+@keyframes vistaEntra66{from{opacity:0}to{opacity:1}}
+.hero-vivo{background:linear-gradient(150deg,#232326,#101012 70%);border-radius:22px;padding:24px;margin:0 0 20px;box-shadow:0 14px 32px rgba(0,0,0,.18)}
+.hero-vivo:after{display:none}
+.hero-vivo .eyebrow{color:#a1a1a6}
+.hero-vivo h2{font-size:27px;margin:5px 0 6px}
+.hero-vivo p{color:#d6d6da;font-size:15px}
+.anillo-dia{background:conic-gradient(#30d158 calc(var(--pct)*1%),rgba(255,255,255,.18) 0);box-shadow:none}
+.anillo-dia i{background:#1d1d1f}
+.anillo-dia span{color:#a1a1a6}
+.hero-chips span{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12);padding:8px 12px;font-size:13.5px}
+.orden{border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:12px;background:#fff}
+.bandeja.primera{background:#f5f9ff;border:1.5px solid #b9d9fb;border-radius:18px;padding:18px;box-shadow:none}
+.bandeja-etiqueta{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--blue);margin-bottom:8px}
+.coche-cab{min-height:52px;gap:11px;padding:0}
+.coche-id b{font-size:19px;font-weight:800;letter-spacing:.015em}
+.coche-id small{font-size:13.5px;color:var(--muted)}
+.coche-total{font-variant-numeric:tabular-nums;font-weight:700}
+.bandeja-que{font-size:17.5px;font-weight:700;letter-spacing:-.01em;margin-top:12px;line-height:1.35}
+.bandeja .acciones{margin-top:14px}
+.bandeja-accion{width:100%;min-height:52px;border-radius:14px;background:var(--blue);color:#fff;font-size:16px;font-weight:700}
+.hoy-ver-resto{width:100%;min-height:52px;margin-top:12px;border-radius:14px;background:#f0f0f3;color:var(--blue);font-size:15.5px;font-weight:700}
+.kpis{gap:12px}
+.kpi{background:#f5f5f7;border:0;border-radius:18px;padding:18px}
+.kpi b{font-size:26px;font-weight:750;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--muted)}
+.hoy-fila{min-height:54px;padding:14px 2px;font-size:16px}
+.vacio,.vacio-guia{text-align:center;padding:36px 24px;background:#fbfbfd;border:1px solid var(--line);border-radius:20px;margin-top:14px;color:var(--muted);font-size:15px;line-height:1.55}
+.vacio b,.vacio-guia b{display:block;color:var(--text);font-size:18px;font-weight:700;letter-spacing:-.015em;margin-bottom:6px}
+.vacio .primary,.vacio-guia .primary{margin-top:16px}
+.vacio.limpio{background:#f2fbf4;border-color:#d3ecd9}
+.recepcion-pasos{gap:8px;margin:16px 0 6px}
+.recepcion-pasos span{border-radius:12px;padding:12px 6px;font-size:13px;background:#f0f0f3;color:var(--muted)}
+.recepcion-pasos span.ok{background:#e6f4ea;color:var(--green);transform:none}
+.scan-grid{gap:10px}
+.scan-grid button{min-height:52px;border-radius:14px;background:#f0f0f3;font-weight:650}
+.crear-fijo{bottom:calc(86px + env(safe-area-inset-bottom))}
+.crear-fijo .primary{min-height:60px;font-size:18px;box-shadow:0 10px 26px rgba(0,113,227,.28)}
+.orgullo-ano{background:#1d1d1f;border-radius:22px;padding:22px;margin:0 0 18px}
+.orgullo-grid div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:15px}
+.piezas-hero{background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px}
+.piezas-hero h3{font-size:24px;font-weight:750;letter-spacing:-.025em;margin:0 0 5px}
+.vin-contexto{background:#fbfbfd;border:1px solid var(--line);border-radius:16px;padding:15px}
+.buscador-grande{gap:10px}
+.btn-buscar-precio{min-height:56px;border-radius:14px;background:var(--blue);color:#fff;font-size:17px;font-weight:700}
+.resultado-google{border:1.5px solid #bfe6cc;border-radius:20px;padding:20px;box-shadow:none}
+.resultado-google .importe{font-size:42px;font-weight:800}
+.precio-fila{padding:14px 0}
+.prov-card{border-radius:18px}
+@media(max-width:560px){.wrap{padding:18px 14px 122px}.card{padding:19px;border-radius:20px}h2{font-size:22px}.hero-vivo{padding:20px}.hero-vivo h2{font-size:24px}.anillo-dia{width:80px;height:80px}.anillo-dia i{width:62px;height:62px}}
+@media(prefers-reduced-motion:reduce){#app.vista-entra{animation:none!important}button{transition:none}}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -1816,9 +1900,9 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=65",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=66",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
-  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v65"))return;recargando=true;sessionStorage.setItem("asentra_sw_v65","1");location.reload();});
+  let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v66"))return;recargando=true;sessionStorage.setItem("asentra_sw_v66","1");location.reload();});
  }catch(e){}}
  window.addEventListener("online",()=>{modoOffline=false;pintarConexion();sincronizarPendientes();});
  window.addEventListener("offline",()=>{modoOffline=true;pintarConexion();});
@@ -3061,7 +3145,7 @@ function heroPiezas(){
  <div class="buscador-grande"><input id="hero-pieza" value="${esc(b.consulta||"")}" placeholder="Ej. 0451103316" aria-label="Buscar pieza" onkeydown="if(event.key==='Enter')buscarHeroPiezas()">
  <button class="btn-buscar-precio" onclick="buscarHeroPiezas()" ${b.cargando?"disabled":""}>${b.cargando?"Buscando…":"🔍 Buscar precio"}</button></div>
  <div class="chips-rapidos">${CHIPS_PIEZAS.map(([t,q])=>`<button class="chip-rapido" onclick="buscarHeroPiezas('${q}')">${t}</button>`).join("")}</div>
- ${rec.length?`<div class="recientes"><div class="sub" style="font-weight:800">Recientes</div><div class="chips-rapidos">${rec.map(x=>`<button class="chip-rapido" onclick="buscarHeroPiezas('${esc(String(x.consulta).replace(/'/g,""))}')">${esc(x.consulta)}${x.resumen?.mejor?" · "+eur(x.resumen.mejor):""}</button>`).join("")}</div></div>`:""}
+ ${rec.length?`<div class="recientes"><div class="sub" style="font-weight:800">Recientes</div><div class="chips-rapidos">${rec.map(x=>`<button class="chip-rapido" type="button" data-consulta-reciente="${esc(x.consulta)}">${esc(x.consulta)}${x.resumen?.mejor?" · "+eur(x.resumen.mejor):""}</button>`).join("")}</div></div>`:""}
  ${resultado}</div>`;
 }
 window.setFiltroPiezas=f=>{filtroPiezas=f;document.querySelectorAll("[data-filtro-piezas]").forEach(b=>b.classList.toggle("act",b.dataset.filtroPiezas===f));pintarListaPiezas();};
@@ -3099,6 +3183,7 @@ function pintarPiezas(){
  const selProv=document.getElementById("proveedor-favorito");
  if(selProv&&esJefe())selProv.onchange=async()=>{try{const modulos={...(config.modulos||{}),proveedores_piezas:{...configProveedores(config),favorito:selProv.value}};
   config=await rpc("panel_guardar_config",{p_sesion:sesion,p_nombre:config.nombre,p_modulos:modulos});guardarCache();pintar();aviso("Proveedor favorito guardado.",true);}catch(e){aviso(e.message);pintar();}};
+ document.querySelectorAll("[data-consulta-reciente]").forEach(b=>b.onclick=()=>buscarHeroPiezas(b.dataset.consultaReciente));
  const input=document.getElementById("buscarpieza");
  input.oninput=e=>{busquedaPiezas=e.target.value;pintarListaPiezas();};
 }
@@ -3295,7 +3380,7 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
  <div><h2>${activos.length?activos.length+(activos.length===1?" coche en marcha":" coches en marcha"):"Taller limpio"}</h2><p>${fraseDia}</p></div></div>
  <div class="hero-chips"><span><b>${cerradosHoy}</b> cerrados hoy</span><span><b>${listos.length}</b> listos</span><span><b>${conBloqueo.length}</b> bloqueados</span><span><b>${citas.length}</b> citas hoy</span></div></div>
  <h3 style="margin:14px 0 4px">Siguiente acción</h3>
- ${bandeja.map((o,i)=>tarjetaBandeja(o,i===0)).join("")||'<div class="vacio limpio"><div class="check-grande">✓</div><b>Día limpio</b>Ningún coche necesita acción. Buen trabajo.<p><button class="primary" onclick="vista=\'nueva\';pintar()">Nueva recepción</button></p></div>'}
+ ${bandeja.length?bandeja.slice(0,3).map((o,i)=>tarjetaBandeja(o,i===0)).join("")+(bandeja.length>3?`<div id="hoy-resto" hidden>${bandeja.slice(3).map(o=>tarjetaBandeja(o)).join("")}</div><button class="hoy-ver-resto" id="hoy-ver-resto" type="button" aria-expanded="false">Ver los ${bandeja.length-3} coches restantes</button>`:""):'<div class="vacio limpio"><div class="check-grande">✓</div><b>Día limpio</b>Ningún coche necesita acción. Buen trabajo.<p><button class="primary" onclick="vista=\'nueva\';pintar()">Nueva recepción</button></p></div>'}
  ${["Taller Demo","Tu taller",""].includes(String(config.nombre||"").trim())&&esJefe()?'<p class="sub"><b>Pon el nombre real de tu taller</b> en Más → Ajustes: es el que ve el cliente en su enlace.</p>':""}
  ${bloqueGuiaHoy()}
  <div class="buscador-global"><label for="buscar-global">Buscar en todo el taller</label>
@@ -3330,6 +3415,7 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
    else abrir(b.dataset.globalId);
   });
  };
+ const btnResto=document.getElementById("hoy-ver-resto");if(btnResto)btnResto.onclick=()=>{const resto=document.getElementById("hoy-resto");const abrirResto=resto.hidden;resto.hidden=!abrirResto;btnResto.setAttribute("aria-expanded",String(abrirResto));btnResto.textContent=abrirResto?"Ocultar el resto":"Ver los "+(bandeja.length-3)+" coches restantes";};
  document.getElementById("refrescarhoy").onclick=async()=>{try{await cargar();pintarHoy();aviso("Hoy actualizado.",true);}catch(e){aviso(e.message);}};
 }
 function bloqueOrgulloAno(){

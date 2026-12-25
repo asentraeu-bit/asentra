@@ -288,3 +288,10 @@ GitHub: `asentraeu-bit/asentra` (rama `main`), sincronizado por snapshot desde e
 - Sin cobertura: coche solo en el móvil no ofrece enlace/WhatsApp de aprobación (Hoy, Coches, Agenda y hoja de aprobación lo dicen claro).
 - Formularios: Recepción y Ajustes no se repintan al llegar datos; al sincronizar se restaura solo lo tocado. Piezas: respuesta de búsqueda vieja no pisa la nueva ni se guarda sin confirmar coche/pieza.
 - Caché `asentra-v65`, service worker `sw.js?v=65`.
+
+## v66 (2026-12-25): diseño Apple premium Hoy/Recepción/Coches/Piezas
+- Capa de diseño final sobre lo existente, sin tocar funciones ni datos: fondo gris Apple plano, tarjetas blancas radio 22 con sombra suave y más aire, jerarquía tipográfica (h2 24, matrícula 19, siguiente acción 17,5), hero Hoy oscuro sobrio con anillo verde, nav flotante con blur y pestaña activa azul, chips/botones píldora, estados vacíos centrados con borde suave y transición de vista solo opacidad 0,18 s (sin movimiento si el móvil pide reducirlo).
+- Tocables ≥44 px forzados en botones, chips, enlaces de acción, cerrar/volver, filas y summary; acción de la bandeja a todo el ancho (52 px) y botón principal de recepción fijo 60 px.
+- Hoy: lista corta de 3 coches por urgencia («Empieza por este» + 2) y el resto tras «Ver los N coches restantes» desplegable; ninguna acción se pierde.
+- Seguridad auditada (onclick/innerHTML con texto de cliente): todo escapado con `esc()`/`srcSeguro`, WhatsApp con teléfono solo dígitos y texto codificado, ids uuid/offline generados, favorito validado contra lista. Único punto frágil confirmado: la consulta reciente de Piezas viajaba dentro de un `onclick` entre comillas; ahora va en `data-consulta-reciente` escapado con handler al pintar.
+- Caché `asentra-v66`, service worker `sw.js?v=66`.

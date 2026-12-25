@@ -310,3 +310,11 @@ GitHub: `asentraeu-bit/asentra` (rama `main`), sincronizado por snapshot desde e
 - Seguro: correo de la aseguradora guardado en la ficha, «Correo al seguro listo» (mailto con parte, matrícula, VIN, total y reparto seguro/franquicia/cliente; lo envía el taller, nada automático) y «Avisar al cliente de su parte» por WhatsApp con total y su parte. Sin prometer autorización.
 - TPV/datáfono: método «Tarjeta / datáfono» en el cobro rápido y en Registrar cobro (con método guardado en el pago y en el CSV del gestor), con aviso honesto: se cobra en el datáfono del taller y Asentra registra; no se conecta al TPV ni cobra por el taller.
 - Caché `asentra-v68`, service worker `sw.js?v=68`.
+
+## v69 (2026-12-25): parche Mister.M sobre v68
+- Hoy: panel tocable Urgente/Entran hoy/Para salir/Por cobrar (terminados)/Bloqueados con filtro, «En marcha ahora» solo para el jefe con hora de los datos, y cobros anotados hoy por forma de pago con CSV (anotación a mano, no factura ni registro fiscal).
+- Coches: filtros Todos/En taller/Bloqueados/Para salir/Cerrados con conteos; bloqueados arriba con motivo, responsable y acción directa sin saltar bloqueos (pedir aprobación, pieza recibida o abrir seguro/coche).
+- Recepción: botón «Ir a» al siguiente paso que falta, pistas en vivo de matrícula y VIN sin inventar datos, y celebración con el número de coche de hoy.
+- Piezas: comparativa de 3 proveedores con teléfono, devolución, Visitar web/WhatsApp/Llamar por oferta y registro honesto del contacto («web abierta», «WhatsApp preparado», «llamada preparada»; no compra nada). El WhatsApp/correo de Ajustes solo se usa para el distribuidor favorito, no para los demás.
+- Cobros: forma de pago obligatoria y elegida a mano en cobro rápido, Registrar cobro y parte del cliente en Seguros Plus (antes caía en efectivo/tarjeta por defecto); añadida Transferencia al cobro rápido.
+- Caché `asentra-v69`, service worker `sw.js?v=69`.

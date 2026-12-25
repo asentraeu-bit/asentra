@@ -324,3 +324,10 @@ Albarán foto/PDF OCR revisión 1 toque a Piezas, export clientes/coches Excel/C
 
 ## v71 dinero (2026-12-25)
 - Calculadora coche parado (coste/día del jefe en Ajustes, sin inventar), semáforo rentabilidad, tiempo parado en vivo en ficha, presupuestos que se enfrían en Hoy con recordatorio WhatsApp, una pantalla por coche y revisión de entrega checklist+foto.
+
+## v72 (2026-12-25 noche): sprint, arreglos verificados sobre v70/v71
+- Albarán: precios con miles ya no se leen mal (1.234,56 antes entraba como 4,56; probado también 12.345,67 y línea 2 ud 12,50 → coste total 25,00). El campo se llama «Coste total línea €» porque el coste guardado es el total de la línea, no el unitario. Nombre de pieza sin «2 ud».
+- Calculadora coche parado: el coste/día solo cuenta si el coche está parado de verdad (esperando seguro, aprobación, pieza o recogida). En trabajo o cerrado ya no cobra parado ni tiñe el semáforo; la ficha dice «Tiempo en el taller / No cuenta: está en trabajo o cerrado».
+- Seguridad: exportar clientes/coches y factura preparada exigen jefe también en la función, no solo en el botón. Cabeceras en Vercel: nosniff, Referrer-Policy estricta y Permissions-Policy (cámara/micrófono solo la propia app, sin geolocalización).
+- Probado: sintaxis JS app + APIs, JSON de Vercel y casos del parser de albarán. Sin probar en móvil real.
+- Caché `asentra-v72`, service worker `sw.js?v=72`.

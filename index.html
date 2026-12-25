@@ -1670,12 +1670,13 @@ window.exportarFacturaCSV=id=>{const o=ordenes.find(x=>x.id===id);if(!o)return;
  aviso("CSV con datos para el gestor descargado. Asentra no lo envía a Hacienda.",true);};
 // v70 ERP ligero: Excel (CSV ;) clientes/coches + factura preparada (no legal)
 window.exportarClientesCoches=()=>{
+ if(!esJefe())return aviso("Solo el jefe puede exportar clientes y coches.");
  const cab="Cliente;Telefono;Correo;Matricula;VIN;Vehiculo;Estado;Entrada;Cerrado;Base;IVA;Total;Pagado";
  const filas=ordenes.map(o=>[o.cliente||"",o.telefono||"",o.datos?.email||"",o.matricula||"",vinRealVisible(o),cocheTexto(o),o.estado||"",o.created_at||"",o.datos?.cerrado_at||"",r2(o.base),r2(o.iva),r2(o.total),r2(pagado(o))].map(csvCelda).join(";"));
  if(!filas.length)return aviso("Todavía no hay coches para exportar.");
  descargar("asentra-clientes-coches-"+new Date().toISOString().slice(0,10)+".csv",cab+"\n"+filas.join("\n"));
  aviso("Excel/CSV descargado: "+filas.length+" coches. Se abre en Excel.",true);};
-window.exportarFacturaPreparada=id=>{const o=ordenes.find(x=>x.id===id);if(!o)return;
+window.exportarFacturaPreparada=id=>{if(!esJefe())return aviso("Solo el jefe puede descargar la factura preparada.");const o=ordenes.find(x=>x.id===id);if(!o)return;
  const datos={tipo:"factura_preparada_no_emitida",aviso:"BORRADOR para socio VeriFactu/gestor. NO es factura fiscal, no emitida, sin QR ni envío a Hacienda.",
   taller:config.nombre,cliente:o.cliente||"",telefono:o.telefono||"",correo:o.datos?.email||"",matricula:o.matricula,vin:vinRealVisible(o),
   lineas:(o.lineas||[]).map(l=>({concepto:l.concepto,base_sin_iva:r2(l.precio),iva_pct:21})),
@@ -1690,11 +1691,12 @@ function parseAlbaran(texto){
  const items=[];
  for(const l of lineas){
   if(/^(total|iva|base|subtotal|albar|fecha|cliente)/i.test(l))continue;
-  const precios=[...l.matchAll(/(\d{1,4}(?:[.,]\d{2}))\s*€?/g)].map(m=>Number(m[1].replace(",",".")));
+  const RE_PRECIO=/(\d{1,3}(?:\.\d{3})+(?:,\d{2})|\d+(?:[.,]\d{2}))\s*€?/g;
+  const precios=[...l.matchAll(RE_PRECIO)].map(m=>Number(m[1].replace(/\.(?=\d{3}(?:,|$))/g,"").replace(",",".")));
   if(!precios.length)continue;
   const ref=(l.match(/\b(?=[A-Z0-9-]*\d)[A-Z0-9]{6,}\b/i)||[])[0]||"";
   const cantM=l.match(/(?:^|\s)(\d{1,2})\s*(?:x|ud|uds|unidades)\b/i);
-  const nombre=l.replace(/(\d{1,4}[.,]\d{2})\s*€?/g," ").replace(ref," ").replace(/\s{2,}/g," ").replace(/^[\s\-·|]+|[\s\-·|:]+$/g,"").trim();
+  const nombre=l.replace(RE_PRECIO," ").replace(ref," ").replace(/\b\d{1,2}\s*(?:x|ud|uds|unidades)\b/i," ").replace(/\s{2,}/g," ").replace(/^[\s\-·|]+|[\s\-·|:]+$/g,"").trim();
   if(nombre.length<3&&!ref)continue;
   items.push({nombre:nombre||("Pieza "+ref),referencia:ref.toUpperCase(),cantidad:cantM?Number(cantM[1]):1,precio:precios[precios.length-1]});
  }
@@ -1720,7 +1722,7 @@ window.abrirAlbaran=(cocheId)=>{
    <div><label>Pieza</label><input data-c="nombre" value="${esc(x.nombre)}"></div><div class="pdf-numeros">
    <div><label>Referencia</label><input data-c="referencia" value="${esc(x.referencia||"")}"></div>
    <div><label>Cantidad</label><input data-c="cantidad" inputmode="decimal" value="${esc(x.cantidad??1)}"></div>
-   <div><label>Precio €</label><input data-c="precio" inputmode="decimal" value="${esc(String(x.precio??"").replace(".",","))}"></div>
+   <div><label>Coste total línea €</label><input data-c="precio" inputmode="decimal" value="${esc(String(x.precio??"").replace(".",","))}"></div>
    <button class="small" type="button" onclick="this.closest('[data-alb]').remove()">Quitar</button></div></div>`).join("")}</div>
   <p><button class="primary" id="alb-confirmar" type="button">✓ Confirmar: entra en Piezas</button></p>`;
   sal.querySelector("#alb-confirmar").onclick=async(ev)=>{
@@ -2171,7 +2173,7 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=71",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=72",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -2261,24 +2263,24 @@ function resumenRentabilidad(lista){
 // Todo con datos reales del coche y coste/día que pone el jefe en Ajustes.
 // Si falta coste/día, horas o coste de piezas: se dice, no se inventa.
 function tiempoParado(o,ahora=Date.now()){
- const r=resumenTareas(o);let motivo="",desde=null;
+ const r=resumenTareas(o);let motivo="",desde=null,parado=false;
  const sinAprobar=r.bloqueadas.filter(t=>!t.aprobada);
  const piezasBloq=(o.piezas||[]).filter(x=>piezaBloquea(x));
- if(seguroBloquea(o)){motivo="esperando autorización del seguro";desde=o.datos?.seguro?.actualizado_at||o.created_at;}
- else if(sinAprobar.length){motivo="esperando aprobación del cliente";desde=o.datos?.presupuesto_enviado_at||o.created_at;}
+ if(seguroBloquea(o)){motivo="esperando autorización del seguro";desde=o.datos?.seguro?.actualizado_at||o.created_at;parado=true;}
+ else if(sinAprobar.length){motivo="esperando aprobación del cliente";desde=o.datos?.presupuesto_enviado_at||o.created_at;parado=true;}
  else if(piezasBloq.length){motivo="esperando pieza: "+piezasBloq.map(x=>x.nombre).join(", ");
-  desde=piezasBloq.map(x=>x.fecha_pedida||x.creada_at).filter(Boolean).sort()[0]||o.created_at;}
- else if(cocheAbierto(o)){motivo=o.estado==="listo"?"listo, esperando recogida":"en el taller";desde=o.created_at;}
- else return{motivo:"cerrado",desde:o.datos?.cerrado_at||null,horas:0};
+  desde=piezasBloq.map(x=>x.fecha_pedida||x.creada_at).filter(Boolean).sort()[0]||o.created_at;parado=true;}
+ else if(cocheAbierto(o)){parado=o.estado==="listo";motivo=parado?"listo, esperando recogida":"en el taller, en trabajo (no parado)";desde=o.created_at;}
+ else return{motivo:"cerrado",desde:o.datos?.cerrado_at||null,horas:0,parado:false};
  const t=desde?new Date(desde).getTime():NaN;
  const horas=Number.isFinite(t)?Math.max(0,(ahora-t)/3600000):null;
- return{motivo,desde:desde||null,horas};
+ return{motivo,desde:desde||null,horas,parado};
 }
 function fmtParado(h){if(h==null)return"sin fecha para contar";if(h<1)return Math.round(h*60)+" min";if(h<48)return fmtHoras(h);const d=h/24;return (Math.round(d*10)/10).toString().replace(".",",")+" días ("+fmtHoras(h)+")";}
 function dineroCoche(o,cfg,ahora=Date.now()){
  const tp=tiempoParado(o,ahora),rent=rentabilidadCoche(o);
  const costeDiaCent=aCent(cfg?.coste_dia_parado);
- const costeParadoCent=(costeDiaCent>0&&tp.horas!=null)?Math.round(costeDiaCent*tp.horas/24):null;
+ const costeParadoCent=(tp.parado&&costeDiaCent>0&&tp.horas!=null)?Math.round(costeDiaCent*tp.horas/24):null;
  const margenCent=rent.calculable?rent.beneficioTotalCent:null;
  const margenNetoCent=(margenCent!=null&&costeParadoCent!=null)?margenCent-costeParadoCent:null;
  let semaforo="gris",texto="Sin datos para el semáforo";
@@ -2306,8 +2308,8 @@ function bloqueDineroCoche(o){
  const jefe=esJefe()&&config.modulos?.rentabilidad;
  return `<div class="dinero71"><h3>Dinero de este coche <span class="semaforo71 ${jefe?d.semaforo:"gris"}">${jefe?esc(d.texto):"Tiempo parado"}</span></h3>
  <div class="dinero-grid">
-  <div><span>Tiempo parado</span><b>${esc(fmtParado(d.tp.horas))}</b><span>${esc(d.tp.motivo)}</span></div>
-  ${jefe?`<div><span>Coste de estar parado</span><b>${d.costeParadoCent!=null?eur(deCent(d.costeParadoCent)):"—"}</b><span>${d.costeDiaCent>0?eur(deCent(d.costeDiaCent))+" / día (tu coste en Ajustes)":"Pon tu coste por día parado en Ajustes"}</span></div>
+  <div><span>${d.tp.parado?"Tiempo parado":"Tiempo en el taller"}</span><b>${esc(fmtParado(d.tp.horas))}</b><span>${esc(d.tp.motivo)}</span></div>
+  ${jefe?`<div><span>Coste de estar parado</span><b>${d.costeParadoCent!=null?eur(deCent(d.costeParadoCent)):"—"}</b><span>${!d.tp.parado?"No cuenta: está en trabajo o cerrado":d.costeDiaCent>0?eur(deCent(d.costeDiaCent))+" / día (tu coste en Ajustes)":"Pon tu coste por día parado en Ajustes"}</span></div>
   <div><span>Margen al salir</span><b>${d.margenCent!=null?eur(deCent(d.margenCent)):"No calculable"}</b><span>${d.margenCent!=null?"si cobra todo, antes de gastos generales":"Falta "+esc(d.rent.faltan.join(" y "))}</span></div>
   <div><span>Margen menos parado</span><b>${d.margenNetoCent!=null?eur(deCent(d.margenNetoCent)):"—"}</b><span>${d.margenNetoCent!=null?"lo que deja de verdad si sale ahora":"Necesita margen y coste/día"}</span></div>`:""}
  </div>

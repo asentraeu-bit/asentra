@@ -331,3 +331,6 @@ Albarán foto/PDF OCR revisión 1 toque a Piezas, export clientes/coches Excel/C
 - Seguridad: exportar clientes/coches y factura preparada exigen jefe también en la función, no solo en el botón. Cabeceras en Vercel: nosniff, Referrer-Policy estricta y Permissions-Policy (cámara/micrófono solo la propia app, sin geolocalización).
 - Probado: sintaxis JS app + APIs, JSON de Vercel y casos del parser de albarán. Sin probar en móvil real.
 - Caché `asentra-v72`, service worker `sw.js?v=72`.
+
+## v74 (2026-12-26): Foto/PDF → Presupuesto en un botón
+- En Hoy, botón grande «📷 Foto/PDF → Presupuesto» (no mecánico): abre directo foto/PDF, lee valoración PDF en servidor o foto con OCR local, enseña total con IVA en grande editable por líneas y «Crear y enviar por WhatsApp» (o solo crear). Sin matrícula→VIN real. Caché `asentra-v74`, service worker `sw.js?v=74`. (v73 diseño Mister.M sigue parado, sin tocar.)

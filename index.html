@@ -19,6 +19,7 @@ nav button{background:transparent;font-size:13px;padding:9px 11px;min-height:46p
 .badge.ok{background:#e6f4ea;color:var(--green)}.badge.bad{background:#fdecea;color:var(--red)}.badge.blue{background:#e8f2fd;color:var(--blue)}
 .orden{border-top:1px solid var(--line);padding:15px 0}.orden:first-of-type{border-top:0}.orden b{font-size:17px}
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.kpi{background:#f5f5f7;border-radius:15px;padding:14px}.kpi b{font-size:23px;display:block}.kpi span{color:var(--muted);font-size:13px}
+.total-grande{text-align:center;padding:14px 10px;margin:12px 0;background:var(--blue-soft,#eef5ff);border-radius:18px}.total-grande span{display:block;font-size:13px;font-weight:700;opacity:.75}.total-grande b{font-size:42px;line-height:1.05;letter-spacing:-.02em}.foto-presupuesto{min-height:60px;font-size:18px;margin:12px 0 4px}
 .totales{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.totales div{display:flex;justify-content:space-between;padding:4px 0}.totales .total{font-weight:800;font-size:20px}
 table{width:100%;border-collapse:collapse}td{padding:9px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-weight:700}
 .msg{padding:13px 15px;border-radius:13px;margin-bottom:14px;display:none}.msg.err{display:block;background:#fdecea;color:var(--red)}.msg.ok{display:block;background:#e6f4ea;color:var(--green)}
@@ -2173,7 +2174,7 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=72",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=74",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -3826,6 +3827,7 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
  <div class="hero-fila"><div class="anillo-dia" style="--pct:${pctDia}" role="progressbar" aria-valuenow="${pctDia}" aria-valuemin="0" aria-valuemax="100" aria-label="Coches cerrados hoy"><i><span><b>${pctDia}%</b><span>del día</span></span></i></div>
  <div><h2>${activos.length?activos.length+(activos.length===1?" coche en marcha":" coches en marcha"):"Taller limpio"}</h2><p>${fraseDia}</p></div></div>
  </div>
+ ${esMecanico()?"":'<button class="primary foto-presupuesto" type="button" onclick="abrirImportarPdf(true)">📷 Foto/PDF → Presupuesto</button><p class="sub" style="text-align:center;margin:0 0 8px">Sube la valoración, mira el total y envíalo por WhatsApp.</p>'}
  ${panelHoy(gruposHoy())}
  ${bloqueEnfriandoseHoy()}
  ${filtradosHoy(gruposHoy())}
@@ -3961,27 +3963,36 @@ window.cerrarImportarPdf=function(){
  document.getElementById("importar-pdf-fondo")?.remove();
  document.body.classList.remove("con-hoja");
 };
-window.abrirImportarPdf=function(){
+window.abrirImportarPdf=function(auto){
  cerrarImportarPdf();
  const fondo=document.createElement("div");fondo.className="cambio-fondo";fondo.id="importar-pdf-fondo";
  fondo.setAttribute("role","dialog");fondo.setAttribute("aria-modal","true");fondo.setAttribute("aria-label","Importar PDF");
  fondo.innerHTML=`<section class="cambio-hoja"><div class="cambio-cabecera"><div><div class="eyebrow">Importar PDF</div>
- <h2>Valoración o presupuesto en PDF</h2><p class="sub">Sube el PDF de tu programa de valoración. Asentra lee coche, cliente, piezas, mano de obra e importes y te lo deja revisar antes de crear la orden. Nada se crea solo.</p></div>
+ <h2>Foto/PDF → Presupuesto</h2><p class="sub">Sube foto o PDF de la valoración. Asentra lee coche, cliente, piezas e importes, te enseña el total grande y lo revisas antes de enviar. Nada se crea solo.</p></div>
  <button class="cerrar-hoja" type="button" aria-label="Cerrar" onclick="cerrarImportarPdf()">×</button></div>
- <input id="pdf-importar" type="file" accept="application/pdf,.pdf" style="display:none">
- <button class="primary" id="pdf-elegir" type="button">Elegir PDF</button>
+ <input id="pdf-importar" type="file" accept="image/*,application/pdf,.pdf" capture="environment" style="display:none">
+ <button class="primary" id="pdf-elegir" type="button">📷 Foto / PDF</button>
  <div id="pdf-salida" style="margin-top:12px"></div></section>`;
  document.body.appendChild(fondo);
  document.body.classList.add("con-hoja"); // un solo scroll: el de la hoja
  fondo.addEventListener("click",e=>{if(e.target===fondo)cerrarImportarPdf();});
  const input=fondo.querySelector("#pdf-importar"),sal=fondo.querySelector("#pdf-salida"),btnElegir=fondo.querySelector("#pdf-elegir");
- btnElegir.onclick=()=>{if(!btnElegir.disabled)input.click();};
+ btnElegir.onclick=()=>{if(!btnElegir.disabled)input.click();};if(auto)setTimeout(()=>input.click(),50);
  input.onchange=async()=>{
   const f=input.files[0];if(!f)return;
   if(f.size>10*1024*1024){sal.innerHTML='<p class="sub">PDF demasiado grande (máx. 10 MB).</p>';return;}
-  btnElegir.disabled=true;btnElegir.textContent="Leyendo el PDF…";
-  sal.innerHTML='<p class="sub">Leyendo el PDF…</p>';
+  btnElegir.disabled=true;btnElegir.textContent="Leyendo…";
+  sal.innerHTML='<p class="sub">Leyendo…</p>';
   try{
+   if(!/\.pdf$/i.test(f.name)&&f.type!=="application/pdf"){
+    await cargarOCR();const url=URL.createObjectURL(f);
+    try{const res=await Tesseract.recognize(url,"spa+eng");const a=parseAlbaran(res.data.text);
+     pintarRevisionPdf(fondo,{matricula:"",cliente:"",telefono:"",km:"",vin:"",vehiculo:"",averia:"",nombre:f.name,
+      dudosos:["Foto leída en el móvil: comprueba matrícula, teléfono y si los precios llevan IVA (aquí van sin IVA)."],
+      lineas:a.items.map(x=>({concepto:x.nombre,referencia:x.referencia,tipo:"pieza",cantidad:x.cantidad,precio:x.precio,precio_unitario:x.cantidad?Math.round(x.precio/x.cantidad*100)/100:x.precio}))});}
+    finally{URL.revokeObjectURL(url);}
+    return;
+   }
    const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(f);});
    const r=await fetch("/api/importar-pdf",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({sesion,pdf_base64:b64,nombre:f.name})});
@@ -3990,7 +4001,7 @@ window.abrirImportarPdf=function(){
     <div class="acciones"><button class="small" type="button" onclick="cerrarImportarPdf();vista='nueva';pintar()">Ir a Recepción manual</button></div></div>`;return;}
    pintarRevisionPdf(fondo,d);
   }catch(e){sal.innerHTML='<p class="sub">'+esc(e.message)+'</p>';}
-  finally{btnElegir.disabled=false;btnElegir.textContent="Elegir otro PDF";}
+  finally{btnElegir.disabled=false;btnElegir.textContent="📷 Otra foto / PDF";}
  };
 };
 function pintarRevisionPdf(fondo,d){
@@ -4013,7 +4024,7 @@ function pintarRevisionPdf(fondo,d){
   ${l.dudosa?'<p class="sub">⚠ Sin referencia en el PDF: compruébala antes de pedir.</p>':""}
   ${l.tipo==="pieza"?'<p class="sub">Esta pieza bloquea solo esta línea, no todo el coche.</p>':""}
  </div>`;
- sal.innerHTML=`<h3>Revisa antes de crear</h3>
+ sal.innerHTML=`<h3>Revisa antes de enviar</h3><div class="total-grande"><span>Total con IVA</span><b id="pdf-total-grande">—</b></div>
  ${d.iva_incluido_detectado?'<div class="piezas-auto"><b>IVA incluido detectado:</b> las líneas del PDF llevaban IVA y ya están pasadas a sin IVA (÷1,21). Revisa cantidad, unitario y total de cada línea.</div>':""}
  ${d.dudosos?.length?`<div class="piezas-auto"><b>Dudoso, míralo:</b><ul>${d.dudosos.map(x=>"<li>"+esc(x)+"</li>").join("")}</ul></div>`:""}
  <div class="row"><div><label>Matrícula *</label><input id="pdf-matricula" value="${esc(d.matricula)}"></div>
@@ -4029,7 +4040,7 @@ function pintarRevisionPdf(fondo,d){
  <div class="totales" id="pdf-totales"></div>
  ${d.totales&&(d.totales.total!=null)?`<p class="sub">En el PDF: base ${eur(d.totales.base)} · IVA ${eur(d.totales.iva)} · total <b>${eur(d.totales.total)}</b>${d.totales.base_inferida?" (base deducida del total)":""}</p>`:""}
  <label class="check"><input type="checkbox" id="pdf-autorizacion"><span>Autorización ya registrada: al crear exigirá PIN del jefe y motivo (o déjala sin marcar y aprueba con firma/enlace en la ficha)</span></label>
- <p><button class="primary" id="pdf-crear" type="button">Crear coche con estas líneas</button></p>`;
+ <p><button class="primary" id="pdf-crear-enviar" type="button">Crear y enviar por WhatsApp</button></p><p><button class="small" id="pdf-crear" type="button" style="width:100%">Solo crear, sin enviar</button></p>`;
  const cantidadDe=el=>{const n=Number(String(el.querySelector('[data-c="cantidad"]').value).replace(",","."));return Number.isFinite(n)&&n>0?n:0;};
  const leerPdf=()=>[...sal.querySelectorAll("[data-pdf-linea]")].map(el=>{
   const cantidad=cantidadDe(el);
@@ -4043,6 +4054,7 @@ function pintarRevisionPdf(fondo,d){
    precio:totalLinea>0?totalLinea:Math.round(cantidad*unitario*100)/100};
  }).filter(l=>l.concepto&&l.precio>0);
  const pintarTot=()=>{const t=totales(leerPdf());
+  const tg=sal.querySelector("#pdf-total-grande");if(tg)tg.textContent=eur(t.total);
   sal.querySelector("#pdf-totales").innerHTML=`<div><span>Base</span><span>${eur(t.base)}</span></div><div><span>IVA 21%</span><span>${eur(t.iva)}</span></div><div class="total"><span>Total</span><span>${eur(t.total)}</span></div>`;};
  const enganchar=el=>{
   el.querySelectorAll("input,select").forEach(i=>i.oninput=()=>{
@@ -4068,7 +4080,7 @@ function pintarRevisionPdf(fondo,d){
  sal.querySelector("#pdf-add").onclick=()=>{
   const div=document.createElement("div");div.innerHTML=filaLinea({concepto:"",referencia:"",tipo:"pieza",cantidad:1,precio_unitario:"",precio:""},Date.now());
   const el=div.firstElementChild;sal.querySelector("#pdf-lineas").appendChild(el);enganchar(el);};
- sal.querySelector("#pdf-crear").onclick=async(ev)=>{
+ const crearDesdePdf=async(ev,enviar)=>{
   const btn=ev.currentTarget;
   if(btn.disabled)return;
   btn.disabled=true;btn.textContent="Creando coche…";
@@ -4103,10 +4115,13 @@ function pintarRevisionPdf(fondo,d){
      fotos:[],firma:"",cobro:{aseguradora:0,franquicia:0,cliente:t.total},importado_pdf:{nombre:d.nombre||"",cuando:new Date().toISOString(),totales_pdf:d.totales||null,iva_incluido_detectado:!!d.iva_incluido_detectado}},
     historial:[{cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Orden importada de PDF",porque:"Revisada línea a línea antes de crear"+(d.iva_incluido_detectado?" · IVA incluido detectado y pasado a sin IVA":"")}]};
    const creado=await guardarCreacion(o);cerrarImportarPdf();detalleId=creado.id;vista="ordenes";pintar();
-   aviso("Coche creado desde el PDF: "+ls.length+" líneas, "+piezas.length+" piezas enlazadas a su línea.",true);
+   aviso("Presupuesto creado: "+eur(t.total)+" con IVA.",true);
+   if(enviar){if(soloEnMovil(creado))aviso("Sin cobertura: el enlace aún no funciona. Al volver la red, envíalo desde la ficha.");else pedirAprobacionWA(creado.id);}
   }catch(e){aviso(e.message);}
-  finally{if(document.body.contains(btn)){btn.disabled=false;btn.textContent="Crear coche con estas líneas";}}
+  finally{if(document.body.contains(btn)){btn.disabled=false;btn.textContent=enviar?"Crear y enviar por WhatsApp":"Solo crear, sin enviar";}}
  };
+ sal.querySelector("#pdf-crear").onclick=ev=>crearDesdePdf(ev,false);
+ sal.querySelector("#pdf-crear-enviar").onclick=ev=>crearDesdePdf(ev,true);
 }
 
 function pintarNueva(){

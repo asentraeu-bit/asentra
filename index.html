@@ -1216,6 +1216,37 @@ nav button{min-height:56px}
 .hoy76-mas>summary::-webkit-details-marker{display:none}
 @media(max-width:430px){.hoy76-escena{border-radius:28px;min-height:min(74svh,600px)}.hoy76-cuerpo{padding:24px 16px 8px}.hoy76-numero{font-size:88px}.hoy76-vidrio{margin:16px 16px 8px}.hoy76-siguiente{flex-wrap:wrap}.hoy76-siguiente button{width:100%}}
 @media(prefers-reduced-transparency:reduce){.hoy76-vidrio,.hoy76-taller,.hoy76-dia,.hoy76-filtros button{background:rgba(4,18,38,.94);-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* ===== v77 Agenda visual de elevadores: carriles, vidrio, luz ambiental ===== */
+.agenda77{margin:0 0 24px}
+.agenda77-escena{position:relative;overflow:hidden;border-radius:32px;color:#fff;isolation:isolate;background:#050d1d;box-shadow:0 32px 80px rgba(3,16,38,.45),0 4px 16px rgba(3,16,38,.25);padding:24px 16px 16px}
+.agenda77-fondo{position:absolute;inset:0;z-index:-2;background:radial-gradient(520px 340px at 88% -6%,rgba(255,183,77,.50),transparent 58%),radial-gradient(620px 460px at -12% 18%,rgba(0,122,255,.60),transparent 62%),radial-gradient(420px 300px at 72% 92%,rgba(48,209,88,.26),transparent 60%),linear-gradient(165deg,#0a2a5e 0%,#061633 48%,#030a18 100%)}
+.agenda77-fondo:before{content:"";position:absolute;inset:0;background:linear-gradient(112deg,transparent 0 42%,rgba(255,255,255,.13) 47%,transparent 54%),linear-gradient(78deg,transparent 0 62%,rgba(125,211,252,.15) 68%,transparent 76%)}
+.agenda77-eyebrow{font-size:13px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:#bcd9ff}
+.agenda77-numero{font-size:64px;line-height:.95;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;text-shadow:0 12px 40px rgba(0,0,0,.45)}
+.agenda77-label{font-size:20px;font-weight:800;line-height:1.15;margin-top:8px}
+.agenda77-frase{font-size:16px;line-height:1.4;color:#dceaff;margin:8px 0 0}
+.agenda77-dias{display:flex;gap:8px;overflow-x:auto;padding:16px 0;scrollbar-width:none}
+.agenda77-dias::-webkit-scrollbar{display:none}
+.agenda77-dias button{flex:none;width:auto;min-height:48px;margin:0;padding:8px 16px;border-radius:999px;background:rgba(8,24,48,.42);border:1px solid rgba(255,255,255,.30);color:#fff;font-size:13px;font-weight:700;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.agenda77-dias button[aria-pressed="true"]{background:#fff;color:#061633}
+.agenda77-scroll{overflow-x:auto;border-radius:24px;background:rgba(10,28,52,.48);border:1px solid rgba(255,255,255,.30);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 20px 48px rgba(0,0,0,.30);scrollbar-width:none}
+.agenda77-scroll::-webkit-scrollbar{display:none}
+.agenda77-grid{display:grid;gap:8px;padding:16px;min-width:min-content}
+.agenda77-cab{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#bcd9ff;display:flex;align-items:center;min-height:32px}
+.agenda77-cab b{font-size:20px;color:#fff;letter-spacing:0;text-transform:none;margin-right:8px}
+.agenda77-hora{font-size:13px;font-weight:800;color:#bcd9ff;font-variant-numeric:tabular-nums;padding-top:8px}
+.agenda77-celda{min-height:72px}
+.agenda77-bloque{width:100%;height:100%;min-height:72px;margin:0;text-align:left;border-radius:16px;border:1px solid rgba(255,255,255,.45);background:linear-gradient(160deg,rgba(255,255,255,.96),rgba(219,234,255,.88));color:#061633;padding:8px 16px;box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.agenda77-bloque .mat{display:block;font-size:20px;font-weight:800;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agenda77-bloque .det{display:block;font-size:13px;font-weight:700;color:#33507e;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agenda77-bloque.solapa{border-color:#ffb4ab;background:linear-gradient(160deg,#fff1f0,#ffd9d4)}
+.agenda77-libre{width:100%;height:100%;min-height:72px;margin:0;border-radius:16px;border:1px dashed rgba(255,255,255,.42);background:rgba(255,255,255,.06);color:#dceaff;font-size:13px;font-weight:800}
+.agenda77-libre:active{background:rgba(255,255,255,.18)}
+.agenda77-vacio{padding:24px 16px;border-radius:24px;background:rgba(10,28,52,.48);border:1px solid rgba(255,255,255,.30);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+.agenda77-vacio .agenda77-label{margin-top:0}
+@media(max-width:430px){.agenda77-escena{border-radius:28px;padding:24px 16px 16px}.agenda77-numero{font-size:56px}}
+@media(prefers-reduced-transparency:reduce){.agenda77-scroll,.agenda77-vacio,.agenda77-dias button{background:rgba(4,18,38,.94);-webkit-backdrop-filter:none;backdrop-filter:none}}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -2340,7 +2371,7 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=76",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=77",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -6196,6 +6227,41 @@ window.rechazarSolicitudCita=async id=>{
  try{await guardar(o);pintar();aviso("Solicitud rechazada. Nada se ha enviado solo.",true);}
  catch(e){aviso(e.message);}
 };
+
+let agendaOffset=0;
+window.agendaDia=n=>{agendaOffset=n;pintarAgenda();};
+window.crearCitaHueco=(elevador,iso)=>{vista="nueva";pintar();const c=document.getElementById("cita"),e=document.getElementById("elevador");if(c)c.value=iso;if(e)e.value=elevador;const d=c&&c.closest("details");if(d)d.open=true;if(c)c.scrollIntoView({behavior:"smooth",block:"center"});aviso("Hueco en "+elevador+" a las "+iso.slice(11,16)+". Rellena la matrícula y crea el coche: la cita queda puesta en ese elevador.",true);};
+function agendaVisual77(citas){
+ const base=new Date();base.setHours(0,0,0,0);
+ const dia=new Date(base.getTime()+agendaOffset*86400000);
+ const mismoDia=d=>d.getFullYear()===dia.getFullYear()&&d.getMonth()===dia.getMonth()&&d.getDate()===dia.getDate();
+ const delDia=citas.filter(o=>mismoDia(new Date(o.datos.cita)));
+ const carriles=["Elevador 1","Elevador 2"];
+ if(delDia.some(o=>(o.datos.elevador||"Sin elevador")==="Sin elevador"))carriles.push("Sin elevador");
+ const horas=[];for(let h=8;h<=19;h++)horas.push(h);
+ const pad2=n=>String(n).padStart(2,"0");
+ const isoHueco=h=>dia.getFullYear()+"-"+pad2(dia.getMonth()+1)+"-"+pad2(dia.getDate())+"T"+pad2(h)+":00";
+ const celdasOcupadas=new Set(delDia.filter(o=>(o.datos.elevador||"Sin elevador")!=="Sin elevador").map(o=>o.datos.elevador+"|"+new Date(o.datos.cita).getHours()));const libres=horas.length*2-celdasOcupadas.size;
+ const nombreDia=agendaOffset===0?"Hoy":agendaOffset===1?"Mañana":dia.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"});
+ const chips=[0,1,2,3,4,5,6].map(n=>{const d=new Date(base.getTime()+n*86400000);const t=n===0?"Hoy":n===1?"Mañana":d.toLocaleDateString("es-ES",{weekday:"short",day:"numeric"});return `<button type="button" aria-pressed="${agendaOffset===n}" onclick="agendaDia(${n})">${esc(t)}</button>`;}).join("");
+ const celda=(e,h)=>{
+  const enHora=delDia.filter(o=>(o.datos.elevador||"Sin elevador")===e&&new Date(o.datos.cita).getHours()===h);
+  if(!enHora.length)return `<div class="agenda77-celda"><button type="button" class="agenda77-libre" onclick="crearCitaHueco('${e}','${isoHueco(h)}')">+ Libre ${pad2(h)}:00</button></div>`;
+  return `<div class="agenda77-celda">${enHora.map(o=>{const d=new Date(o.datos.cita);const solapa=citas.some(x=>x.id!==o.id&&(x.datos.elevador||"Sin elevador")===e&&Math.abs(new Date(x.datos.cita)-d)<3600000);return `<button type="button" class="agenda77-bloque${solapa?" solapa":""}" onclick="abrir('${o.id}')"><span class="mat">${esc(o.matricula)}</span><span class="det">${pad2(d.getHours())}:${pad2(d.getMinutes())} · ${esc(ESTADOS[o.estado]||o.estado||"")}${solapa?" · SOLAPA":""}</span><span class="det">${esc(o.cliente||o.averia||"")}</span></button>`;}).join("")}</div>`;
+ };
+ return `<div class="agenda77"><div class="agenda77-escena"><div class="agenda77-fondo"></div>
+ <div class="agenda77-eyebrow">Agenda · ${esc(nombreDia)}</div>
+ <div class="agenda77-numero">${delDia.length}</div>
+ <div class="agenda77-label">${delDia.length===1?"coche en elevador":"coches en elevador"}</div>
+ <p class="agenda77-frase">${libres>0?libres+" huecos libres de una hora. Toca un hueco y la cita se crea en ese elevador.":"Sin huecos libres en los elevadores este día."}</p>
+ <div class="agenda77-dias">${chips}</div>
+ <div class="agenda77-scroll"><div class="agenda77-grid" style="grid-template-columns:48px repeat(${carriles.length},minmax(176px,1fr))">
+ <div class="agenda77-cab"></div>${carriles.map(e=>`<div class="agenda77-cab"><b>${esc(e.replace("Elevador ",""))}</b>${e==="Sin elevador"?"sin elevador":"elevador"}</div>`).join("")}
+ ${horas.map(h=>`<div class="agenda77-hora">${pad2(h)}:00</div>${carriles.map(e=>celda(e,h)).join("")}`).join("")}
+ </div></div>
+ ${citas.length?"":'<div class="agenda77-vacio" style="margin-top:16px"><div class="agenda77-label">Todavía no hay citas</div><p class="agenda77-frase">Los elevadores ya están listos: toca cualquier hueco libre y crea el coche con su cita puesta. También puedes poner la cita al crear la recepción.</p></div>'}
+ </div></div>`;
+}
 function pintarAgenda(){
  const citas=ordenes.filter(o=>o.datos?.cita).sort((a,b)=>new Date(a.datos.cita)-new Date(b.datos.cita));
  const solicitudes=ordenes.filter(o=>o.datos?.cita_solicitud?.estado==="pendiente")
@@ -6204,7 +6270,7 @@ function pintarAgenda(){
  // Un enlace por coche/cliente ya conocido: no es un enlace público abierto.
  const vistos=new Set(),clientesCita=[];
  for(const o of ordenes){const k=normMatricula(o.matricula);if(soloEnMovil(o)||vistos.has(k))continue;vistos.add(k);clientesCita.push(o);if(clientesCita.length>=30)break;}
- document.getElementById("app").innerHTML=`<section class="card"><h2>Agenda por elevador</h2>
+ document.getElementById("app").innerHTML=`${agendaVisual77(citas)}<section class="card"><h2>Solicitudes y enlaces de cita</h2>
  <div class="solicitud-cita"><h3 style="margin-top:0">Solicitudes de cita pendientes (${solicitudes.length})</h3>
  ${solicitudes.map(o=>{const sol=o.datos.cita_solicitud,oc=ocupacionCita(ordenes,sol.cuando,o.id);return`<div class="orden">
   <b>${fecha(sol.cuando)}</b> · ${esc(sol.servicio)} · ${esc(sol.matricula)}<br>
@@ -6228,8 +6294,8 @@ function pintarAgenda(){
  <button class="small" id="cita-qr" type="button">QR de cita</button>
  <button class="small" id="cita-wa" type="button">WhatsApp con el enlace</button></div>
  <div id="cita-qr-zona"></div>`:'<p class="sub">Primero crea un coche en Recepción: su enlace personal servirá también para pedir cita.</p>'}
- ${["Elevador 1","Elevador 2","Sin elevador"].map(e=>`<h3>${e}</h3>${citas.filter(o=>(o.datos.elevador||"Sin elevador")===e).map(o=>`<div class="orden"><b>${fecha(o.datos.cita)}</b> · ${esc(o.matricula)} · ${esc(o.cliente||"")}${o.datos.mecanico?" · "+esc(o.datos.mecanico):""}${o.datos.cita_solicitud?.estado==="confirmada"&&o.datos.cita===o.datos.cita_solicitud.cuando?' <span class="badge blue">Pedida por el cliente</span>':""}${citas.some(x=>x.id!==o.id&&(x.datos.elevador||"Sin elevador")===e&&Math.abs(new Date(x.datos.cita)-new Date(o.datos.cita))<3600000)?' <span class="badge bad">Solapa con otro coche</span>':""}<div class="acciones"><button class="small" onclick="abrir('${o.id}')">Abrir</button></div></div>`).join("")||'<p class="sub">Libre.</p>'}`).join("")}
- <p class="sub">Las citas también se pueden poner al crear la recepción.</p></section>`;
+ <details class="ayuda"><summary>Lista completa de citas por elevador</summary>${["Elevador 1","Elevador 2","Sin elevador"].map(e=>`<h3>${e}</h3>${citas.filter(o=>(o.datos.elevador||"Sin elevador")===e).map(o=>`<div class="orden"><b>${fecha(o.datos.cita)}</b> · ${esc(o.matricula)} · ${esc(o.cliente||"")}${o.datos.mecanico?" · "+esc(o.datos.mecanico):""}${o.datos.cita_solicitud?.estado==="confirmada"&&o.datos.cita===o.datos.cita_solicitud.cuando?' <span class="badge blue">Pedida por el cliente</span>':""}${citas.some(x=>x.id!==o.id&&(x.datos.elevador||"Sin elevador")===e&&Math.abs(new Date(x.datos.cita)-new Date(o.datos.cita))<3600000)?' <span class="badge bad">Solapa con otro coche</span>':""}<div class="acciones"><button class="small" onclick="abrir('${o.id}')">Abrir</button></div></div>`).join("")||'<p class="sub">Libre.</p>'}`).join("")}
+ <p class="sub">Las citas también se pueden poner al crear la recepción.</p></details></section>`;
  document.querySelectorAll("[data-wa-cita-confirmada]").forEach(b=>b.onclick=()=>{
   const o=ordenes.find(x=>String(x.id)===String(b.dataset.waCitaConfirmada)),sol=o?.datos?.cita_solicitud;
   if(!o||!sol)return;

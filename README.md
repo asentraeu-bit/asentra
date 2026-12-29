@@ -334,3 +334,7 @@ Albarán foto/PDF OCR revisión 1 toque a Piezas, export clientes/coches Excel/C
 
 ## v74 (2026-12-26): Foto/PDF → Presupuesto en un botón
 - En Hoy, botón grande «📷 Foto/PDF → Presupuesto» (no mecánico): abre directo foto/PDF, lee valoración PDF en servidor o foto con OCR local, enseña total con IVA en grande editable por líneas y «Crear y enviar por WhatsApp» (o solo crear). Sin matrícula→VIN real. Caché `asentra-v74`, service worker `sw.js?v=74`. (v73 diseño Mister.M sigue parado, sin tocar.)
+
+
+## v75 (2026-12-29): sistema de diseño en todo Asentra
+- Pasada autorizada por Issam desde el reel de diseño: número importante grande primero (Hoy, panel, total Foto/PDF, precio Piezas, matrícula Mecánico), cuadrícula de 8 puntos, solo 4 tamaños principales (13/16/20/40), foto del coche protagonista en la ficha con datos en vidrio cuando hay foto, tarjetas/hojas/nav en vidrio y luz ambiental sutil azul/verde sobre fondo claro. Legible con luz, botones grandes, móvil primero y una acción principal por pantalla. Sin tocar flujos: Hoy Foto/PDF→Presupuesto, Recepción, Coches, Piezas Buscar/Guardar/Comprar en su web, ficha Hecho→Avisado→Cobrar→Resumen→Cerrar y mecánico sin precios. Caché `asentra-v75`, service worker `sw.js?v=75`. (v73 diseño Mister.M sigue parado, sin tocar.)

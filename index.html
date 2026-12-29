@@ -1050,6 +1050,129 @@ a.btn.proveedor-abrir{background:var(--blue-soft);color:var(--blue)}
 .caja-hoy button{width:100%;min-height:48px;margin-top:8px}
 @media(prefers-reduced-motion:reduce){#app.vista-entra,.celebracion,.celebracion .check-grande{animation:none!important}}
 .dinero71{background:#111827;color:#fff;border-radius:16px;padding:14px 16px;margin:10px 0}.dinero71 h3{color:#fff;margin:0 0 8px}.dinero71 .sub{color:#d1d5db}.dinero-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dinero-grid b{font-size:20px;display:block}.semaforo71{display:inline-block;padding:4px 10px;border-radius:999px;font-weight:800}.semaforo71.verde{background:#dcfce7;color:#166534}.semaforo71.ambar{background:#fef3c7;color:#92400e}.semaforo71.rojo{background:#fee2e2;color:#991b1b}.semaforo71.gris{background:#e5e7eb;color:#374151}.enfriandose{background:#fff7ed;border:1px solid #fed7aa;border-radius:14px;padding:12px;margin:10px 0}.revision-item{display:flex;gap:10px;align-items:center;min-height:44px}
+
+/* ===== v75 sistema de diseño (reel aprobado por Issam, adaptado a taller) =====
+   1 número grande primero · 2 cuadrícula 8pt · 3 solo 4 tamaños (13/16/20/40)
+   4 foto protagonista · 5 vidrio en capas · 6 luz ambiental sutil, legible con luz */
+:root{--t1:13px;--t2:16px;--t3:20px;--t4:40px;--s1:8px;--s2:16px;--s3:24px;--s4:32px;
+ --glass:rgba(255,255,255,.88);--glass-line:rgba(255,255,255,.65);
+ --sh-v75:0 16px 40px rgba(16,42,84,.10),0 2px 8px rgba(16,42,84,.06);--r-v75:24px}
+body{background:
+ radial-gradient(560px 380px at 12% -80px,rgba(0,113,227,.20),transparent 62%),
+ radial-gradient(520px 360px at 105% 8%,rgba(48,209,88,.14),transparent 60%),
+ radial-gradient(700px 500px at 50% 115%,rgba(255,159,10,.10),transparent 62%),
+ linear-gradient(180deg,#eaf2fd 0,#f2f2f7 320px,#f2f2f7 100%);background-attachment:fixed;
+ font-size:var(--t2);line-height:1.45}
+.wrap{max-width:760px;padding:var(--s2) var(--s2) calc(96px + env(safe-area-inset-bottom))}
+header{margin:var(--s1) 0 var(--s2)}
+.logo{width:48px;height:48px;border-radius:16px;font-size:var(--t3);
+ background:linear-gradient(150deg,#1d4e89,#0066d6 55%,#1d7a35);box-shadow:0 10px 24px rgba(0,80,180,.28)}
+h1{font-size:var(--t3)}h2{font-size:var(--t3);line-height:1.2;margin:0 0 var(--s1)}
+h3{font-size:var(--t2);margin:var(--s3) 0 var(--s1)}
+.sub,label,.eyebrow,.badge,nav button span{font-size:var(--t1)}
+.card{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+ border:1px solid var(--glass-line);border-radius:var(--r-v75);padding:var(--s3) var(--s2);margin-bottom:var(--s2);box-shadow:var(--sh-v75)}
+.card:has(>.hero-vivo),.card:has(>#lista),.card:has(>.piezas-hero){background:transparent;border:0;box-shadow:none;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+button{font-size:var(--t2);min-height:56px;border-radius:16px;padding:var(--s2)}
+.primary,.ficha-principal,.empieza-este,.foto-presupuesto{min-height:64px;font-size:var(--t2);font-weight:800;border-radius:20px;
+ box-shadow:0 12px 28px rgba(0,102,214,.28)}
+.small,.chip{min-height:48px;font-size:var(--t1)}
+input,textarea,select{min-height:56px;font-size:var(--t2);border-radius:16px;padding:var(--s2);background:rgba(255,255,255,.92)}
+nav{background:rgba(250,250,252,.78);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
+ border-top:1px solid rgba(255,255,255,.7);box-shadow:0 -8px 32px rgba(16,42,84,.10)}
+nav button{min-height:56px}
+.hoja,.cambio-hoja{background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border-radius:28px 28px 0 0}
+.msg{background:rgba(28,28,30,.92);color:#fff;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:20px}
+/* Hoy: el número manda */
+.hero-vivo{position:relative;overflow:hidden;border-radius:28px;padding:var(--s3);margin:0 0 var(--s2);color:#fff;
+ background:radial-gradient(420px 260px at 90% -40px,rgba(126,226,168,.55),transparent 60%),
+ radial-gradient(380px 280px at -10% 110%,rgba(64,156,255,.65),transparent 62%),
+ linear-gradient(140deg,#071f42,#0b3a78 55%,#0d5c46);box-shadow:0 20px 44px rgba(7,31,66,.30)}
+.hero-vivo:after{content:"";position:absolute;inset:auto -60px -110px auto;width:240px;height:240px;border-radius:50%;
+ background:rgba(255,255,255,.13);filter:blur(2px)}
+.hero-vivo h2{font-size:var(--t4);line-height:1.02;letter-spacing:-.03em;margin:var(--s1) 0}
+.hero-vivo p{font-size:var(--t2);color:#e6f0ff}
+.anillo-dia{width:104px;height:104px;box-shadow:0 10px 28px rgba(0,0,0,.22)}
+.anillo-dia i{width:84px;height:84px;background:rgba(7,31,66,.88)}
+.anillo-dia b{font-size:var(--t3)}
+.hero-chips{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s1);margin-top:var(--s2);border:0;padding:0}
+.hero-chips span{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:16px;
+ padding:var(--s1);font-size:var(--t1);color:#dceaff;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.hero-chips b{font-size:var(--t3);color:#fff}
+.hoy-panel{gap:var(--s1)}.hoy-panel button{min-height:80px;border-radius:20px;padding:var(--s2);
+ background:var(--glass);border:1px solid var(--glass-line);box-shadow:var(--sh-v75)}
+.hoy-panel b{font-size:var(--t4);line-height:1}.hoy-panel span{font-size:var(--t1)}
+.orden.bandeja,.orden.coche-fila,#listapiezas .orden{background:var(--glass);border:1px solid var(--glass-line);
+ border-radius:var(--r-v75);padding:var(--s2);margin-bottom:var(--s1);box-shadow:var(--sh-v75)}
+.bandeja.primera{padding:var(--s3) var(--s2);border-radius:28px}
+.coche-id b{font-size:var(--t3)}.bandeja-que{font-size:var(--t2)}
+.bandeja.primera .bandeja-que{font-size:var(--t3);font-weight:750}
+.kpis{gap:var(--s1)}.kpi{border-radius:20px;padding:var(--s2);background:rgba(255,255,255,.75)}
+.kpi b{font-size:var(--t3)}.kpi span{font-size:var(--t1)}
+.total-grande{border-radius:24px;padding:var(--s3) var(--s2);
+ background:radial-gradient(300px 160px at 85% 0,rgba(48,209,88,.25),transparent 60%),linear-gradient(140deg,#e8f2fd,#fff)}
+.total-grande b{font-size:var(--t4)}.total-grande span{font-size:var(--t1)}
+/* Recepción y Coches */
+.card.recepcion{padding:var(--s3) var(--s2);border-radius:28px}
+.recepcion h2{font-size:var(--t3)}.recepcion #matricula{font-size:var(--t3);min-height:64px;text-align:center}
+.recepcion-pasos{gap:var(--s1)}.recepcion-pasos span{font-size:var(--t1);padding-top:var(--s1)}
+.crear-fijo{background:rgba(255,255,255,.80);-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);border-radius:24px;padding:var(--s1)}
+.orgullo-ano{background:var(--glass);border:1px solid var(--glass-line);border-radius:var(--r-v75);padding:var(--s2);box-shadow:var(--sh-v75)}
+.orgullo-grid{gap:var(--s1)}.orgullo-grid div{border-radius:16px;padding:var(--s1)}
+.orgullo-grid b{font-size:var(--t3)}.orgullo-grid span{font-size:var(--t1)}
+/* Piezas: precio protagonista */
+.piezas-hero{background:var(--glass);border:1px solid var(--glass-line);border-radius:28px;padding:var(--s3) var(--s2);box-shadow:var(--sh-v75)}
+.piezas-hero h3{font-size:var(--t3)}
+.buscador-grande{gap:var(--s1)}.buscador-grande input{min-height:64px;font-size:var(--t3)}
+.buscador-grande button{min-height:64px;font-size:var(--t2);border-radius:20px}
+.mejor-precio,.resultado-google{border-radius:28px;padding:var(--s3) var(--s2);
+ background:radial-gradient(340px 200px at 90% -30px,rgba(126,226,168,.50),transparent 60%),linear-gradient(140deg,#062d1a,#0b5c34);color:#fff}
+.mejor-precio .importe,.resultado-google .importe{font-size:var(--t4);line-height:1.02}
+.mejor-precio .desde,.resultado-google .desde{font-size:var(--t1)}
+.mejor-precio button,.resultado-acciones .guardar{min-height:64px;border-radius:20px;font-size:var(--t2)}
+.prov-card{background:var(--glass);border:1px solid var(--glass-line);border-radius:var(--r-v75);padding:var(--s2);box-shadow:var(--sh-v75)}
+.prov-card h5{font-size:var(--t3)}.prov-comprar,.prov-pedir{min-height:56px;border-radius:16px;font-size:var(--t2)}
+.precio-fila .importe,.fp-precio .importe{font-size:var(--t3)}
+/* Ficha: foto protagonista con vidrio encima */
+.ficha{padding:var(--s2)}
+.ficha-foto-hero{position:relative;overflow:hidden;border-radius:28px;margin:0 0 var(--s2);min-height:208px;background:#0b2a5b;box-shadow:0 18px 40px rgba(16,42,84,.22)}
+.ficha-foto-hero img{display:block;width:100%;height:248px;object-fit:cover}
+.ficha-foto-hero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 38%,rgba(4,18,38,.72))}
+.ficha-foto-vidrio{position:absolute;left:var(--s2);right:var(--s2);bottom:var(--s2);z-index:1;display:flex;justify-content:space-between;align-items:flex-end;gap:var(--s2);
+ padding:var(--s2);border-radius:20px;color:#fff;background:rgba(10,28,52,.46);border:1px solid rgba(255,255,255,.35);
+ -webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%)}
+.ficha-foto-vidrio b{font-size:var(--t3);letter-spacing:.03em}.ficha-foto-vidrio span{display:block;font-size:var(--t1);color:#dceaff}
+.ficha-foto-vidrio .importe{font-size:var(--t3);font-weight:800;text-align:right;white-space:nowrap}
+.ficha-matricula{font-size:var(--t3)}.ficha-cliente{font-size:var(--t1)}
+.ficha-total b{font-size:var(--t3)}.ficha-total span{font-size:var(--t1)}
+.ficha-pasos .etiqueta{font-size:var(--t1)}.ficha-ahora,.ficha-ayuda{font-size:var(--t1)}
+.ficha-principal{min-height:68px;font-size:var(--t2)}
+.ficha-det{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.6)}
+.ficha-det>summary{min-height:60px;font-size:var(--t2);padding:var(--s1) var(--s2)}
+.ficha-det>summary span{font-size:var(--t1)}
+.fotos{gap:var(--s1)}.fotos img,.foto{border-radius:20px}
+/* Mecánico: matrícula y tarea mandan, sin precios */
+.mec-matricula{font-size:var(--t4);line-height:1.02;letter-spacing:.02em}
+.mec-coche{font-size:var(--t3)}.mec-coche-detalle{font-size:var(--t2)}
+.mec-tarea{font-size:var(--t3);font-weight:800;margin:var(--s1) 0}
+.mec-botones{gap:var(--s1)}.mec-botones button{min-height:96px;font-size:var(--t3);border-radius:24px}
+/* Entrada, cliente y dinero */
+.login-card{border-radius:28px;padding:var(--s4) var(--s3)}
+.login-card h2{font-size:var(--t4);line-height:1.02}
+.pin-input{font-size:var(--t4)!important;min-height:80px}
+.factura-cliente h2{font-size:var(--t4)}.factura-meta{border-radius:20px;padding:var(--s2);gap:var(--s1) var(--s2)}
+.factura-meta span{font-size:var(--t1)}.cliente-aprobar,.cliente-no{min-height:64px;font-size:var(--t2);border-radius:20px}
+.dinero71{border-radius:24px;padding:var(--s3) var(--s2);
+ background:radial-gradient(320px 180px at 90% -30px,rgba(64,156,255,.45),transparent 60%),linear-gradient(140deg,#0b1f3a,#111827)}
+.dinero-grid{gap:var(--s1)}.dinero-grid b{font-size:var(--t3)}
+.rent-kpi{border-radius:20px;padding:var(--s2)}.rent-kpi b{font-size:var(--t3)}.rent-kpi span,.rent-kpi small{font-size:var(--t1)}
+@media(max-width:430px){.wrap{padding-left:var(--s2);padding-right:var(--s2)}
+ .hero-vivo{padding:var(--s3) var(--s2)}.hero-fila{gap:var(--s2)}
+ .anillo-dia{width:88px;height:88px}.anillo-dia i{width:70px;height:70px}
+ .ficha-foto-hero img{height:216px}.card{padding:var(--s3) var(--s2)}}
+@media(max-width:360px){.hero-chips{grid-template-columns:repeat(2,1fr)}}
+@media(prefers-reduced-transparency:reduce){.card,nav,.hoja,.cambio-hoja,.crear-fijo,.ficha-foto-vidrio{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
+ .ficha-foto-vidrio{background:rgba(4,18,38,.92)}}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -2174,7 +2297,7 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=74",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=75",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -4872,6 +4995,7 @@ function pintarDetalle(){
   :pasoActual[0]==="factura"?(o.factura_numero?"Resumen ya emitido. Enviar es otro paso: WhatsApp, correo o QR. Nada se envía solo.":"Emitir crea el documento interno y le da número. Enviar al cliente es un paso aparte, después.")
   :"Cierra el coche y deja los datos listos para tu gestor. Sin envío a Hacienda ni Verifactu.";
  document.getElementById("app").innerHTML=`<section class="card ficha">
+ ${(o.datos?.fotos||[])[0]?`<div class="ficha-foto-hero"><img src="${srcSeguro(o.datos.fotos[0])}" alt="Foto del coche ${esc(o.matricula)}"><div class="ficha-foto-vidrio"><div><span>Foto del coche</span><b>${esc(o.matricula)}</b></div><div class="importe">${eur(o.total)}<span>${faltaCobro>0?"Falta "+eur(faltaCobro):"Cobrado"}</span></div></div></div>`:""}
  <div class="ficha-top">
   <button class="ficha-volver" aria-label="Volver" onclick="detalleId=null;pintar()">←</button>
   <div class="ficha-titulo"><div class="ficha-matricula">${esc(o.matricula)}</div>

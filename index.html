@@ -1173,6 +1173,49 @@ nav button{min-height:56px}
 @media(max-width:360px){.hero-chips{grid-template-columns:repeat(2,1fr)}}
 @media(prefers-reduced-transparency:reduce){.card,nav,.hoja,.cambio-hoja,.crear-fijo,.ficha-foto-vidrio{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
  .ficha-foto-vidrio{background:rgba(4,18,38,.92)}}
+
+/* ===== v76 SOLO Hoy: escena protagonista foto+vidrio (aprobación Issam) ===== */
+.hoy76{margin:0 0 24px}
+.hoy76-escena{position:relative;overflow:hidden;border-radius:32px;min-height:min(72svh,640px);display:flex;flex-direction:column;justify-content:flex-end;color:#fff;isolation:isolate;background:#050d1d;box-shadow:0 32px 80px rgba(3,16,38,.45),0 4px 16px rgba(3,16,38,.25)}
+.hoy76-foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-3}
+.hoy76-fondo{position:absolute;inset:0;z-index:-3;background:
+ radial-gradient(520px 340px at 88% -6%,rgba(255,183,77,.55),transparent 58%),
+ radial-gradient(620px 460px at -12% 22%,rgba(0,122,255,.62),transparent 62%),
+ radial-gradient(420px 300px at 72% 88%,rgba(48,209,88,.28),transparent 60%),
+ linear-gradient(165deg,#0a2a5e 0%,#061633 46%,#030a18 100%)}
+.hoy76-fondo:before{content:"";position:absolute;inset:0;background:
+ linear-gradient(112deg,transparent 0 42%,rgba(255,255,255,.14) 47%,transparent 54%),
+ linear-gradient(78deg,transparent 0 62%,rgba(125,211,252,.16) 68%,transparent 76%)}
+.hoy76-fondo:after{content:"";position:absolute;left:-20%;right:-20%;bottom:-12%;height:46%;background:repeating-linear-gradient(90deg,rgba(255,255,255,.13) 0 1px,transparent 1px 72px),linear-gradient(180deg,transparent,rgba(0,0,0,.55));transform:perspective(420px) rotateX(58deg);transform-origin:bottom;mask-image:linear-gradient(180deg,transparent,#000 45%)}
+.hoy76-escena:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(2,10,24,.18) 0%,transparent 34%,rgba(2,10,24,.55) 68%,rgba(2,10,24,.92) 100%)}
+.hoy76-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:16px}
+.hoy76-taller,.hoy76-dia{font-size:13px;font-weight:700;letter-spacing:.04em;padding:8px 16px;border-radius:999px;background:rgba(8,24,48,.42);border:1px solid rgba(255,255,255,.32);-webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%)}
+.hoy76-cuerpo{padding:24px 24px 16px}
+.hoy76-eyebrow{font-size:13px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:#bcd9ff}
+.hoy76-numero{font-size:96px;line-height:.92;font-weight:800;letter-spacing:-.05em;font-variant-numeric:tabular-nums;text-shadow:0 12px 40px rgba(0,0,0,.45)}
+.hoy76-label{font-size:20px;font-weight:800;line-height:1.15;margin-top:8px}
+.hoy76-frase{font-size:16px;line-height:1.4;color:#dceaff;margin:8px 0 0;max-width:34ch}
+.hoy76-vidrio{margin:16px;padding:16px;border-radius:24px;background:rgba(10,28,52,.48);border:1px solid rgba(255,255,255,.34);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 20px 48px rgba(0,0,0,.32)}
+.hoy76-siguiente{display:flex;align-items:center;gap:16px}
+.hoy76-siguiente .mat{font-size:20px;font-weight:800;letter-spacing:.03em;white-space:nowrap}
+.hoy76-siguiente .que{font-size:13px;color:#dceaff;line-height:1.35}
+.hoy76-siguiente button{flex:none;width:auto;min-height:56px;padding:8px 16px;border-radius:16px;background:#fff;color:#061633;font-size:16px;font-weight:800;border:0}
+.hoy76-foto-btn{width:100%;min-height:64px;margin:16px 0 0;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:20px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.92);color:#061633;font-size:16px;font-weight:800;box-shadow:0 16px 40px rgba(0,0,0,.30)}
+.hoy76-foto-btn svg{width:24px;height:24px}
+.hoy76-filtros{display:flex;gap:8px;overflow-x:auto;padding:0 16px 16px;scrollbar-width:none}
+.hoy76-filtros::-webkit-scrollbar{display:none}
+.hoy76-filtros button{flex:none;width:auto;min-height:48px;margin:0;padding:8px 16px;border-radius:999px;background:rgba(8,24,48,.42);border:1px solid rgba(255,255,255,.30);color:#fff;font-size:13px;font-weight:700;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.hoy76-filtros button b{font-size:16px}
+.hoy76-filtros button[aria-pressed="true"]{background:#fff;color:#061633}
+.hoy76 h3{font-size:20px;margin:24px 0 8px}
+.hoy76 .orden.bandeja{background:transparent;border:0;border-bottom:1px solid rgba(60,60,67,.16);border-radius:0;box-shadow:none;padding:16px 0;margin:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+.hoy76 .bandeja-que{font-size:16px;font-weight:700}
+.hoy76 .coche-id b{font-size:20px}
+.hoy76-mas{margin-top:24px;border-radius:24px;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.65);padding:8px 16px}
+.hoy76-mas>summary{min-height:56px;display:flex;align-items:center;font-size:16px;font-weight:800;cursor:pointer;list-style:none}
+.hoy76-mas>summary::-webkit-details-marker{display:none}
+@media(max-width:430px){.hoy76-escena{border-radius:28px;min-height:min(74svh,600px)}.hoy76-cuerpo{padding:24px 16px 8px}.hoy76-numero{font-size:88px}.hoy76-vidrio{margin:16px 16px 8px}.hoy76-siguiente{flex-wrap:wrap}.hoy76-siguiente button{width:100%}}
+@media(prefers-reduced-transparency:reduce){.hoy76-vidrio,.hoy76-taller,.hoy76-dia,.hoy76-filtros button{background:rgba(4,18,38,.94);-webkit-backdrop-filter:none;backdrop-filter:none}}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -2297,7 +2340,7 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=75",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=76",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -3935,39 +3978,55 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
   return new Date(a.created_at||a.updated_at||0)-new Date(b.created_at||b.updated_at||0);
  });
  const conBloqueo=activos.filter(o=>resumenTareas(o).bloqueadas.length);
- const tareasPueden=activos.reduce((s,o)=>s+resumenTareas(o).pueden.length,0);
- const tareasBloqueadas=activos.reduce((s,o)=>s+resumenTareas(o).bloqueadas.length,0);
  const listos=activos.filter(o=>o.estado==="listo"&&hechoCompleto(o));
  const pendiente=deCent(ordenes.filter(o=>o.estado!=="cobrado").reduce((s,o)=>s+Math.max(0,aCent(o.total)-aCent(pagado(o))),0));
  const hoy=new Date().toDateString();const citas=ordenes.filter(o=>o.datos?.cita&&new Date(o.datos.cita).toDateString()===hoy);
  const cerradosHoy=ordenes.filter(o=>o.datos?.cerrado_at&&new Date(o.datos.cerrado_at).toDateString()===hoy).length;
  const totalDia=activos.length+cerradosHoy;
  const pctDia=totalDia?Math.round(cerradosHoy/totalDia*100):0;
+ const g=gruposHoy();
+ const primero=bandeja[0]||null;
+ const fotoPrimero=primero?(primero.datos?.fotos||[])[0]:"";
+ const accionPrimero=primero?siguienteAccion(primero):null;
+ const numero=conBloqueo.length||activos.length;
+ const labelNumero=!activos.length?"Taller limpio":conBloqueo.length?(conBloqueo.length===1?"coche parado":"coches parados"):(activos.length===1?"coche en marcha":"coches en marcha");
  const fraseDia=!activos.length?(cerradosHoy?"Día limpio. Todo entregado y guardado.":"Sin coches en el taller. Cuando entre uno, recepción en 60 segundos.")
   :listos.length?listos.length===1?"1 coche listo: avisar, cobrar y entregar.":listos.length+" coches listos: avisar, cobrar y entregar."
   :"Una cosa cada vez: la siguiente acción manda.";
- document.getElementById("app").innerHTML=`<section class="card"><div class="hero-vivo"><div class="eyebrow">Hoy en ${esc(nombreTallerVisible(config.nombre))}</div>
- <div class="hero-fila"><div class="anillo-dia" style="--pct:${pctDia}" role="progressbar" aria-valuenow="${pctDia}" aria-valuemin="0" aria-valuemax="100" aria-label="Coches cerrados hoy"><i><span><b>${pctDia}%</b><span>del día</span></span></i></div>
- <div><h2>${activos.length?activos.length+(activos.length===1?" coche en marcha":" coches en marcha"):"Taller limpio"}</h2><p>${fraseDia}</p></div></div>
+ const chip=(k,valor,nombre)=>'<button type="button" data-hoy="'+k+'" aria-pressed="'+(filtroHoy===k)+'"><b>'+valor+'</b> '+nombre+'</button>';
+ const resto=bandeja.slice(1);
+ document.getElementById("app").innerHTML=`<section class="hoy76">
+ <div class="hoy76-escena">
+  ${fotoPrimero?`<img class="hoy76-foto" src="${srcSeguro(fotoPrimero)}" alt="Foto del coche ${esc(primero.matricula)}">`:'<div class="hoy76-fondo" aria-hidden="true"></div>'}
+  <div class="hoy76-top"><span class="hoy76-taller">${esc(nombreTallerVisible(config.nombre))}</span><span class="hoy76-dia">${pctDia}% del día</span></div>
+  <div class="hoy76-cuerpo">
+   <div class="hoy76-eyebrow">Hoy</div>
+   <div class="hoy76-numero">${numero}</div>
+   <div class="hoy76-label">${labelNumero}</div>
+   <p class="hoy76-frase">${fraseDia}</p>
+  </div>
+  ${primero?`<div class="hoy76-vidrio"><div class="hoy76-siguiente">
+    <div style="flex:1;min-width:0"><div class="mat">${esc(primero.matricula)}</div><div class="que">${esc(accionPrimero.que)}</div></div>
+    <button type="button" onclick="${accionPrimero.accion}">${esc(accionPrimero.boton)}</button>
+   </div>
+   ${esMecanico()?"":'<button class="hoy76-foto-btn" type="button" onclick="abrirImportarPdf(true)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto/PDF → Presupuesto</button>'}
+  </div>`:(esMecanico()?"":'<div class="hoy76-vidrio"><button class="hoy76-foto-btn" type="button" style="margin:0" onclick="abrirImportarPdf(true)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto/PDF → Presupuesto</button></div>')}
+  <div class="hoy76-filtros" role="group" aria-label="Resumen de hoy">
+   ${chip("urgente",g.urgente.length,"Urgente")}${chip("entran",g.entran.length,"Entran hoy")}${chip("salen",g.salen.length,"Para salir")}${chip("bloqueados",g.bloqueados.length,"Bloqueados")}${chip("cobrar",esc(eur(deCent(g.cobrar.reduce((s,o)=>s+faltaCobroCent(o),0)))),"Por cobrar")}
+  </div>
  </div>
- ${esMecanico()?"":'<button class="primary foto-presupuesto" type="button" onclick="abrirImportarPdf(true)">📷 Foto/PDF → Presupuesto</button><p class="sub" style="text-align:center;margin:0 0 8px">Sube la valoración, mira el total y envíalo por WhatsApp.</p>'}
- ${panelHoy(gruposHoy())}
  ${bloqueEnfriandoseHoy()}
- ${filtradosHoy(gruposHoy())}
+ ${filtradosHoy(g)}
  <div id="hoy-bandeja" ${filtroHoy?"hidden":""}>
- ${bandeja.length?`<button type="button" class="empieza-este" onclick="abrir('${esc(bandeja[0].id)}')">Empieza por este: ${esc(bandeja[0].matricula)} ›</button>`:""}
- <h3 style="margin:14px 0 4px">Siguiente acción</h3>
- ${bandeja.length?bandeja.slice(0,3).map((o,i)=>tarjetaBandeja(o,i===0)).join("")+(bandeja.length>3?`<div id="hoy-resto" hidden>${bandeja.slice(3).map(o=>tarjetaBandeja(o)).join("")}</div><button class="hoy-ver-resto" id="hoy-ver-resto" type="button" aria-expanded="false">${bandeja.length===4?"Ver 1 coche más":"Ver "+(bandeja.length-3)+" coches más"}</button>`:""):'<div class="vacio limpio"><div class="check-grande">✓</div><b>Día limpio</b>Ningún coche necesita acción. Buen trabajo.<p><button class="primary" onclick="vista=\'nueva\';pintar()">Nueva recepción</button></p></div>'}
+ ${resto.length?`<h3>Después de este</h3>${resto.slice(0,2).map(o=>tarjetaBandeja(o)).join("")}${resto.length>2?`<div id="hoy-resto" hidden>${resto.slice(2).map(o=>tarjetaBandeja(o)).join("")}</div><button class="hoy-ver-resto" id="hoy-ver-resto" type="button" aria-expanded="false">${resto.length===3?"Ver 1 coche más":"Ver "+(resto.length-2)+" coches más"}</button>`:""}`:(bandeja.length?"":'<div class="vacio limpio"><div class="check-grande">✓</div><b>Día limpio</b>Ningún coche necesita acción. Buen trabajo.<p><button class="primary" onclick="vista=\'nueva\';pintar()">Nueva recepción</button></p></div>')}
  </div>
  ${enMarchaAhora()}
  ${["Taller Demo","Tu taller",""].includes(String(config.nombre||"").trim())&&esJefe()?'<p class="sub"><b>Pon el nombre real de tu taller</b> en Más → Ajustes: es el que ve el cliente en su enlace.</p>':""}
  ${bloqueGuiaHoy()}
+ <details class="hoy76-mas"><summary>Todo lo demás</summary>
  <div class="buscador-global"><label for="buscar-global">Buscar en todo el taller</label>
  <input id="buscar-global" type="search" autocomplete="off" placeholder="Matrícula, cliente, teléfono, resumen, pieza o referencia">
  <div id="resultados-global" aria-live="polite"></div></div>
- </section>
- ${esJefe()?bloqueCierreDia():""}
- <section class="card"><h2>Resumen del día</h2>
  <div class="kpis"><div class="kpi"><b>${activos.length}</b><span>coches en taller</span></div>
  <div class="kpi"><b>${conBloqueo.length}</b><span>con tareas bloqueadas</span></div><div class="kpi"><b>${eur(pendiente)}</b><span>pendiente con presupuestos</span></div></div>
  <p class="sub">${citas.length?(citas.length===1?"1 cita hoy.":citas.length+" citas hoy."):"Sin citas hoy."}</p>
@@ -3980,7 +4039,9 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
   <button class="hoy-fila" onclick="vista='piezas';pintar()"><span>Piezas pendientes</span><b>${todasPiezas().filter(x=>piezaBloquea(x.p)).length||""}${todasPiezas().some(x=>piezaRetrasada(x.p))?" · "+todasPiezas().filter(x=>piezaRetrasada(x.p)).length+" con retraso":""}</b><i>›</i></button>
   <button class="hoy-fila" id="refrescarhoy"><span>Actualizar</span><i>›</i></button>
   ${colaPendientes().length?`<button class="hoy-fila" onclick="sincronizarPendientes(true)"><span>Enviar cambios pendientes</span><b>${colaPendientes().length}</b><i>›</i></button>`:""}
- </div></section>`;
+ </div></details>
+ </section>
+ ${esJefe()?bloqueCierreDia():""}`;
  const buscarGlobalEl=document.getElementById("buscar-global");
  if(buscarGlobalEl)buscarGlobalEl.oninput=e=>{
   const caja=document.getElementById("resultados-global");
@@ -3995,7 +4056,7 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
   });
  };
  document.querySelectorAll("#app [data-hoy]").forEach(b=>b.onclick=()=>{filtroHoy=filtroHoy===b.dataset.hoy?"":b.dataset.hoy;const cap=capturarEscrito();pintarHoy();restaurarEscrito(cap);});
- const btnResto=document.getElementById("hoy-ver-resto");if(btnResto)btnResto.onclick=()=>{const resto=document.getElementById("hoy-resto");const abrirResto=resto.hidden;resto.hidden=!abrirResto;btnResto.setAttribute("aria-expanded",String(abrirResto));btnResto.textContent=abrirResto?"Ocultar el resto":(bandeja.length===4?"Ver 1 coche más":"Ver "+(bandeja.length-3)+" coches más");};
+ const btnResto=document.getElementById("hoy-ver-resto");if(btnResto)btnResto.onclick=()=>{const restoEl=document.getElementById("hoy-resto");const abrirResto=restoEl.hidden;restoEl.hidden=!abrirResto;btnResto.setAttribute("aria-expanded",String(abrirResto));btnResto.textContent=abrirResto?"Ocultar el resto":(resto.length===3?"Ver 1 coche más":"Ver "+(resto.length-2)+" coches más");};
  document.getElementById("refrescarhoy").onclick=async()=>{try{await cargar();pintarHoy();aviso("Hoy actualizado.",true);}catch(e){aviso(e.message);}};
 }
 

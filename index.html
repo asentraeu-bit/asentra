@@ -1284,6 +1284,34 @@ nav button{min-height:56px}
 .seg79-aviso-hoy b{font-size:20px}.seg79-aviso-hoy p{font-size:16px;margin:8px 0}
 .seg79-aviso-hoy button{min-height:56px;border-radius:16px;font-size:16px;font-weight:800}
 @media(max-width:430px){.seg79-pasos{grid-template-columns:1fr 1fr}}
+/* ===== v80 Agente de seguros dentro de Asentra ===== */
+.agente80{position:relative;overflow:hidden;margin:16px 0;padding:16px;border-radius:28px;color:#fff;background:radial-gradient(420px 260px at 92% -10%,rgba(255,183,77,.45),transparent 60%),radial-gradient(520px 380px at -10% 15%,rgba(0,122,255,.58),transparent 62%),linear-gradient(165deg,#0a2a5e,#061633 55%,#030a18);box-shadow:0 24px 64px rgba(3,16,38,.40)}
+.agente80-cab{display:flex;align-items:center;gap:16px}.agente80-avatar{width:48px;height:48px;flex:none;border-radius:16px;display:grid;place-items:center;background:rgba(255,255,255,.92);color:#061633;font-size:20px;font-weight:900;box-shadow:inset 0 1px 0 #fff,0 12px 32px rgba(0,0,0,.30)}
+.agente80-cab b{font-size:20px;line-height:1.15}.agente80-cab span{display:block;font-size:13px;color:#dceaff;font-weight:700;margin-top:2px}
+.agente80-estado{margin-left:auto;flex:none;padding:8px 16px;border-radius:999px;background:rgba(48,209,88,.22);border:1px solid rgba(134,239,172,.55);font-size:13px;font-weight:800}
+.agente80-estado.espera{background:rgba(255,183,77,.22);border-color:rgba(255,214,165,.6)}
+.agente80-cola{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}
+.agente80-cola div{padding:8px;border-radius:16px;background:rgba(10,28,52,.48);border:1px solid rgba(255,255,255,.28);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);text-align:center}
+.agente80-cola b{display:block;font-size:20px;line-height:1}.agente80-cola span{font-size:13px;color:#dceaff;font-weight:700;line-height:1.2}
+.agente80-chat{display:grid;gap:8px;margin:16px 0}
+.agente80-msg{max-width:92%;padding:8px 16px;border-radius:20px 20px 20px 8px;background:rgba(255,255,255,.94);color:#061633;font-size:16px;line-height:1.4;box-shadow:0 12px 32px rgba(0,0,0,.24)}
+.agente80-msg b{font-weight:850}.agente80-msg small{display:block;color:#33507e;font-size:13px;font-weight:700;margin-top:2px}
+.agente80-msg.rojo{background:#fff1f0;color:#7a0c16}.agente80-msg.verde{background:#e6f4ea;color:#0d4d22}
+.agente80-tarea{padding:16px;border-radius:20px;background:rgba(10,28,52,.48);border:1px solid rgba(255,255,255,.30);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.agente80-tarea .mat{font-size:20px;font-weight:850}.agente80-tarea p{margin:8px 0;font-size:16px;line-height:1.4;color:#eef5ff}
+.agente80-botones{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.agente80-botones button{min-height:56px;margin:0;border-radius:16px;border:1px solid rgba(255,255,255,.42);background:rgba(255,255,255,.14);color:#fff;font-size:16px;font-weight:800;padding:8px 16px}
+.agente80-botones button.principal{grid-column:1/-1;background:#fff;color:#061633;min-height:64px}
+.agente80-botones button.verde{background:#128c4a;border-color:#128c4a}.agente80-botones button.rojo{background:rgba(176,0,32,.85);border-color:rgba(255,180,171,.6)}
+.agente80-pregunta{display:grid;gap:8px;margin-top:16px}.agente80-pregunta label{color:#fff;font-size:16px;font-weight:800;margin:0}
+.agente80-pregunta input{min-height:56px;border:0;border-radius:16px;padding:8px 16px;font-size:16px;background:rgba(255,255,255,.96)}
+.agente80-pregunta button{min-height:56px;border-radius:16px;background:#fff;color:#061633;font-size:16px;font-weight:850;border:0}
+.agente80-nota{font-size:13px;color:#dceaff;line-height:1.4;margin:16px 0 0}
+.agente80-datos{margin-top:16px;border-radius:20px;background:rgba(10,28,52,.05);padding:8px 16px}
+.agente80-datos>summary{min-height:48px;display:flex;align-items:center;font-size:16px;font-weight:800;cursor:pointer;list-style:none}
+.agente80-datos>summary::-webkit-details-marker{display:none}
+@media(max-width:430px){.agente80-cola{grid-template-columns:1fr 1fr}.agente80-botones{grid-template-columns:1fr}.agente80-estado{display:none}}
+@media(prefers-reduced-transparency:reduce){.agente80-cola div,.agente80-tarea{background:rgba(4,18,38,.94);-webkit-backdrop-filter:none;backdrop-filter:none}}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -2408,7 +2436,7 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=79",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=80",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -2794,6 +2822,38 @@ function resumenSeguro(o){
   faltaSeguroCent:faltaDeCent(o,"aseguradora"),
   faltaClienteCent:faltaDeCent(o,"franquicia")+faltaDeCent(o,"cliente"),
   firma:!!g.firma,fotos:(g.fotos||[]).length};
+}
+function diasEsperandoSeguro(o){
+ const seg=seguroDe(o)||{};
+ const enviado=[...(seg.historial_estados||[])].reverse().find(h=>h.estado==="enviado");
+ const desde=enviado?.cuando||seg.actualizado_at||o.created_at;
+ const d=desde?Math.floor((Date.now()-new Date(desde).getTime())/86400000):0;
+ return Math.max(0,isNaN(d)?0:d);
+}
+function faltanDatosSeguro(o){
+ const seg=seguroDe(o)||{},faltan=[];
+ if(!String(seg.aseguradora||"").trim())faltan.push({campo:"aseguradora",pregunta:"¿Qué compañía es?",placeholder:"Ej.: Mapfre",tipo:"text"});
+ if(!String(seg.parte||"").trim())faltan.push({campo:"parte",pregunta:"¿Número de siniestro?",placeholder:"Ej.: 2026-12345",tipo:"text"});
+ if(!String(seg.correo_aseguradora||"").trim())faltan.push({campo:"correo",pregunta:"¿Correo del seguro o del perito?",placeholder:"siniestros@aseguradora.es",tipo:"email"});
+ if(!("franquicia" in seg)&&aCent(cobro(o).franquicia)<=0&&aCent(cobro(o).aseguradora)<=0)
+  faltan.push({campo:"franquicia",pregunta:"¿Cuánta franquicia paga el cliente? Pon 0 si no tiene.",placeholder:"Ej.: 242",tipo:"decimal"});
+ return faltan;
+}
+function tareaAgenteSeguro(o){
+ if(!seguroActivo(o))return null;
+ const seg=seguroDe(o)||{},estado=seg.estado||"sin_enviar",faltan=faltanDatosSeguro(o);
+ if(estado==="autorizado"&&!seg.cliente_avisado_at)return{tipo:"avisar",o,prioridad:0,titulo:"Autorizado: avisar al cliente",detalle:"Ya se puede reparar. Te dejo el WhatsApp con presupuesto y reparto; tú pulsas enviar."};
+ if(estado==="rechazado")return{tipo:"rechazado",o,prioridad:1,titulo:"Perito rechazó: hablar con el cliente",detalle:"No reparo por seguro. Te preparo el aviso al cliente con su parte."};
+ if(estado==="sin_enviar")return{tipo:"preparar",o,prioridad:2,titulo:faltan.length?"Me falta un dato para el correo":"Correo listo para preparar",detalle:faltan.length?"Solo te pido esto: "+faltan[0].pregunta:"Tengo siniestro, correo y reparto. Preparo el correo; tú lo envías desde tu app."};
+ if(estado==="enviado"){const d=diasEsperandoSeguro(o);return{tipo:"esperando",o,prioridad:3,titulo:"Esperando al perito"+(d?" · "+d+(d===1?" día":" días"):""),detalle:"Yo vigilo el estado aquí. Cuando responda, confírmame autorizado o rechazado: no leo tu correo solo."};}
+ return null;
+}
+function colaAgenteSeguros(lista){
+ const tareas=(lista||[]).map(tareaAgenteSeguro).filter(Boolean).sort((a,b)=>a.prioridad-b.prioridad);
+ return{tareas,preparar:tareas.filter(t=>t.tipo==="preparar").length,
+  esperando:tareas.filter(t=>t.tipo==="esperando").length,
+  avisar:tareas.filter(t=>t.tipo==="avisar").length,
+  presupuestos:tareas.filter(t=>t.tipo==="avisar"||t.tipo==="rechazado").length};
 }
 // SEGUROS-FIN
 
@@ -4085,7 +4145,7 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
   </div>
  </div>
  ${bloqueEnfriandoseHoy()}
- ${bloqueSeguroAutorizadoHoy(activos)}
+ ${panelAgenteHoy(activos)}
  ${filtradosHoy(g)}
  <div id="hoy-bandeja" ${filtroHoy?"hidden":""}>
  ${resto.length?`<h3>Después de este</h3>${resto.slice(0,2).map(o=>tarjetaBandeja(o)).join("")}${resto.length>2?`<div id="hoy-resto" hidden>${resto.slice(2).map(o=>tarjetaBandeja(o)).join("")}</div><button class="hoy-ver-resto" id="hoy-ver-resto" type="button" aria-expanded="false">${resto.length===3?"Ver 1 coche más":"Ver "+(resto.length-2)+" coches más"}</button>`:""}`:(bandeja.length?"":'<div class="vacio limpio"><div class="check-grande">✓</div><b>Día limpio</b>Ningún coche necesita acción. Buen trabajo.<p><button class="primary" onclick="vista=\'nueva\';pintar()">Nueva recepción</button></p></div>')}
@@ -4142,6 +4202,58 @@ function rankingMecanicos(lista,ano=new Date().getFullYear()){
  }
  return[...mapa.values()].filter(x=>x.coches||x.tareas)
   .sort((a,b)=>b.coches-a.coches||b.tareas-a.tareas||a.nombre.localeCompare(b.nombre)).slice(0,3);
+}
+window.abrirAgenteSeguro=id=>{abrir(id);setTimeout(()=>{const el=document.getElementById("seguros-plus");if(el){el.open=true;el.scrollIntoView({behavior:"smooth",block:"start"});}},80);};
+function panelAgenteHoy(activos){
+ if(esMecanico()||!config.modulos?.seguros)return"";
+ const cola=colaAgenteSeguros(activos);
+ if(!cola.tareas.length)return"";
+ const t=cola.tareas[0],o=t.o;
+ const haciendo=cola.avisar?"Tengo autorizados por avisar":cola.preparar?"Estoy preparando correos al seguro":cola.esperando?"Estoy esperando peritos":"Estoy con los seguros";
+ return `<section class="agente80" aria-label="Agente de seguros">
+  <div class="agente80-cab"><div class="agente80-avatar">A</div><div><b>Agente de seguros</b><span>${haciendo}. Tú solo confirmas.</span></div><span class="agente80-estado ${cola.esperando&&!cola.avisar&&!cola.preparar?"espera":""}">Trabajando</span></div>
+  <div class="agente80-cola">
+   <div><b>${cola.preparar}</b><span>correos por preparar</span></div>
+   <div><b>${cola.esperando}</b><span>esperando perito</span></div>
+   <div><b>${cola.avisar}</b><span>autorizados por avisar</span></div>
+   <div><b>${cola.presupuestos}</b><span>presupuestos por enviar</span></div>
+  </div>
+  <div class="agente80-chat"><div class="agente80-msg"><b>${esc(o.matricula)}:</b> ${esc(t.titulo)}<small>${esc(t.detalle)}</small></div></div>
+  <div class="agente80-botones">
+   ${t.tipo==="avisar"?`<button type="button" class="principal verde" onclick="enviarPresupuestoSeguroCliente('${esc(o.id)}')">Avisar cliente por WhatsApp</button>`:`<button type="button" class="principal" onclick="abrirAgenteSeguro('${esc(o.id)}')">Seguir con este coche</button>`}
+   ${cola.tareas.slice(1,3).map(x=>`<button type="button" onclick="abrirAgenteSeguro('${esc(x.o.id)}')">${esc(x.o.matricula)} · ${esc(x.titulo)}</button>`).join("")}
+  </div>
+  <p class="agente80-nota">Yo preparo y ordeno. El correo lo envías tú y el perito lo confirmas tú: no leo ni mando correos solo.</p>
+ </section>`;
+}
+function panelAgenteFicha(o){
+ const seg=seguroDe(o)||{},rs=resumenSeguro(o),faltan=faltanDatosSeguro(o),t=tareaAgenteSeguro(o);
+ const dias=diasEsperandoSeguro(o);
+ let mensajes=[],botones="";
+ if(!rs.activo){
+  mensajes=[["Si es un golpe con seguro, me encargo yo.","Te pediré los datos de uno en uno y prepararé el correo al perito. Hasta que autorice: NO REPARAR.","rojo"]];
+ }else if(rs.estado==="sin_enviar"){
+  mensajes=[["Estoy preparando el correo al seguro.","Ya tengo matrícula, avería, líneas y total de la ficha."+(faltan.length?" Me falta solo esto.":" No me falta nada."),""],["No repares todavía.","El semáforo se pone verde solo cuando el perito autorice y tú lo confirmes aquí.","rojo"]];
+  botones=faltan.length?"":`<button type="button" class="principal" data-agente="correo">Preparar correo</button><button type="button" data-agente="enviado">Ya enviado</button>`;
+ }else if(rs.estado==="enviado"){
+  mensajes=[["Correo enviado. Estoy esperando al perito"+(dias?" desde hace "+dias+(dias===1?" día":" días"):"")+".","Cuando responda, confírmame aquí. Yo no leo tu correo solo.",""]];
+  botones=`<button type="button" class="principal verde" data-agente="autoriza">Perito autoriza</button><button type="button" class="rojo" data-agente="rechaza">Perito rechaza</button>`;
+ }else if(rs.estado==="autorizado"){
+  mensajes=[["Perito autorizado. Ya se puede reparar.","Seguro "+eur(deCent(rs.seguroCent))+" · cliente "+eur(deCent(rs.franquiciaCent+rs.clienteCent))+".","verde"],
+   seg.cliente_avisado_at?["Cliente avisado.","Presupuesto y reparto ya salieron por WhatsApp.",""]:["Me falta avisar al cliente.","Te dejo el WhatsApp con su parte; tú pulsas enviar.",""]];
+  botones=seg.cliente_avisado_at?"":`<button type="button" class="principal verde" data-agente="cliente">Avisar cliente</button>`;
+ }else if(rs.estado==="rechazado"){
+  mensajes=[["El perito rechazó.","No reparo por seguro. Habla con el cliente: te preparo el aviso con su parte.","rojo"]];
+  botones=`<button type="button" class="principal" data-agente="cliente">Avisar cliente</button><button type="button" data-agente="correo">Preparar otro correo</button>`;
+ }
+ const pregunta=faltan[0];
+ return `<section class="agente80" aria-label="Agente de seguros">
+  <div class="agente80-cab"><div class="agente80-avatar">A</div><div><b>Agente de seguros</b><span>${rs.activo?esc(t?.titulo||ESTADOS_SEGURO[rs.estado]||rs.estado):"Tu compañero para golpes con seguro"}</span></div><span class="agente80-estado ${rs.estado==="enviado"?"espera":""}">${rs.activo?esc(ESTADOS_SEGURO[rs.estado]||rs.estado):"Listo"}</span></div>
+  <div class="agente80-chat">${mensajes.map(m=>`<div class="agente80-msg ${m[2]||""}"><b>${esc(m[0])}</b><small>${esc(m[1])}</small></div>`).join("")}</div>
+  ${pregunta?`<div class="agente80-pregunta"><label for="agente-respuesta">${esc(pregunta.pregunta)}</label><input id="agente-respuesta" data-campo="${pregunta.campo}" ${pregunta.tipo==="email"?'type="email" inputmode="email" autocomplete="email"':pregunta.tipo==="decimal"?'inputmode="decimal"':""} placeholder="${esc(pregunta.placeholder)}"><button type="button" id="agente-guardar-respuesta">Guardar y seguir</button></div>`:""}
+  ${botones?`<div class="agente80-botones">${botones}</div>`:""}
+  <p class="agente80-nota">Yo relleno con los datos del coche y preparo el correo. Tú envías el correo y confirmas lo que diga el perito.</p>
+ </section>`;
 }
 function bloqueSeguroAutorizadoHoy(activos){
  if(esMecanico())return"";
@@ -5399,6 +5511,8 @@ function pintarDetalle(){
   ${rs.activo?`<span class="badge ${rs.autorizado?"ok":"bad"}">${rs.autorizado?"Autorizado":"No reparar"}</span>`:`<span class="seguro-activar">Activar ›</span>`}
  </summary>
  <div class="seguro-cuerpo">
+ ${panelAgenteFicha(o)}
+ <details class="agente80-datos"><summary>Datos y cobro · corregir</summary>
  <div class="seg79-pasos">${[["sin_enviar","1 · Preparar correo"],["enviado","2 · Esperando perito"],["autorizado","3 · Autorizado"],["rechazado","Rechazado"]].map(([k,t])=>`<div class="seg79-paso ${rs.estado===k?"activo":(k==="sin_enviar"&&rs.estado!=="sin_enviar"?"hecho":"")}">${t}</div>`).join("")}</div>
  ${rs.activo?`<div class="seguro-quitar-row"><button type="button" class="small" id="seg-quitar">Quitar seguro</button></div>`:""}
  ${rs.activo?(rs.autorizado
@@ -5411,7 +5525,7 @@ function pintarDetalle(){
   <div><label>Estado</label><select id="seg-estado">${Object.entries(ESTADOS_SEGURO).map(([k,v])=>`<option value="${k}" ${rs.estado===k?"selected":""}>${v}</option>`).join("")}</select></div>
   <div><label>Fotos del golpe</label><input id="seg-fotos" type="file" accept="image/*" capture="environment" multiple></div>
   <div><label>Correo del seguro / perito</label><input id="seg-correo" type="email" inputmode="email" autocomplete="email" value="${esc(seg.correo_aseguradora||"")}" placeholder="siniestros@aseguradora.es"></div>
-  <div><label>Paga el seguro €</label><input id="seg-importe" inputmode="decimal" value="${rs.activo?deCent(rs.seguroCent):""}" placeholder="726"></div>
+  <div><label>Paga el seguro €</label><input id="seg-importe" inputmode="decimal" value="${rs.seguroCent?deCent(rs.seguroCent):(rs.franquiciaCent?deCent(Math.max(0,aCent(o.total)-rs.franquiciaCent)):"")}" placeholder="726"></div>
   <div><label>Franquicia cliente €</label><input id="seg-franquicia" inputmode="decimal" value="${rs.activo?deCent(rs.franquiciaCent):""}" placeholder="242"></div>
  </div>
  ${(seg.fotos||[]).length?`<div class="seguro-fotos">${seg.fotos.map(f=>`<img src="${srcSeguro(f)}" alt="Foto del golpe">`).join("")}</div>`:""}
@@ -5439,6 +5553,7 @@ function pintarDetalle(){
   <button type="button" id="seg-rechazado">Seguro rechaza</button>
   <button type="button" class="ancho" id="seg-avisar-cliente">${rs.autorizado?"Enviar presupuesto al cliente por WhatsApp":"Avisar al cliente de su parte"}</button>
  </div>
+ </details>
  ${(seg.historial_estados||[]).length?`<div class="seg79-hist"><b>Historial del seguro</b>${[...seg.historial_estados].reverse().map(h=>`<p><b>${esc(ESTADOS_SEGURO[h.estado]||h.estado)}</b> · ${fecha(h.cuando)}${h.quien?" · "+esc(h.quien):""}</p>`).join("")}</div>`:""}
  <p class="sub">El correo sale de tu app de correo con parte, matrícula, VIN, total y reparto ya escritos: tú pulsas enviar. Asentra no lo manda solo ni promete que el seguro autorice.</p>
  </div>
@@ -6114,6 +6229,18 @@ function pintarDetalle(){
    if(waSeg){window.open(waSeg,"_blank","noopener");aviso("WhatsApp listo con tu parte y el total: tú pulsas enviar.",true);return;}
    try{await navigator.clipboard.writeText(texto);aviso("Aviso copiado: sin teléfono no sale WhatsApp.",true);}
    catch(e){prompt("Copia el aviso para el cliente:",texto);}};
+  document.querySelectorAll("[data-agente]").forEach(b=>b.onclick=()=>{
+   const mapa={correo:"seg-correo-listo",enviado:"seg-esperando",autoriza:"seg-autorizar",rechaza:"seg-rechazado",cliente:"seg-avisar-cliente"};
+   document.getElementById(mapa[b.dataset.agente])?.click();});
+  const btnRespuesta=document.getElementById("agente-guardar-respuesta");
+  if(btnRespuesta)btnRespuesta.onclick=()=>{
+   const input=document.getElementById("agente-respuesta"),valor=input.value.trim(),campo=input.dataset.campo;
+   if(!valor)return aviso("Respóndeme eso y sigo yo.");
+   const destino={aseguradora:"seg-aseguradora",parte:"seg-parte",correo:"seg-correo",franquicia:"seg-franquicia"}[campo];
+   document.getElementById(destino).value=valor;
+   if(campo==="franquicia")document.getElementById("seg-importe").value=deCent(Math.max(0,aCent(o.total)-aCent(valor)));
+   if(campo==="correo"&&!emailValido(valor))return aviso("Ese correo no parece válido.");
+   segGuardar(null);};
  }
  const btnLlamadaPreg=document.getElementById("llamada-preguntando");
  if(btnLlamadaPreg)btnLlamadaPreg.onclick=async()=>{

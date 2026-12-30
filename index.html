@@ -1247,6 +1247,32 @@ nav button{min-height:56px}
 .agenda77-vacio .agenda77-label{margin-top:0}
 @media(max-width:430px){.agenda77-escena{border-radius:28px;padding:24px 16px 16px}.agenda77-numero{font-size:56px}}
 @media(prefers-reduced-transparency:reduce){.agenda77-scroll,.agenda77-vacio,.agenda77-dias button{background:rgba(4,18,38,.94);-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* ===== v78 Parte por voz + quién tiene cada coche ===== */
+.voz78-btn{min-height:64px;border-radius:20px;background:#061633;color:#fff;font-size:16px;font-weight:800;padding:8px 16px}
+.voz78-caja{position:relative;overflow:hidden;border-radius:28px;color:#fff;padding:24px 16px;background:radial-gradient(420px 260px at 90% -10%,rgba(255,183,77,.45),transparent 60%),radial-gradient(520px 380px at -10% 20%,rgba(0,122,255,.55),transparent 62%),linear-gradient(165deg,#0a2a5e,#061633 55%,#030a18);box-shadow:0 24px 64px rgba(3,16,38,.40)}
+.voz78-caja label{color:#dceaff}.voz78-caja .sub{color:#dceaff}
+.voz78-caja textarea{background:rgba(255,255,255,.94);border-radius:16px;padding:16px;border:0}
+.voz78-linea input{background:rgba(255,255,255,.94);border-radius:12px;border:0;padding:8px}
+.voz78-ejemplos{display:flex;gap:8px;overflow-x:auto;padding:8px 0;scrollbar-width:none}
+.voz78-ejemplos button{flex:none;width:auto;min-height:48px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;font-size:13px;font-weight:700;padding:8px 16px}
+.voz78-pulso{display:inline-block;width:12px;height:12px;border-radius:50%;background:#ff453a;margin-right:8px;animation:voz78pulso 1s infinite}
+@keyframes voz78pulso{50%{opacity:.25}}
+.voz78-caja textarea{width:100%;font-size:20px;line-height:1.4;min-height:120px}
+.voz78-estado{font-size:16px;font-weight:800;margin:8px 0}
+.voz78-estado.escuchando{color:#b00020}
+.voz78-botones{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.voz78-botones button{min-height:64px;border-radius:16px;font-size:16px;font-weight:800}
+.voz78-dictar{background:#b00020;color:#fff}.voz78-guardar{background:var(--blue);color:#fff}
+.quien78{display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:8px 16px;border-radius:999px;background:rgba(0,122,255,.12);color:#061633;font-size:13px;font-weight:800}
+.hoy76-siguiente .quien78{background:rgba(255,255,255,.18);color:#fff}
+.partes78{margin:16px 0;padding:16px;border-radius:24px;background:rgba(10,28,52,.05)}
+.partes78 p{margin:8px 0;font-size:16px}
+.voz78-linea{display:grid;grid-template-columns:1fr 120px 48px;gap:8px;margin:8px 0}
+.voz78-linea input{font-size:16px;min-height:56px}
+.voz78-total{font-size:40px;font-weight:800;line-height:1;margin:16px 0 8px;font-variant-numeric:tabular-nums}
+.voz78-wa{background:#128c4a;color:#fff}
+@media(max-width:430px){.voz78-botones{grid-template-columns:1fr}}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -2371,7 +2397,7 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=77",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=78",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -3300,7 +3326,7 @@ function tarjetaBandeja(o,primera=false){
  return`<div class="orden bandeja${primera?" primera":""}">${primera?'<div class="bandeja-etiqueta">Empieza por este</div>':""}
  <button class="coche-cab" onclick="abrir('${o.id}')"><span class="semaforo">${s}</span><span class="coche-id"><b>${esc(o.matricula)}</b><small>${esc(o.cliente||"Sin nombre")} · ${eur(o.total)}</small></span><span class="badge ${cls}">${esc(txt)}</span><i>›</i></button>
  <div class="bandeja-que">${esc(a.que)}</div>
- <div class="sub">${esc(a.responsable)} · ${esc(esperaTexto(o))}${fechaPrometida(o)!=="sin fecha prometida"?" · "+esc(fechaPrometida(o)):""}</div>
+ <div class="sub">Lo tiene: ${esc(quienTieneCoche(o))} · ${esc(a.responsable)} · ${esc(esperaTexto(o))}${fechaPrometida(o)!=="sin fecha prometida"?" · "+esc(fechaPrometida(o)):""}</div>
  <div class="acciones"><button class="small bandeja-accion" onclick="${a.accion}">${esc(a.boton)}</button></div></div>`;
 }
 window.abrir=id=>{if(esMecanico()){vista="mecanico";pintar();return;}detalleId=id;pintar();};window.copiar=async(t,id)=>{try{await navigator.clipboard.writeText(t);aviso("Enlace del cliente copiado.",true);}catch(e){prompt("Copia el enlace del cliente:",t);}if(id)marcarPresupuestoEnviado(id);};
@@ -3822,6 +3848,7 @@ function pintarMecanico(){
    <button class="mec-pausa" ${t.estado==="en_curso"?"":"disabled"} onclick="pausarTarea('${o.id}',${t.i})">Pausa</button>
    <button class="mec-terminado" ${t.puede?"":"disabled"} onclick="terminarTarea('${o.id}',${t.i})">Terminado</button>
    <button class="mec-pieza" onclick="faltaPiezaMecanico('${o.id}',${t.i})">Falta pieza</button>
+   <button class="voz78-btn" onclick="abrirParteVoz('${o.id}',${t.i})">Parte por voz</button>
   </div></section>`).join("")||'<section class="card"><p class="sub">'+(esMecanico()?"No tienes tareas asignadas. Pide a recepción o al jefe que te asigne una.":"Ninguna tarea pendiente. ")+'</p></section>'}`;
 }
 function tarjetaRecordatorio(rec){
@@ -4037,7 +4064,7 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
    <p class="hoy76-frase">${fraseDia}</p>
   </div>
   ${primero?`<div class="hoy76-vidrio"><div class="hoy76-siguiente">
-    <div style="flex:1;min-width:0"><div class="mat">${esc(primero.matricula)}</div><div class="que">${esc(accionPrimero.que)}</div></div>
+    <div style="flex:1;min-width:0"><div class="mat">${esc(primero.matricula)}</div><div class="que">${esc(accionPrimero.que)}</div><span class="quien78">Lo tiene: ${esc(quienTieneCoche(primero))}</span></div>
     <button type="button" onclick="${accionPrimero.accion}">${esc(accionPrimero.boton)}</button>
    </div>
    ${esMecanico()?"":'<button class="hoy76-foto-btn" type="button" onclick="abrirImportarPdf(true)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto/PDF → Presupuesto</button>'}
@@ -4367,7 +4394,7 @@ function pintarNueva(){
  <button class="buscar-piezas-auto" id="buscarpiezasauto" type="button">Buscar piezas automáticas</button>
  <div id="hoja-piezas-auto"></div></details>
  <div class="row"><div><label>Teléfono WhatsApp</label><input id="telefono" inputmode="tel" placeholder="600 000 000"></div><div><label>Correo cliente</label><input id="emailcliente" type="email" inputmode="email" autocomplete="email" placeholder="cliente@correo.es"></div></div>
- <label>Avería / trabajo</label><textarea id="averia" rows="2" placeholder="Frenos delanteros"></textarea>
+ <label>Avería / trabajo</label><textarea id="averia" rows="2" placeholder="Frenos delanteros"></textarea><button type="button" class="small" onclick="dictarEn('averia',this)">Dictar avería</button>
  <div class="row"><div><label>Km (opcional)</label><input id="km" inputmode="numeric" placeholder="120000"></div></div>
  <details class="ayuda"><summary>Más datos, fotos y firma del cliente (opcional)</summary><div class="row"><div><label>Combustible</label><select id="combustible"><option>Medio</option><option>Reserva</option><option>Cuarto</option><option>Tres cuartos</option><option>Lleno</option></select></div>
  <div><label>Elevador / cita</label><input id="cita" type="datetime-local"></div></div>
@@ -5040,6 +5067,197 @@ async function pintarQR(canvas,texto){
 }
 function blobADataURL(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error("No se pudo leer el audio."));r.readAsDataURL(blob);});}
 
+
+// v78: ideas adaptadas de Workshop+ sin copiar texto: parte por voz y quién tiene cada coche.
+function quienTieneCoche(o){
+ const enCurso=(o.lineas||[]).find(l=>l.estado_tarea==="en_curso"&&l.asignado_nombre);
+ if(enCurso)return enCurso.asignado_nombre;
+ if(o.datos?.mecanico)return o.datos.mecanico;
+ const asignada=(o.lineas||[]).find(l=>l.estado_tarea!=="hecha"&&l.asignado_nombre);
+ return asignada?asignada.asignado_nombre:"Sin asignar";
+}
+function reconocimientoVoz(){return window.SpeechRecognition||window.webkitSpeechRecognition||null;}
+window.dictarEn=(idCampo,btn)=>{
+ const campo=document.getElementById(idCampo);if(!campo)return;
+ const SR=reconocimientoVoz();
+ if(!SR)return aviso("Este navegador no deja dictar aquí. En iPhone prueba Safari actualizado o escribe el texto; el audio de la ficha sigue como respaldo.");
+ const rec=new SR();rec.lang="es-ES";rec.interimResults=true;rec.continuous=false;
+ const base=campo.value.trim()?campo.value.trim()+" ":"";
+ if(btn){btn.disabled=true;btn.textContent="Escuchando… habla ahora";}
+ rec.onresult=e=>{let txt="";for(const r of e.results)txt+=r[0].transcript; campo.value=base+txt; campo.dispatchEvent(new Event("input",{bubbles:true}));};
+ rec.onerror=e=>aviso(e.error==="not-allowed"?"Sin permiso de micrófono. Actívalo en el navegador o escribe el texto.":"No se ha oído bien. Prueba otra vez o escribe el texto.");
+ rec.onend=()=>{if(btn){btn.disabled=false;btn.textContent="Dictar";}campo.focus();};
+ try{rec.start();}catch(e){aviso("No se pudo abrir el micrófono. Escribe el texto.");if(btn){btn.disabled=false;btn.textContent="Dictar";}}
+};
+
+function lineasDesdeDictado(texto){
+ const limpio=String(texto||"").replace(/\s+/g," ").trim();
+ if(!limpio)return[];
+ return limpio.split(/[;\n]+|\.\s+|,\s+(?=[a-záéíóúñ])|\s+y\s+(?=(?:cambiar|revisar|poner|hacer|mano de obra|kit|aceite|batería)\b)/i).map(seg=>seg.trim()).filter(Boolean).map(seg=>{
+  let precio=null,concepto=seg;
+  const conIva=/\bcon iva\b/i.test(seg);
+  const m=seg.match(/(?:por\s+)?(\d{1,5}(?:[.,]\d{1,2})?)\s*(?:€|euros?|eur)(?![a-záéíóúñ])/i)||seg.match(/\bpor\s+(\d{1,5}(?:[.,]\d{1,2})?)\b/i);
+  if(m){precio=importe(m[1]);if(conIva&&precio>0)precio=Math.round(precio/1.21*100)/100;
+   concepto=seg.replace(m[0],"").replace(/\bcon iva\b/gi,"").replace(/\bsin iva\b/gi,"");}
+  concepto=concepto.replace(/^[\s,·-]+|[\s,·-]+$/g,"").replace(/\s+/g," ");
+  concepto=concepto.charAt(0).toUpperCase()+concepto.slice(1);
+  return{concepto,precio};
+ }).filter(l=>l.concepto);
+}
+window.abrirParteVoz=(id,indiceTarea=null)=>{
+ const o=ordenes.find(x=>x.id===id);if(!o)return;
+ const soporta=!!reconocimientoVoz();
+ const fondo=abrirHoja({titulo:"Parte por voz · "+o.matricula,
+  sub:"Habla, revisa el texto y guárdalo. Sin precios: recepción pone el precio y pide aprobación.",
+  html:`<div class="voz78-caja">
+   ${soporta?'<p class="voz78-estado" id="voz78-estado">Pulsa Dictar y di qué has visto.</p>':'<p class="voz78-estado">Este navegador no deja dictar aquí.</p><p class="sub">Escribe el parte abajo o graba un audio de respaldo. En iPhone, Safari puede pedir permiso de micrófono y a veces no ofrece dictado dentro de la app.</p>'}
+   <div class="voz78-ejemplos" aria-label="Ejemplos de dictado">
+    <button type="button" data-ejemplo="Cambiar discos y pastillas por 180 euros; mano de obra 60 € sin IVA; revisar latiguillo">Ejemplo frenos</button>
+    <button type="button" data-ejemplo="Aceite y filtros 90 euros; revisar frenos traseros">Ejemplo aceite</button>
+    <button type="button" data-ejemplo="Kit distribución 363 euros con IVA, cambiar bomba de agua">Ejemplo distribución</button>
+   </div>
+   <label>Parte (editable antes de guardar)</label><textarea id="voz78-texto" rows="4" placeholder="Ej.: Disco delantero gastado, hay que cambiar discos y pastillas"></textarea>
+   <div class="voz78-botones">
+    <button type="button" class="voz78-dictar" id="voz78-dictar" ${soporta?"":"disabled"}>Dictar</button>
+    <button type="button" id="voz78-audio">Grabar audio de respaldo</button>
+    <button type="button" class="voz78-guardar" id="voz78-nota">Guardar como nota</button>
+    ${esMecanico()?"":'<button type="button" class="voz78-guardar" id="voz78-linea">Guardar como línea sin precio</button>'}
+   </div>
+   ${esMecanico()?"":`<div id="voz78-editor">
+    <div class="voz78-botones"><button type="button" id="voz78-convertir">Convertir en líneas</button><button type="button" id="voz78-add">+ Añadir línea</button></div>
+    <div id="voz78-lineas"></div>
+    <div class="voz78-total" id="voz78-total">0,00 €</div>
+    <p class="sub" id="voz78-desglose">Total con IVA de las líneas nuevas. Precio en blanco = aún no se sabe, no se inventa.</p>
+    <div class="voz78-botones">
+     <button type="button" class="voz78-guardar" id="voz78-guardar-lineas">Guardar líneas</button>
+     <button type="button" class="voz78-wa" id="voz78-wa">Guardar y enviar aprobación por WhatsApp</button>
+    </div></div>`}
+   <p class="sub" id="voz78-audio-estado"></p>
+   <audio id="voz78-previa" controls style="display:none;width:100%"></audio>
+  </div>`});
+ const texto=fondo.querySelector("#voz78-texto"),estado=fondo.querySelector("#voz78-estado");
+ fondo.querySelectorAll("[data-ejemplo]").forEach(b=>b.onclick=()=>{texto.value=b.dataset.ejemplo;estado.textContent="Ejemplo puesto. Conviértelo en líneas y corrige lo que haga falta.";});
+ let audioPendiente=null,recorder=null,stream=null,chunks=[],inicio=0;
+ fondo.querySelector("#voz78-dictar").onclick=e=>{
+  const SR=reconocimientoVoz();if(!SR)return;
+  const rec=new SR();rec.lang="es-ES";rec.interimResults=true;rec.continuous=true;
+  const base=texto.value.trim()?texto.value.trim()+" ":"";
+  estado.innerHTML='<span class="voz78-pulso"></span>Escuchando… habla ahora. Pulsa otra vez para parar.';estado.classList.add("escuchando");
+  e.target.textContent="Parar";
+  let parado=false;
+  e.target.onclick=()=>{parado=true;try{rec.stop();}catch(_){}};
+  rec.onresult=ev=>{let txt="";for(const r of ev.results)txt+=r[0].transcript;texto.value=base+txt;estado.innerHTML='<span class="voz78-pulso"></span>Procesando tu voz…';};
+  rec.onerror=ev=>{estado.textContent=ev.error==="not-allowed"?"Sin permiso de micrófono. Actívalo o escribe el parte.":"No se ha oído bien. Revisa el texto o escríbelo.";};
+  rec.onend=()=>{estado.classList.remove("escuchando");if(!parado)estado.textContent="Dictado parado. Revisa el texto y guarda.";else estado.textContent="Revisa el texto y guarda.";e.target.textContent="Dictar";e.target.onclick=()=>window.abrirParteVoz(id,indiceTarea);};
+  try{rec.start();}catch(_){estado.textContent="No se pudo abrir el micrófono. Escribe el parte.";}
+ };
+ fondo.querySelector("#voz78-audio").onclick=async e=>{
+  const est=fondo.querySelector("#voz78-audio-estado"),previa=fondo.querySelector("#voz78-previa");
+  if(recorder&&recorder.state==="recording"){recorder.stop();return;}
+  if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined")return aviso("Este móvil no deja grabar audio aquí. Escribe el parte.");
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({audio:true});
+   const mime=["audio/webm;codecs=opus","audio/mp4","audio/webm","audio/ogg;codecs=opus"].find(m=>MediaRecorder.isTypeSupported?.(m));
+   recorder=new MediaRecorder(stream,mime?{mimeType:mime,audioBitsPerSecond:32000}:{audioBitsPerSecond:32000});
+   chunks=[];inicio=Date.now();
+   recorder.ondataavailable=ev=>{if(ev.data.size)chunks.push(ev.data);};
+   recorder.onstop=async()=>{
+    stream?.getTracks().forEach(t=>t.stop());e.target.textContent="Grabar audio de respaldo";
+    const blob=new Blob(chunks,{type:chunks[0]?.type||mime||"audio/webm"});
+    if(blob.size>900000)return aviso("Audio demasiado largo. Graba máximo 60 segundos.");
+    const data=await blobADataURL(blob);
+    audioPendiente={data,mime:blob.type,duracion:Math.round((Date.now()-inicio)/1000),cuando:new Date().toISOString(),quien:nombreUsuario()};
+    if(!audioValido(audioPendiente))return aviso("Ese audio no vale o es demasiado grande.");
+    previa.src=data;previa.style.display="block";est.textContent="Audio listo. Guarda la nota y quedará en la ficha.";
+   };
+   recorder.start();e.target.textContent="Parar grabación";est.textContent="Grabando audio… máximo 60 segundos.";
+   setTimeout(()=>{if(recorder&&recorder.state==="recording")recorder.stop();},60000);
+  }catch(_){aviso("Sin permiso de micrófono. Actívalo o escribe el parte.");}
+ };
+
+ const cajaLineas=fondo.querySelector("#voz78-lineas");
+ const pintarTotalVoz=()=>{
+  if(!cajaLineas)return;
+  const filas=[...cajaLineas.querySelectorAll(".voz78-linea")];
+  const base=filas.reduce((sum,f)=>sum+aCent(importe(f.querySelector(".voz78-precio").value)||0),0);
+  const iva=Math.round(base*21/100);
+  fondo.querySelector("#voz78-total").textContent=eur(deCent(base+iva));
+  fondo.querySelector("#voz78-desglose").textContent="Base "+eur(deCent(base))+" + IVA "+eur(deCent(iva))+" = "+eur(deCent(base+iva))+" con IVA. Precio en blanco = aún no se sabe.";
+ };
+ const filaLineaVoz=(concepto="",precio=null)=>{
+  const div=document.createElement("div");div.className="voz78-linea";
+  div.innerHTML=`<input class="voz78-concepto" placeholder="Trabajo" value="${esc(concepto)}"><input class="voz78-precio" inputmode="decimal" placeholder="€ sin IVA" value="${precio==null?"":String(precio).replace(".",",")}"><button type="button" aria-label="Quitar línea">×</button>`;
+  div.querySelector("button").onclick=()=>{div.remove();pintarTotalVoz();};
+  div.querySelectorAll("input").forEach(i=>i.oninput=pintarTotalVoz);
+  cajaLineas.appendChild(div);pintarTotalVoz();
+ };
+ if(cajaLineas){
+  fondo.querySelector("#voz78-convertir").onclick=()=>{
+   const lineas=lineasDesdeDictado(texto.value);
+   if(!lineas.length)return aviso("Dicta o escribe el parte y luego convierte en líneas.");
+   cajaLineas.innerHTML="";lineas.forEach(l=>filaLineaVoz(l.concepto,l.precio));
+   aviso(lineas.length===1?"1 línea lista para revisar.":""+lineas.length+" líneas listas para revisar.",true);
+  };
+  fondo.querySelector("#voz78-add").onclick=()=>filaLineaVoz();
+  const guardarLineasVoz=async(enviarWA)=>{
+   if(!cajaLineas.children.length){
+    const lineas=lineasDesdeDictado(texto.value);
+    if(!lineas.length)return aviso("Dicta el parte, conviértelo en líneas y revisa precios.");
+    lineas.forEach(l=>filaLineaVoz(l.concepto,l.precio));
+   }
+   const nuevas=[...cajaLineas.querySelectorAll(".voz78-linea")].map(f=>({
+    concepto:f.querySelector(".voz78-concepto").value.trim(),
+    precio:importe(f.querySelector(".voz78-precio").value)
+   })).filter(l=>l.concepto);
+   if(!nuevas.length)return aviso("Pon al menos un trabajo.");
+   if(nuevas.some(l=>!(l.precio>=0)))return aviso("Precio no válido: déjalo en blanco si aún no lo sabes.");
+   if(o.factura_numero)return aviso("Ya hay resumen emitido: no se añaden líneas. Guarda el parte como nota.");
+   o.datos={...o.datos,partes:[...(o.datos?.partes||[]),{texto:texto.value.trim()||nuevas.map(l=>l.concepto).join("; "),quien:nombreUsuario(),cuando:new Date().toISOString(),origen:"voz_lineas"}]};
+   o.lineas=[...(o.lineas||[]),...nuevas.map(l=>({concepto:l.concepto,precio:l.precio||0,aprobada:false,requiere_aprobacion:true,estado_tarea:"pendiente",creada_at:new Date().toISOString(),origen:"parte_voz",...(o.datos?.mecanico_id?{asignado_id:o.datos.mecanico_id,asignado_nombre:o.datos.mecanico||""}:{})}))];
+   recalcularTotalesOrden(o);
+   if(["listo","cobrado","entregado"].includes(o.estado))o.estado="presupuesto_listo";
+   o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Líneas desde parte por voz sin aprobar: "+nuevas.map(l=>l.concepto).join(", "),porque:"Falta aprobación del cliente"}];
+   try{
+    await guardar(o);cerrarHoja();pintar();
+    if(enviarWA){pedirAprobacionWA(id);aviso("Líneas guardadas. WhatsApp abierto para pedir aprobación.",true);}
+    else aviso("Líneas guardadas sin aprobar. Pide aprobación por WhatsApp/enlace.",true);
+   }catch(err){aviso(err.message);}
+  };
+  fondo.querySelector("#voz78-guardar-lineas").onclick=()=>guardarLineasVoz(false);
+  fondo.querySelector("#voz78-wa").onclick=()=>guardarLineasVoz(true);
+ }
+ const guardarParte=async(comoLinea)=>{
+  const t=texto.value.trim();
+  if(!t&&!audioPendiente)return aviso("Dicta o escribe el parte antes de guardar.");
+  if(esMecanico()){
+   try{
+    await rpc("panel_mecanico_tarea",{p_sesion:sesion,p_orden_id:id,p_indice:indiceTarea??0,p_accion:"nota",p_pieza:{nota:t||"Parte en audio",audio:audioPendiente}});
+    await cargar();cerrarHoja();pintar();aviso("Parte guardado en el coche.",true);
+   }catch(err){
+    aviso("El servidor aún no acepta notas del mecánico (falta aplicar SQL v78). Tu texto sigue aquí: cópialo o avisa a recepción.");
+   }
+   return;
+  }
+  if(o.factura_numero&&comoLinea)return aviso("Ya hay resumen emitido: no se añade línea. Guárdalo como nota.");
+  const parte={texto:t||"Parte en audio",quien:nombreUsuario(),cuando:new Date().toISOString(),origen:audioPendiente?"audio":"voz",...(audioPendiente?{audio:audioPendiente}:{})};
+  o.datos={...o.datos,partes:[...(o.datos?.partes||[]),parte]};
+  if(comoLinea){
+   o.lineas=[...(o.lineas||[]),{concepto:t,precio:0,aprobada:false,requiere_aprobacion:true,estado_tarea:"pendiente",creada_at:new Date().toISOString(),origen:"parte_voz",...(o.datos?.mecanico_id?{asignado_id:o.datos.mecanico_id,asignado_nombre:o.datos.mecanico||""}:{})}];
+   recalcularTotalesOrden(o);
+   if(["listo","cobrado","entregado"].includes(o.estado))o.estado="presupuesto_listo";
+  }
+  o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que:(comoLinea?"Línea desde parte por voz sin aprobar: ":"Parte por voz guardado: ")+(t||"audio"),porque:comoLinea?"Precio 0: recepción pone precio y pide aprobación":""}];
+  try{await guardar(o);cerrarHoja();pintar();aviso(comoLinea?"Línea guardada sin precio ni aprobación.":"Parte guardado en la ficha.",true);}catch(err){aviso(err.message);}
+ };
+ fondo.querySelector("#voz78-nota").onclick=()=>guardarParte(false);
+ const btnLinea=fondo.querySelector("#voz78-linea");if(btnLinea)btnLinea.onclick=()=>guardarParte(true);
+};
+function bloquePartesVoz(o){
+ const partes=(o.datos?.partes||[]).slice(-3).reverse();
+ if(!partes.length)return"";
+ return `<div class="partes78"><b>Partes del taller</b>${partes.map(p=>`<p>${esc(p.texto||"Parte en audio")}<br><span class="sub">${esc(p.quien||"")}${p.cuando?" · "+fecha(p.cuando):""}</span>${p.audio&&audioValido(p.audio)?`<audio controls preload="metadata" style="width:100%" src="${srcSeguro(p.audio.data)}"></audio>`:""}</p>`).join("")}</div>`;
+}
+
 function pintarDetalle(){
  const o=ordenes.find(x=>x.id===detalleId);if(!o){detalleId=null;return pintar();}
  const cocheOffline=String(o.id||"").startsWith("offline-")||!o.token;
@@ -5091,7 +5309,7 @@ function pintarDetalle(){
  <div class="ficha-top">
   <button class="ficha-volver" aria-label="Volver" onclick="detalleId=null;pintar()">←</button>
   <div class="ficha-titulo"><div class="ficha-matricula">${esc(o.matricula)}</div>
-  <div class="ficha-cliente">${esc(o.cliente||"Sin nombre")}${o.averia?" · "+esc(o.averia):""}</div></div>
+  <div class="ficha-cliente">${esc(o.cliente||"Sin nombre")}${o.averia?" · "+esc(o.averia):""}<br><span class="quien78">Lo tiene: ${esc(quienTieneCoche(o))}</span></div></div>
   <div class="ficha-total"><b>${eur(o.total)}</b><span class="${faltaCobro>0?"falta":""}">${faltaCobro>0?"Falta "+eur(faltaCobro):"Cobrado"}</span></div>
  </div>
  ${bloqueoFicha?`<p class="ficha-bloqueo ${bloqueoFicha==="pieza"?"naranja":"rojo"}">Parado: ${bloqueoFicha==="aprobacion"?"falta aprobación del cliente":bloqueoFicha==="seguro"?"seguro sin autorizar, no reparar":"esperando pieza"}</p>`
@@ -5107,6 +5325,8 @@ function pintarDetalle(){
  <button type="button" id="accion-principal" class="ficha-principal ${clasePrincipal}">${esc(textoPrincipal)}</button>
  ${bloqueDineroCoche(o)}
  <p class="ficha-ayuda">${esc(ayudaPaso)}${o.factura_numero?" Resumen "+esc(o.factura_numero)+" (no es una factura fiscal).":""}</p>
+ <button type="button" class="voz78-btn" onclick="abrirParteVoz('${o.id}')">Parte por voz</button>
+ ${bloquePartesVoz(o)}
  ${bloqueoFicha?"":`<button type="button" class="falta-pieza-btn" onclick="abrirFaltaPieza('${o.id}')">🔩 Falta una pieza</button> <button type="button" class="small" onclick="abrirAlbaran('${o.id}')">📷 Albarán foto/PDF</button>`}
  <div class="flujo-cobro" id="flujo-cobro-panel" style="display:none">
    <b>Cobrar ${eur(faltaCobro)}</b> <span class="sub">Total ${eur(o.total)} · pagado ${eur(pag)}</span>

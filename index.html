@@ -1273,6 +1273,17 @@ nav button{min-height:56px}
 .voz78-total{font-size:40px;font-weight:800;line-height:1;margin:16px 0 8px;font-variant-numeric:tabular-nums}
 .voz78-wa{background:#128c4a;color:#fff}
 @media(max-width:430px){.voz78-botones{grid-template-columns:1fr}}
+/* ===== v79 Agente de seguros por correo ===== */
+.seg79-pasos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}
+.seg79-paso{padding:8px;border-radius:16px;background:#f2f2f7;color:#6e6e73;font-size:13px;font-weight:800;text-align:center;line-height:1.25}
+.seg79-paso.activo{background:#061633;color:#fff;box-shadow:0 12px 32px rgba(3,16,38,.28)}
+.seg79-paso.hecho{background:#e6f4ea;color:#137333}
+.seg79-hist{margin:16px 0;padding:16px;border-radius:24px;background:rgba(10,28,52,.05)}
+.seg79-hist p{margin:8px 0;font-size:13px}
+.seg79-aviso-hoy{margin:16px 0;padding:16px;border-radius:24px;background:linear-gradient(160deg,#e6f4ea,#fff);border:1px solid #a8dab5;box-shadow:0 16px 40px rgba(19,115,51,.16)}
+.seg79-aviso-hoy b{font-size:20px}.seg79-aviso-hoy p{font-size:16px;margin:8px 0}
+.seg79-aviso-hoy button{min-height:56px;border-radius:16px;font-size:16px;font-weight:800}
+@media(max-width:430px){.seg79-pasos{grid-template-columns:1fr 1fr}}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -2397,7 +2408,7 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=78",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=79",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -2760,7 +2771,7 @@ function textoFacturaWhatsApp(o,configuracion,link){
 // SEGUROS-INICIO (lógica pura, probable sin navegador)
 // Semáforo y caja: rojo no reparar hasta que la aseguradora autoriza;
 // el reparto seguro + franquicia + cliente cuadra al céntimo con el total.
-const ESTADOS_SEGURO={sin_enviar:"Sin enviar al seguro",enviado:"Enviado · esperando autorización",autorizado:"Autorizado por el seguro",rechazado:"Rechazado por el seguro"};
+const ESTADOS_SEGURO={sin_enviar:"Preparar correo",enviado:"Esperando perito",autorizado:"Autorizado",rechazado:"Rechazado"};
 function seguroDe(o){return o?.datos?.seguro||null;}
 function seguroActivo(o){const g=seguroDe(o);return !!(g&&g.activo!==false&&(String(g.aseguradora||"").trim()||String(g.parte||"").trim()||aCent(g.importe_seguro)>0||aCent(g.franquicia)>0));}
 function seguroAutorizado(o){return seguroActivo(o)&&seguroDe(o).estado==="autorizado";}
@@ -4074,6 +4085,7 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
   </div>
  </div>
  ${bloqueEnfriandoseHoy()}
+ ${bloqueSeguroAutorizadoHoy(activos)}
  ${filtradosHoy(g)}
  <div id="hoy-bandeja" ${filtroHoy?"hidden":""}>
  ${resto.length?`<h3>Después de este</h3>${resto.slice(0,2).map(o=>tarjetaBandeja(o)).join("")}${resto.length>2?`<div id="hoy-resto" hidden>${resto.slice(2).map(o=>tarjetaBandeja(o)).join("")}</div><button class="hoy-ver-resto" id="hoy-ver-resto" type="button" aria-expanded="false">${resto.length===3?"Ver 1 coche más":"Ver "+(resto.length-2)+" coches más"}</button>`:""}`:(bandeja.length?"":'<div class="vacio limpio"><div class="check-grande">✓</div><b>Día limpio</b>Ningún coche necesita acción. Buen trabajo.<p><button class="primary" onclick="vista=\'nueva\';pintar()">Nueva recepción</button></p></div>')}
@@ -4131,18 +4143,42 @@ function rankingMecanicos(lista,ano=new Date().getFullYear()){
  return[...mapa.values()].filter(x=>x.coches||x.tareas)
   .sort((a,b)=>b.coches-a.coches||b.tareas-a.tareas||a.nombre.localeCompare(b.nombre)).slice(0,3);
 }
+function bloqueSeguroAutorizadoHoy(activos){
+ if(esMecanico())return"";
+ const listos=(activos||[]).filter(o=>seguroAutorizado(o)&&!o.datos?.seguro?.cliente_avisado_at);
+ if(!listos.length)return"";
+ return listos.map(o=>{const r=resumenSeguro(o);return `<section class="seg79-aviso-hoy"><b>Seguro autorizado · ${esc(o.matricula)}</b><p>${esc(seguroDe(o)?.aseguradora||"El seguro")} ha autorizado. Ya se puede reparar. Envía el presupuesto al cliente: seguro ${eur(deCent(r.seguroCent))} · cliente ${eur(deCent(r.franquiciaCent+r.clienteCent))}.</p><button type="button" onclick="enviarPresupuestoSeguroCliente('${esc(o.id)}')">WhatsApp al cliente con su parte</button></section>`;}).join("");
+}
+window.enviarPresupuestoSeguroCliente=async id=>{
+ const o=ordenes.find(x=>String(x.id)===String(id));if(!o)return;
+ const r=resumenSeguro(o);
+ const texto="Hola "+(o.cliente||"")+", soy de "+nombreTallerVisible(config.nombre)+". Buenas noticias: el seguro ha autorizado la reparación de tu coche "+o.matricula+". Presupuesto total "+eur(o.total)+" con IVA. El seguro paga "+eur(deCent(r.seguroCent))+" y tu parte es "+eur(deCent(r.franquiciaCent+r.clienteCent))+(r.franquiciaCent?" (franquicia "+eur(deCent(r.franquiciaCent))+")":"")+". ¿Me das el ok para reparar? Aquí puedes verlo y aprobarlo: "+linkCliente(o);
+ const wa=urlWA(o,texto);
+ o.datos={...o.datos,seguro:{...(seguroDe(o)||{}),cliente_avisado_at:new Date().toISOString()}};
+ o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Presupuesto enviado al cliente tras autorización del seguro",porque:"WhatsApp listo para enviar"}];
+ try{await guardar(o);}catch(e){}
+ if(wa){window.open(wa,"_blank","noopener");aviso("WhatsApp listo con presupuesto y reparto: tú pulsas enviar.",true);}
+ else{try{await navigator.clipboard.writeText(texto);aviso("Sin teléfono: texto copiado para el cliente.",true);}catch(e){prompt("Copia el mensaje para el cliente:",texto);}}
+ pintar();
+};
 function textoSeguroCorreo(o,configuracion){
  const seg=o?.datos?.seguro||{},c=cobro(o);
+ const lineas=(o?.lineas||[]).map((l,i)=>(i+1)+". "+(l.concepto||"Trabajo")+" — "+eur(l.precio||0)+" sin IVA");
+ const fotos=(seg.fotos||[]).length+(o?.datos?.fotos||[]).length;
  return["Hola"+(seg.aseguradora?" "+seg.aseguradora:"")+", soy de "+nombreTallerVisible(configuracion?.nombre)+".",
-  seg.parte?"Parte: "+seg.parte:"",
-  "Coche: "+(o?.matricula||"")+(cocheTexto(o)?" · "+cocheTexto(o):""),
+  "Os pido autorización para reparar este coche. Hasta que autoricéis, no reparamos.",
+  seg.parte?"Nº de siniestro/parte: "+seg.parte:"",
+  "Matrícula: "+(o?.matricula||"")+(cocheTexto(o)?" · "+cocheTexto(o):""),
   vinRealVisible(o)?"VIN: "+vinRealVisible(o):"",
   o?.cliente?"Cliente: "+o.cliente:"",
-  o?.averia?"Trabajo: "+o.averia:"",
-  "Total con IVA: "+eur(o?.total||0),
-  "Paga el seguro: "+eur(c.aseguradora||0)+" · Franquicia cliente: "+eur(c.franquicia||0)+((c.cliente||0)>0?" · Resto cliente: "+eur(c.cliente):""),
+  o?.averia?"Avería/daños: "+o.averia:"",
+  lineas.length?"Presupuesto por líneas:\n"+lineas.join("\n"):"",
+  "Base: "+eur(o?.base||0)+" · IVA: "+eur(o?.iva||0)+" · Total con IVA: "+eur(o?.total||0),
+  "Reparto propuesto: seguro "+eur(c.aseguradora||0)+" · franquicia cliente "+eur(c.franquicia||0)+((c.cliente||0)>0?" · resto cliente "+eur(c.cliente):""),
+  fotos?"Fotos del golpe: "+fotos+" guardadas en Asentra. Si las necesitáis adjuntas, os las reenvío en este hilo.":"",
+  o?.token?"Enlace del coche con presupuesto y fotos: "+linkCliente(o):"",
   o?.factura_numero?"Resumen del trabajo (documento interno, no factura fiscal): "+o.factura_numero:"",
-  "¿Me confirmáis la autorización, por favor? Hasta entonces no reparamos. Gracias."].filter(Boolean).join("\n");
+  "¿Me confirmáis la autorización, por favor? Si falta algo, decidme qué y lo mando en el momento. Gracias."].filter(Boolean).join("\n\n");
 }
 function bloqueOrgulloAno(){
  const ano=new Date().getFullYear(),enAno=f=>{const d=new Date(f||"");return !isNaN(d)&&d.getFullYear()===ano;};
@@ -5359,10 +5395,11 @@ function pintarDetalle(){
  </section>
  ${config.modulos?.seguros?`<details class="card seguro-plus ${rs.activo?"":"seguro-inactivo"}" id="seguros-plus" ${rs.activo?"open":""}>
  <summary class="seguro-resumen"><span class="seguro-icono">${iconoSF("")}</span>
-  <span class="seguro-resumen-texto"><b>Seguros Plus</b><span>${rs.activo?esc(ESTADOS_SEGURO[rs.estado]||rs.estado)+(seg.aseguradora?" · "+esc(seg.aseguradora):""):"Solo si es un golpe con seguro"}</span></span>
+  <span class="seguro-resumen-texto"><b>Agente de seguros</b><span>${rs.activo?esc(ESTADOS_SEGURO[rs.estado]||rs.estado)+(seg.aseguradora?" · "+esc(seg.aseguradora):""):"Solo si es un golpe con seguro"}</span></span>
   ${rs.activo?`<span class="badge ${rs.autorizado?"ok":"bad"}">${rs.autorizado?"Autorizado":"No reparar"}</span>`:`<span class="seguro-activar">Activar ›</span>`}
  </summary>
  <div class="seguro-cuerpo">
+ <div class="seg79-pasos">${[["sin_enviar","1 · Preparar correo"],["enviado","2 · Esperando perito"],["autorizado","3 · Autorizado"],["rechazado","Rechazado"]].map(([k,t])=>`<div class="seg79-paso ${rs.estado===k?"activo":(k==="sin_enviar"&&rs.estado!=="sin_enviar"?"hecho":"")}">${t}</div>`).join("")}</div>
  ${rs.activo?`<div class="seguro-quitar-row"><button type="button" class="small" id="seg-quitar">Quitar seguro</button></div>`:""}
  ${rs.activo?(rs.autorizado
    ?`<div class="seguro-semaforo verde">Autorizado: se puede reparar. Seguro ${eur(deCent(rs.seguroCent))} · cliente ${eur(deCent(rs.franquiciaCent+rs.clienteCent))}.</div>`
@@ -5370,10 +5407,10 @@ function pintarDetalle(){
   :`<p class="sub" style="margin:12px 0 2px">Parte, fotos y autorización. Rojo hasta autorizar; luego cobro separado a cada uno.</p>`}
  <div class="seguro-grid">
   <div><label>Aseguradora</label><input id="seg-aseguradora" value="${esc(seg.aseguradora||"")}" placeholder="Ej.: Mapfre"></div>
-  <div><label>Nº de parte</label><input id="seg-parte" value="${esc(seg.parte||"")}" placeholder="Ej.: 2026-12345"></div>
+  <div><label>Nº de siniestro</label><input id="seg-parte" value="${esc(seg.parte||"")}" placeholder="Ej.: 2026-12345"></div>
   <div><label>Estado</label><select id="seg-estado">${Object.entries(ESTADOS_SEGURO).map(([k,v])=>`<option value="${k}" ${rs.estado===k?"selected":""}>${v}</option>`).join("")}</select></div>
   <div><label>Fotos del golpe</label><input id="seg-fotos" type="file" accept="image/*" capture="environment" multiple></div>
-  <div><label>Correo de la aseguradora</label><input id="seg-correo" type="email" inputmode="email" autocomplete="email" value="${esc(seg.correo_aseguradora||"")}" placeholder="siniestros@aseguradora.es"></div>
+  <div><label>Correo del seguro / perito</label><input id="seg-correo" type="email" inputmode="email" autocomplete="email" value="${esc(seg.correo_aseguradora||"")}" placeholder="siniestros@aseguradora.es"></div>
   <div><label>Paga el seguro €</label><input id="seg-importe" inputmode="decimal" value="${rs.activo?deCent(rs.seguroCent):""}" placeholder="726"></div>
   <div><label>Franquicia cliente €</label><input id="seg-franquicia" inputmode="decimal" value="${rs.activo?deCent(rs.franquiciaCent):""}" placeholder="242"></div>
  </div>
@@ -5396,9 +5433,13 @@ function pintarDetalle(){
   <button type="button" id="seg-factura">${o.factura_numero?"Enviar resumen "+esc(o.factura_numero):"Emitir resumen"}</button>
   <button type="button" id="seg-cobrar-seguro">Cobrar al seguro${rs.faltaSeguroCent>0?" "+eur(deCent(rs.faltaSeguroCent)):""}</button>
   <button type="button" id="seg-cobrar-cliente">Cobrar al cliente${rs.faltaClienteCent>0?" "+eur(deCent(rs.faltaClienteCent)):""}</button>
-  <button type="button" class="ancho" id="seg-correo-listo">Correo al seguro listo para enviar</button>
-  <button type="button" class="ancho" id="seg-avisar-cliente">Avisar al cliente de su parte</button>
+  <button type="button" class="ancho" id="seg-correo-listo">Preparar correo al seguro</button>
+  <button type="button" id="seg-correo-copiar">Copiar correo</button>
+  <button type="button" id="seg-esperando">Ya lo envié · Esperando perito</button>
+  <button type="button" id="seg-rechazado">Seguro rechaza</button>
+  <button type="button" class="ancho" id="seg-avisar-cliente">${rs.autorizado?"Enviar presupuesto al cliente por WhatsApp":"Avisar al cliente de su parte"}</button>
  </div>
+ ${(seg.historial_estados||[]).length?`<div class="seg79-hist"><b>Historial del seguro</b>${[...seg.historial_estados].reverse().map(h=>`<p><b>${esc(ESTADOS_SEGURO[h.estado]||h.estado)}</b> · ${fecha(h.cuando)}${h.quien?" · "+esc(h.quien):""}</p>`).join("")}</div>`:""}
  <p class="sub">El correo sale de tu app de correo con parte, matrícula, VIN, total y reparto ya escritos: tú pulsas enviar. Asentra no lo manda solo ni promete que el seguro autorice.</p>
  </div>
  </details>`:""}
@@ -6011,6 +6052,7 @@ function pintarDetalle(){
      autorizado_at:estado==="autorizado"?(antes.autorizado_at||new Date().toISOString()):null,
      autorizado_evidencia:estado==="autorizado"?(evidenciaSeguro||antes.autorizado_evidencia||null):null,
      autorizado_por:estado==="autorizado"?nombreUsuario():(antes.autorizado_por||null),
+     historial_estados:[...(antes.historial_estados||[]),...(antes.estado===estado?[]:[{estado,cuando:new Date().toISOString(),quien:nombreUsuario()}])],
      actualizado_at:new Date().toISOString(),actualizado_por:nombreUsuario()}};
    if(firma&&estado==="autorizado"){o.autorizacion=true;o.datos={...o.datos,autorizacion_evidencia:o.datos?.autorizacion_evidencia||{tipo:"firma_presencial",cuando:new Date().toISOString(),quien_taller:nombreUsuario(),conceptos:["Parte del cliente con seguro"]}};}
    hist("Seguros Plus: "+(ESTADOS_SEGURO[estado]||estado),
@@ -6021,6 +6063,9 @@ function pintarDetalle(){
   };
   document.getElementById("seg-guardar").onclick=()=>segGuardar(null);
   document.getElementById("seg-autorizar").onclick=()=>{document.getElementById("seg-estado").value="autorizado";segGuardar("autorizado");};
+  document.getElementById("seg-esperando").onclick=()=>{document.getElementById("seg-estado").value="enviado";segGuardar("enviado");};
+  document.getElementById("seg-rechazado").onclick=()=>{document.getElementById("seg-estado").value="rechazado";segGuardar("rechazado");};
+  document.getElementById("seg-correo-copiar").onclick=async()=>{const texto=textoSeguroCorreo(o,config);try{await navigator.clipboard.writeText(texto);aviso("Correo al seguro copiado.",true);}catch(e){prompt("Copia el correo para el seguro:",texto);}};
   const segQuitar=document.getElementById("seg-quitar");
   if(segQuitar)segQuitar.onclick=async()=>{
    if(pagadoDeCent(o,"aseguradora")>0)return aviso("Ya cobraste al seguro: no se puede quitar.");
@@ -6061,6 +6106,7 @@ function pintarDetalle(){
    try{await navigator.clipboard.writeText(texto);aviso("Correo copiado. Pon el correo de la aseguradora y saldrá directo.",true);}
    catch(e){prompt("Copia el correo para la aseguradora:",texto);}};
   document.getElementById("seg-avisar-cliente").onclick=async()=>{
+   if(seguroAutorizado(o))return enviarPresupuestoSeguroCliente(o.id);
    const r=segCheck();if(!r.ok)return aviso(r.error);
    const parteCliente=eur(deCent(r.franquiciaCent+r.clienteCent));
    const texto="Hola "+(o.cliente||"")+", soy de "+nombreTallerVisible(config.nombre)+". Tu coche "+o.matricula+": total "+eur(o.total)+" con IVA. El seguro paga "+eur(r.aseguradora)+" y tu parte es "+parteCliente+(o.factura_numero?". Resumen del trabajo "+o.factura_numero+" (documento interno)":"")+". Te aviso en cuanto esté listo.";

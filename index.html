@@ -1367,6 +1367,25 @@ nav button{min-height:56px}
 @keyframes victoria82{0%{transform:translateY(14px) scale(.96);opacity:0}60%{transform:translateY(0) scale(1.02)}100%{transform:none;opacity:1}}
 .hoy76 .orden.bandeja{transition:transform .25s ease,background .25s ease}
 @media(prefers-reduced-motion:reduce){.msg.ok{animation:none}.anillo82{transition:none}}
+/* ===== v83 Agentes con impacto, predicción y bucle de progreso ===== */
+.equipo83-loop{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+.equipo83-loop em{font-style:normal;font-size:12px;font-weight:850;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.30)}
+.equipo83-loop em.victoria{background:rgba(48,209,88,.24);border-color:rgba(134,239,172,.6)}
+.equipo83-pred{margin:12px 0 0;padding:12px 14px;border-radius:18px;background:linear-gradient(135deg,rgba(255,183,77,.26),rgba(10,28,52,.55));border:1px solid rgba(255,214,165,.55);font-size:15px;line-height:1.4;color:#fff}
+.equipo83-pred b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#ffd9a0;margin-bottom:3px}
+.equipo83-impacto{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.equipo83-impacto em{font-style:normal;font-size:12px;font-weight:900;padding:5px 10px;border-radius:999px;background:#061633;color:#fff}
+.equipo83-impacto em.dinero{background:#128c4a}
+.equipo83-impacto em.tiempo{background:#b25e09}
+.equipo81-coord .equipo83-porque{display:block;font-size:13px;color:#33507e;font-weight:700;margin-top:2px}
+.equipo83-memoria{margin:16px 0 0;padding:14px 16px;border-radius:20px;background:rgba(10,28,52,.48);border:1px solid rgba(255,255,255,.30);font-size:14px;line-height:1.45;color:#eef5ff}
+.equipo83-memoria b{color:#fff}
+.equipo81-tarjeta{animation:equipo83entra .5s cubic-bezier(.32,.72,.24,1) both}
+.equipo81-grid .equipo81-tarjeta:nth-child(2){animation-delay:.06s}.equipo81-grid .equipo81-tarjeta:nth-child(3){animation-delay:.12s}.equipo81-grid .equipo81-tarjeta:nth-child(4){animation-delay:.18s}
+@keyframes equipo83entra{0%{transform:translateY(16px);opacity:0}100%{transform:none;opacity:1}}
+.equipo81-fila{transition:transform .2s ease,background .2s ease}.equipo81-fila:active{transform:scale(.985)}
+.equipo81-num{transition:transform .25s cubic-bezier(.32,.72,.24,1)}
+@media(prefers-reduced-motion:reduce){.equipo81-tarjeta{animation:none}.equipo81-fila{transition:none}}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -2493,7 +2512,7 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=82",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=83",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -3047,21 +3066,130 @@ function equipoAsentra(lista,cfg,ahora=new Date()){
  const piezas=colaAgentePiezas(lista);
  const clientes=colaAgenteClientes(lista,cfg,ahora.getTime());
  const agenda=colaAgenteAgenda(lista,ahora);
- const decisiones=[
-  ...seguros.tareas.filter(t=>t.tipo==="avisar"||t.tipo==="rechazado")
-   .map(t=>({clave:"seguros",agente:"Seguros",prioridad:0,titulo:t.o.matricula+" · "+t.titulo,detalle:t.detalle,tarea:t})),
-  ...piezas.tareas.filter(t=>t.tipo==="retrasada")
-   .map(t=>({clave:"piezas",agente:"Piezas",prioridad:1,titulo:t.o.matricula+" · "+t.titulo,detalle:t.detalle,tarea:t})),
-  ...clientes.tareas.filter(t=>t.tipo==="listo")
-   .map(t=>({clave:"clientes",agente:"Clientes",prioridad:2,titulo:t.titulo,detalle:t.detalle,tarea:t})),
-  ...agenda.tareas.filter(t=>t.tipo==="solicitud")
-   .map(t=>({clave:"agenda",agente:"Agenda",prioridad:3,titulo:t.titulo,detalle:t.detalle,tarea:t})),
-  ...clientes.tareas.filter(t=>t.tipo==="enfriandose")
-   .map(t=>({clave:"clientes",agente:"Clientes",prioridad:4,titulo:t.titulo,detalle:t.detalle,tarea:t})),
- ].sort((a,b)=>a.prioridad-b.prioridad).slice(0,3);
- return{seguros,piezas,clientes,agenda,decisiones};
+ return enriquecerEquipo83({seguros,piezas,clientes,agenda,decisiones:[]});
 }
 // EQUIPO81-FIN
+
+// EQUIPO83-INICIO (impacto real, predicción y coordinador por impacto)
+// Cada tarea lleva euros en juego y días parado calculados de datos reales;
+// si un dato no existe, vale 0 y no se enseña: nada se inventa.
+function impactoTarea83(clave,t){
+ const o=t.o||null;
+ const totalCent=o?aCent(o.total):0;
+ const faltaCent=o?Math.max(0,totalCent-aCent(pagado(o))):0;
+ let impactoCent=0;
+ if(clave==="seguros"){
+  const rs=o?resumenSeguro(o):{seguroCent:0,franquiciaCent:0,clienteCent:0};
+  impactoCent=t.tipo==="rechazado"?(rs.franquiciaCent+rs.clienteCent):(totalCent||rs.seguroCent+rs.franquiciaCent);
+ }else if(clave==="piezas"){
+  impactoCent=faltaCent||totalCent;
+ }else if(clave==="clientes"){
+  impactoCent=t.tipo==="listo"?(faltaCent||totalCent):resumenTareas(o).pendienteCent;
+ }else if(clave==="agenda"){
+  impactoCent=t.tipo==="hueco"?0:(faltaCent||totalCent);
+ }
+ const tp=o?tiempoParado(o):null;
+ const dias=tp&&tp.parado&&tp.horas!=null?Math.floor(tp.horas/24):0;
+ const urgencia={avisar:100,rechazado:90,retrasada:85,listo:80,solicitud:70,enfriandose:60,preparar:50,por_pedir:45,esperando:30,recibida:40,cita:35,hueco:20}[t.tipo]||10;
+ const score=Math.round(impactoCent/100)+dias*60+urgencia;
+ const partes=[];
+ if(impactoCent>0)partes.push(eur(deCent(impactoCent))+" en juego");
+ if(dias>0)partes.push(dias+(dias===1?" día parado":" días parado"));
+ const porque=partes.length?"Primero porque hay "+partes.join(" y ")+".":"Primero por urgencia de su cola.";
+ return{impactoCent,dias,score,porque};
+}
+function prediccion83(clave,cola){
+ const ts=cola.tareas||[];
+ if(!ts.length)return"";
+ if(clave==="seguros"){
+  const av=ts.find(t=>t.tipo==="avisar");
+  if(av)return av.o.matricula+" se desbloquea primero: perito autorizado, solo falta tu WhatsApp al cliente.";
+  const prep=ts.find(t=>t.tipo==="preparar");
+  if(prep)return prep.o.matricula+" es el siguiente en salir hacia el perito en cuanto envíes su correo.";
+  const esp=[...ts].sort((a,b)=>b.dias-a.dias)[0];
+  return esp.o.matricula+" lleva más tiempo esperando perito"+(esp.dias?" ("+esp.dias+(esp.dias===1?" día":" días")+")":"")+": si hoy no responde, toca llamar.";
+ }
+ if(clave==="piezas"){
+  const rec=ts.find(t=>t.tipo==="recibida");
+  const freno=[...ts].filter(t=>t.tipo!=="recibida").sort((a,b)=>b.impactoCent-a.impactoCent)[0];
+  if(freno&&freno.impactoCent>0)return "La pieza que más dinero frena es "+(freno.p.nombre||freno.p.referencia||"la de "+freno.o.matricula)+" de "+freno.o.matricula+": "+eur(deCent(freno.impactoCent))+" parados detrás de ella.";
+  if(rec)return rec.o.matricula+" se desbloquea ya: su pieza está recibida, solo falta montarla.";
+  return ts[0].o.matricula+" es el coche que antes se desbloquea si pides su pieza hoy.";
+ }
+ if(clave==="clientes"){
+  const listo=ts.find(t=>t.tipo==="listo");
+  if(listo)return listo.o.matricula+" puede salir hoy"+(listo.impactoCent>0?" y cobrar "+eur(deCent(listo.impactoCent)):"")+": solo falta avisar.";
+  const enf=[...ts].sort((a,b)=>b.dias-a.dias)[0];
+  return enf.o.matricula+" es quien más lleva esperando respuesta"+(enf.dias?" ("+enf.dias+(enf.dias===1?" día":" días")+")":"")+(enf.impactoCent>0?": "+eur(deCent(enf.impactoCent))+" en líneas sin aprobar":"")+".";
+ }
+ if(clave==="agenda"){
+  const hueco=ts.find(t=>t.tipo==="hueco");
+  if(hueco&&cola.solicitudes)return "El hueco de las "+String(hueco.hueco.hora).padStart(2,"0")+":00 en "+hueco.hueco.elevador+" se puede llenar con "+cola.solicitudes+(cola.solicitudes===1?" solicitud pendiente":" solicitudes pendientes")+".";
+  if(hueco)return "El hueco de las "+String(hueco.hueco.hora).padStart(2,"0")+":00 en "+hueco.hueco.elevador+" es dinero dormido: un coche corto lo llena.";
+  const cita=ts.find(t=>t.tipo==="cita");
+  if(cita)return "La próxima cita manda el ritmo de hoy: "+cita.titulo+".";
+ }
+ return "";
+}
+function enriquecerEquipo83(eq){
+ for(const clave of["seguros","piezas","clientes","agenda"]){
+  const cola=eq[clave];
+  cola.tareas.forEach(t=>Object.assign(t,impactoTarea83(clave,t)));
+  cola.enJuegoCent=cola.tareas.reduce((s,t)=>s+(t.impactoCent||0),0);
+  cola.prediccion=prediccion83(clave,cola);
+ }
+ const candidatos=[];
+ const vistos=new Set();
+ const meter=(clave,t)=>{
+  if(!t)return;
+  const id=clave+"|"+(t.o?.id||t.hueco?.iso||"")+"|"+t.tipo;
+  if(vistos.has(id))return;vistos.add(id);
+  candidatos.push({clave,agente:{seguros:"Seguros",piezas:"Piezas",clientes:"Clientes",agenda:"Agenda"}[clave],
+   titulo:t.o&&clave!=="clientes"?t.o.matricula+" · "+t.titulo:t.titulo,
+   detalle:t.detalle,tarea:t,impactoCent:t.impactoCent,dias:t.dias,score:t.score,porque:t.porque});
+ };
+ for(const clave of["seguros","piezas","clientes","agenda"])meter(clave,eq[clave].tareas[0]);
+ eq.seguros.tareas.filter(t=>t.tipo==="avisar"||t.tipo==="rechazado").forEach(t=>meter("seguros",t));
+ eq.piezas.tareas.filter(t=>t.tipo==="retrasada").forEach(t=>meter("piezas",t));
+ eq.clientes.tareas.filter(t=>t.tipo==="listo"||t.tipo==="enfriandose").forEach(t=>meter("clientes",t));
+ eq.agenda.tareas.filter(t=>t.tipo==="solicitud").forEach(t=>meter("agenda",t));
+ eq.decisiones=candidatos.sort((a,b)=>b.score-a.score).slice(0,3);
+ eq.abiertas=["seguros","piezas","clientes","agenda"].reduce((s,k)=>s+eq[k].tareas.length,0);
+ eq.enJuegoCent=["seguros","piezas","clientes","agenda"].reduce((s,k)=>s+(eq[k].enJuegoCent||0),0);
+ return eq;
+}
+// Memoria local del taller: acciones completadas desde el equipo, con hora.
+// Solo este móvil, sin IA externa. Si no hay datos, se dice.
+function memoria83(){
+ try{return JSON.parse(localStorage.getItem("asentra_memoria83_"+claveUsuario())||"[]");}catch(e){return[];}
+}
+window.registrar83=tipo=>{
+ try{
+  const m=memoria83();
+  m.push({tipo,cuando:new Date().toISOString()});
+  localStorage.setItem("asentra_memoria83_"+claveUsuario(),JSON.stringify(m.slice(-200)));
+ }catch(e){}
+};
+function textoMemoria83(){
+ const m=memoria83();
+ if(m.length<3)return"Aún no tengo memoria de este taller: completa acciones desde el equipo y aprendo tu ritmo en este móvil.";
+ const hoy=m.filter(x=>esHoy(x.cuando)).length;
+ const horas={};
+ m.forEach(x=>{const h=new Date(x.cuando).getHours();horas[h]=(horas[h]||0)+1;});
+ const fuerte=Object.entries(horas).sort((a,b)=>b[1]-a[1])[0];
+ return "Hoy llevas "+hoy+(hoy===1?" acción":" acciones")+" desde el equipo. Tu hora fuerte suele ser las "+String(fuerte[0]).padStart(2,"0")+":00 ("+fuerte[1]+" acciones guardadas en este móvil).";
+}
+function bucle83(eq){
+ const cerradosHoy=ordenes.filter(o=>o.datos?.cerrado_at&&esHoy(o.datos.cerrado_at)).length;
+ const siguiente=eq.decisiones[0];
+ return `<div class="equipo83-loop">
+  <em>${eq.abiertas} ${eq.abiertas===1?"tarea abierta":"tareas abiertas"}</em>
+  <em class="victoria">${cerradosHoy} ${cerradosHoy===1?"coche desbloqueado hoy":"coches desbloqueados hoy"}</em>
+  ${eq.enJuegoCent>0?`<em>${eur(deCent(eq.enJuegoCent))} en juego</em>`:""}
+  ${siguiente?`<em>Siguiente victoria: ${esc(siguiente.titulo)}</em>`:`<em>Día limpio: nada abierto</em>`}
+ </div>`;
+}
+// EQUIPO83-FIN
 // Dependencias por tarea: cada línea del presupuesto es una tarea con su aprobación y su pieza.
 // Órdenes antiguas sin marca por línea: si el cliente aprobó todo o hay autorización, todas cuentan aprobadas.
 // Una pieza antigua sin tarea ligada bloquea todo (como antes); una pieza ligada bloquea solo su tarea.
@@ -4389,47 +4517,52 @@ function agentesEquipo81(eq){
  if(config.modulos?.seguros)lista.push({clave:"seguros",nombre:"Seguros",inicial:"S",cola:eq.seguros,
   frase:eq.seguros.avisar?"Tengo autorizados por avisar al cliente.":eq.seguros.preparar?"Estoy preparando correos al seguro.":eq.seguros.esperando?"Estoy esperando peritos.":"Sin golpes con seguro en cola.",
   num:eq.seguros.tareas.length,
+  prediccion:eq.seguros.prediccion,enJuegoCent:eq.seguros.enJuegoCent,
   chips:[[eq.seguros.preparar,"correos por preparar"],[eq.seguros.esperando,"esperando perito"],[eq.seguros.avisar,"autorizados por avisar"]]});
  lista.push({clave:"piezas",nombre:"Piezas",inicial:"P",cola:eq.piezas,
   frase:eq.piezas.retrasadas?"Estoy persiguiendo piezas retrasadas que paran coches.":eq.piezas.porPedir?"Hay piezas por pedir antes de que paren el coche.":eq.piezas.recibidas?"Piezas recibidas esperando montaje.":"Sin piezas bloqueando coches.",
   num:eq.piezas.tareas.length,
+  prediccion:eq.piezas.prediccion,enJuegoCent:eq.piezas.enJuegoCent,
   chips:[[eq.piezas.porPedir,"por pedir"],[eq.piezas.retrasadas,"retrasadas"],[eq.piezas.recibidas,"recibidas por montar"]]});
  lista.push({clave:"clientes",nombre:"Clientes",inicial:"C",cola:eq.clientes,
   frase:eq.clientes.listos?"Coches listos esperando aviso al cliente.":eq.clientes.enfriandose?"Presupuestos enfriándose sin respuesta.":eq.clientes.esperando?"Presupuestos esperando el sí del cliente.":"Clientes al día: nada esperando respuesta.",
   num:eq.clientes.tareas.length,
+  prediccion:eq.clientes.prediccion,enJuegoCent:eq.clientes.enJuegoCent,
   chips:[[eq.clientes.esperando+eq.clientes.enfriandose,"esperando aprobación"],[eq.clientes.listos,"listos por avisar"],[eq.clientes.enfriandose,"enfriándose"]]});
  if(config.modulos?.agenda)lista.push({clave:"agenda",nombre:"Agenda",inicial:"A",cola:eq.agenda,
   frase:eq.agenda.solicitudes?"Solicitudes de cita esperando tu confirmación.":eq.agenda.citasHoy?"Elevadores de hoy bajo control.":"Sin citas hoy: elevadores libres.",
   num:eq.agenda.solicitudes+eq.agenda.citasHoy,
+  prediccion:eq.agenda.prediccion,enJuegoCent:eq.agenda.enJuegoCent,
   chips:[[eq.agenda.citasHoy,"citas hoy"],[eq.agenda.huecos,"huecos libres hoy"],[eq.agenda.solicitudes,"por confirmar"]]});
  return lista;
 }
 function botonTarea81(clave,t,principal=false){
  const clase=principal?' class="principal"':"";
+ const reg=`registrar83('${clave}-${t.tipo}');`;
  if(clave==="seguros"){
-  if(t.tipo==="avisar")return `<button type="button"${principal?' class="principal verde"':""} onclick="enviarPresupuestoSeguroCliente('${esc(t.o.id)}')">${principal?"Avisar cliente por WhatsApp":esc(t.o.matricula)+" · "+esc(t.titulo)}</button>`;
-  return `<button type="button"${clase} onclick="abrirAgenteSeguro('${esc(t.o.id)}')">${principal?"Seguir con este coche":esc(t.o.matricula)+" · "+esc(t.titulo)}</button>`;
+  if(t.tipo==="avisar")return `<button type="button"${principal?' class="principal verde"':""} onclick="${reg}enviarPresupuestoSeguroCliente('${esc(t.o.id)}')">${principal?"Avisar cliente por WhatsApp":esc(t.o.matricula)+" · "+esc(t.titulo)}</button>`;
+  return `<button type="button"${clase} onclick="${reg}abrirAgenteSeguro('${esc(t.o.id)}')">${principal?"Seguir con este coche":esc(t.o.matricula)+" · "+esc(t.titulo)}</button>`;
  }
  if(clave==="piezas"){
   const etiqueta=t.tipo==="retrasada"?"Ver pieza retrasada":t.tipo==="por_pedir"?"Pedir esta pieza":"Ver pieza recibida";
-  return `<button type="button"${clase} onclick="abrirPieza('${esc(t.o.id)}',${t.i})">${principal?etiqueta:esc(t.o.matricula)+" · "+esc(t.titulo)}</button>`;
+  return `<button type="button"${clase} onclick="${reg}abrirPieza('${esc(t.o.id)}',${t.i})">${principal?etiqueta:esc(t.o.matricula)+" · "+esc(t.titulo)}</button>`;
  }
  if(clave==="clientes"){
-  if(t.tipo==="listo")return `<button type="button"${principal?' class="principal verde"':""} onclick="abrir('${esc(t.o.id)}')">${principal?"Abrir y avisar al cliente":esc(t.titulo)}</button>`;
-  return `<button type="button"${clase} onclick="pedirAprobacionWA('${esc(t.o.id)}')">${principal?(t.tipo==="enfriandose"?"WhatsApp: recordar presupuesto":"WhatsApp: pedir aprobación"):esc(t.titulo)}</button>`;
+  if(t.tipo==="listo")return `<button type="button"${principal?' class="principal verde"':""} onclick="${reg}abrir('${esc(t.o.id)}')">${principal?"Abrir y avisar al cliente":esc(t.titulo)}</button>`;
+  return `<button type="button"${clase} onclick="${reg}pedirAprobacionWA('${esc(t.o.id)}')">${principal?(t.tipo==="enfriandose"?"WhatsApp: recordar presupuesto":"WhatsApp: pedir aprobación"):esc(t.titulo)}</button>`;
  }
  if(clave==="agenda"){
-  if(t.tipo==="solicitud")return `<button type="button"${principal?' class="principal verde"':""} onclick="confirmarSolicitudCita('${esc(t.o.id)}')">${principal?"Confirmar esta cita":esc(t.titulo)}</button>`;
-  if(t.tipo==="hueco")return `<button type="button"${clase} onclick="crearCitaHueco('${esc(t.hueco.elevador)}','${esc(t.hueco.iso)}')">${principal?"Crear cita en este hueco":esc(t.titulo)}</button>`;
-  return `<button type="button"${clase} onclick="abrir('${esc(t.o.id)}')">${principal?"Abrir este coche":esc(t.titulo)}</button>`;
+  if(t.tipo==="solicitud")return `<button type="button"${principal?' class="principal verde"':""} onclick="${reg}confirmarSolicitudCita('${esc(t.o.id)}')">${principal?"Confirmar esta cita":esc(t.titulo)}</button>`;
+  if(t.tipo==="hueco")return `<button type="button"${clase} onclick="${reg}crearCitaHueco('${esc(t.hueco.elevador)}','${esc(t.hueco.iso)}')">${principal?"Crear cita en este hueco":esc(t.titulo)}</button>`;
+  return `<button type="button"${clase} onclick="${reg}abrir('${esc(t.o.id)}')">${principal?"Abrir este coche":esc(t.titulo)}</button>`;
  }
  return "";
 }
 function coordinador81(eq,conBotones=false){
  if(!eq.decisiones.length)
   return `<div class="equipo81-coord"><b>Nada necesita tu decisión ahora.</b><small>El equipo sigue con su cola. Si algo se atasca, te lo traigo aquí.</small></div>`;
- return `<div class="equipo81-coord"><b>Esto necesita tu decisión</b><small>Solo lo urgente real, ordenado por lo que más para el taller.</small>
- ${eq.decisiones.map(d=>`<div class="equipo81-decision"><span>${esc(d.agente)} · ${esc(d.titulo)}</span>${conBotones?botonTarea81(d.clave,d.tarea,true).replace('class="principal verde"','').replace('class="principal"',''):""}</div>`).join("")}</div>`;
+ return `<div class="equipo81-coord"><b>Esto necesita tu decisión</b><small>Ordenado por impacto real: euros en juego, días parado y urgencia.</small>
+ ${eq.decisiones.map(d=>`<div class="equipo81-decision"><span>${esc(d.agente)} · ${esc(d.titulo)}<span class="equipo83-porque">${esc(d.porque||"")}</span></span>${conBotones?botonTarea81(d.clave,d.tarea,true).replace('class="principal verde"','').replace('class="principal"',''):""}</div>`).join("")}</div>`;
 }
 function panelEquipoHoy(activos){
  if(esMecanico())return"";
@@ -4441,10 +4574,11 @@ function panelEquipoHoy(activos){
    <span style="flex:1;min-width:0"><b>Equipo Asentra</b><span>${agentes.length} especialistas trabajando · toca para verlos</span></span><i aria-hidden="true">›</i>
   </button>
   ${coordinador81(eq)}
+  ${bucle83(eq)}
   <div class="equipo81-filas">
    ${agentes.map(a=>`<button type="button" class="equipo81-fila" onclick="irVista('agentes')">
      <span class="equipo81-avatar" aria-hidden="true">${a.inicial}</span>
-     <span class="quien"><b>${a.nombre}</b><span>${esc(a.frase)}</span></span>
+     <span class="quien"><b>${a.nombre}${a.enJuegoCent>0?" · "+eur(deCent(a.enJuegoCent))+" en juego":""}</b><span>${esc(a.prediccion||a.frase)}</span></span>
      <span class="equipo81-num ${a.num?"":"ok"}">${a.num||"✓"}</span>
     </button>`).join("")}
   </div>
@@ -4461,6 +4595,8 @@ function pintarEquipoAsentra(){
    <span style="flex:1;min-width:0"><b>Equipo Asentra</b><span>Yo coordino. Tú solo decides lo importante.</span></span>
   </div>
   ${coordinador81(eq,true)}
+  ${bucle83(eq)}
+  <div class="equipo83-memoria"><b>Memoria del taller.</b> ${esc(textoMemoria83())}</div>
   <p class="equipo81-nota">Trabajamos con los datos reales del taller. Preparamos y ordenamos; enviar, confirmar y cobrar lo haces tú con un toque.</p>
  </section>
  <div class="equipo81-grid">
@@ -4470,8 +4606,9 @@ function pintarEquipoAsentra(){
     <span style="flex:1;min-width:0"><b>${a.nombre}</b><span>${a.num?a.num+(a.num===1?" cosa en cola":" cosas en cola"):"Cola limpia"}</span></span>
     <span class="equipo81-num ${a.num?"":"ok"}">${a.num||"✓"}</span></div>
    <p class="equipo81-frase">${esc(a.frase)}</p>
+   ${a.prediccion?`<div class="equipo83-pred"><b>Lo que veo venir</b>${esc(a.prediccion)}</div>`:""}
    <div class="equipo81-chips">${a.chips.map(([n,titulo])=>`<div><b>${n}</b><span>${titulo}</span></div>`).join("")}</div>
-   ${t?`<div class="equipo81-tarea"><b>${esc(t.titulo)}</b><small>${esc(t.detalle)}</small></div>
+   ${t?`<div class="equipo81-tarea"><b>${esc(t.titulo)}</b><small>${esc(t.detalle)}</small>${(t.impactoCent>0||t.dias>0)?`<div class="equipo83-impacto">${t.impactoCent>0?`<em class="dinero">${eur(deCent(t.impactoCent))} en juego</em>`:""}${t.dias>0?`<em class="tiempo">${t.dias} ${t.dias===1?"día":"días"} parado</em>`:""}</div>`:""}</div>
    <div class="equipo81-acciones">${botonTarea81(a.clave,t,true)}
    ${a.cola.tareas.slice(1,3).map(x=>botonTarea81(a.clave,x)).join("")}</div>`
    :`<div class="equipo81-tarea"><b>Todo en orden.</b><small>Cuando entre trabajo de ${a.nombre.toLowerCase()}, aparecerá aquí con su siguiente acción.</small></div>`}

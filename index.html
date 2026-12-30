@@ -1346,6 +1346,27 @@ nav button{min-height:56px}
 .equipo81-acciones button.verde{background:#128c4a;border-color:#128c4a;color:#fff}
 @media(prefers-reduced-transparency:reduce){.equipo81-fila,.equipo81-chips div{background:rgba(4,18,38,.94);-webkit-backdrop-filter:none;backdrop-filter:none}}
 
+
+/* ===== v82 Placa española real + enganche ético ===== */
+.placa82{display:inline-flex;align-items:stretch;overflow:hidden;background:#fff;color:#111;border:2px solid #111;border-radius:7px;line-height:1;vertical-align:middle;box-shadow:0 2px 8px rgba(0,0,0,.18),inset 0 0 0 1px #fff;font-family:Arial,Helvetica,sans-serif}
+.placa82-banda{flex:none;width:22px;background:#003399;color:#ffcc00;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px 0}
+.placa82-estrellas{position:relative;width:14px;height:14px}
+.placa82-estrellas i{position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px;background:#ffcc00;clip-path:polygon(50% 0,63% 37%,100% 37%,69% 59%,81% 100%,50% 75%,19% 100%,31% 59%,0 37%,37% 37%)}
+.placa82-e{color:#fff;font-size:11px;font-weight:800;line-height:1}
+.placa82-num{display:flex;align-items:center;padding:5px 9px 5px 7px;font-size:20px;font-weight:800;letter-spacing:.04em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.placa82.grande .placa82-banda{width:30px}.placa82.grande .placa82-estrellas{width:19px;height:19px}.placa82.grande .placa82-e{font-size:14px}.placa82.grande .placa82-num{font-size:30px;padding:8px 14px 8px 10px}
+.placa82.mini .placa82-banda{width:17px}.placa82.mini .placa82-estrellas{width:11px;height:11px}.placa82.mini .placa82-e{font-size:9px}.placa82.mini .placa82-num{font-size:15px;padding:4px 7px 4px 5px}
+.coche-id b{background:none;border:0;padding:0;box-shadow:none}
+.progreso82{display:flex;align-items:center;gap:16px;margin:16px 0 0;padding:14px 16px;border-radius:22px;background:rgba(10,28,52,.48);border:1px solid rgba(255,255,255,.32);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.anillo82{--pct:0;flex:none;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#30d158 calc(var(--pct)*1%),rgba(255,255,255,.22) 0);transition:background .6s ease}
+.anillo82 i{width:58px;height:58px;border-radius:50%;background:#071a38;display:grid;place-items:center;font-style:normal;text-align:center}
+.anillo82 b{font-size:17px;line-height:1}.anillo82 span{display:block;font-size:10px;color:#bcd9ff;font-weight:800}
+.progreso82-txt{flex:1;min-width:0}.progreso82-txt b{display:block;font-size:17px;line-height:1.25}.progreso82-txt span{display:block;font-size:13px;color:#dceaff;line-height:1.4;margin-top:3px}
+.progreso82-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.progreso82-meta em{font-style:normal;font-size:12px;font-weight:850;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28)}
+.msg.ok{animation:victoria82 .45s cubic-bezier(.32,.72,.24,1)}
+@keyframes victoria82{0%{transform:translateY(14px) scale(.96);opacity:0}60%{transform:translateY(0) scale(1.02)}100%{transform:none;opacity:1}}
+.hoy76 .orden.bandeja{transition:transform .25s ease,background .25s ease}
+@media(prefers-reduced-motion:reduce){.msg.ok{animation:none}.anillo82{transition:none}}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -1363,6 +1384,8 @@ const eur=n=>Number(n||0).toLocaleString("es-ES",{style:"currency",currency:"EUR
 // Solo data:, blob: o https sin comillas ni < >: lo guardado no puede salirse del atributo src.
 const srcSeguro=v=>/^(data:(image|audio|video)\/[^"'<>`]+|(https:\/\/|blob:)[^\s"'<>`]+)$/i.test(String(v||""))?esc(v):"";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function placaES(mat,clase=""){const m=String(mat||"").toUpperCase().replace(/[^A-Z0-9]/g,"");const fmt=/^\d{4}[A-Z]{3}$/.test(m)?m.slice(0,4)+" "+m.slice(4):String(mat||"Sin matrícula");const est=Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return `<i style="left:${50+42*Math.sin(a)}%;top:${50-42*Math.cos(a)}%"></i>`;}).join("");return `<span class="placa82 ${clase}" role="img" aria-label="Matrícula ${esc(fmt)}"><span class="placa82-banda"><span class="placa82-estrellas">${est}</span><span class="placa82-e">E</span></span><span class="placa82-num">${esc(fmt)}</span></span>`;}
+
 const r2=n=>Math.round(Number(n||0)*100)/100;
 // Aritmética exacta en céntimos enteros (recomendación Gemini): nada de flotantes para dinero.
 const aCent=v=>{const t=String(v??"").trim().replace(/\s/g,"").replace(",",".");if(!t||isNaN(Number(t)))return 0;const neg=t.startsWith("-");const[a,b=""]=t.replace("-","").split(".");const c=parseInt(a||"0",10)*100+parseInt((b+"00").slice(0,2),10)+(parseInt((b+"000")[2]||"0",10)>=5?1:0);return neg?-c:c;};
@@ -1776,7 +1799,7 @@ function confirmarEnvioNoPublicado(x){
 }
 
 const fecha=f=>f?new Date(f).toLocaleString("es-ES",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
-let avisoTimer=null;function aviso(t,ok){const m=document.getElementById("msg");if(!m)return;m.textContent=t;m.className="msg "+(ok?"ok":"err");m.onclick=()=>{m.className="msg";clearTimeout(avisoTimer);};clearTimeout(avisoTimer);avisoTimer=setTimeout(()=>{m.className="msg";},ok?3500:7000);if(ok&&navigator.vibrate)try{navigator.vibrate(12);}catch(e){}}
+let avisoTimer=null;function aviso(t,ok){const m=document.getElementById("msg");if(!m)return;m.textContent=(ok?"✓ ":"")+t;m.className="msg "+(ok?"ok":"err");m.onclick=()=>{m.className="msg";clearTimeout(avisoTimer);};clearTimeout(avisoTimer);avisoTimer=setTimeout(()=>{m.className="msg";},ok?3500:7000);if(ok&&navigator.vibrate)try{navigator.vibrate(12);}catch(e){}}
 async function rpc(nombre,args={}){const r=await fetch(SUPABASE_URL+"/rest/v1/rpc/"+nombre,{method:"POST",headers:H,body:JSON.stringify(args)});const t=await r.text();let d=null;try{d=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error((d&&(d.message||d.hint))||("Error "+r.status));return d;}
 let sesion=localStorage.getItem("asentra_sesion")||"", ordenes=[], config={nombre:"",modulos:{agenda:true,fichaje:true,rentabilidad:true,seguros:true}}, vista="hoy", detalleId=null;
 let usuarioActual=null, empleadosMecanicos=[], empleadosEquipo=[];
@@ -2470,7 +2493,7 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=81",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=82",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -3522,14 +3545,14 @@ function lineaTarea(t){
 function tarjetaOrden(o){
  const[s,cls,txt]=semaforo(o);const link=linkCliente(o);const r=resumenTareas(o);
  return`<div class="orden coche-fila">
- <button class="coche-cab" onclick="abrir('${o.id}')"><span class="semaforo">${s}</span><span class="coche-id"><b>${esc(o.matricula)}</b><small>${esc(o.cliente||"Sin nombre")}${o.averia?" · "+esc(o.averia):""}</small></span><span class="coche-total">${eur(o.total)}</span><i>›</i></button>
+ <button class="coche-cab" onclick="abrir('${o.id}')"><span class="semaforo">${s}</span><span class="coche-id"><b>${placaES(o.matricula)}</b><small>${esc(o.cliente||"Sin nombre")}${o.averia?" · "+esc(o.averia):""}</small></span><span class="coche-total">${eur(o.total)}</span><i>›</i></button>
  <div class="coche-meta"><span class="badge ${cls}">${esc(txt)}</span><span class="sub">${r.hechas.length}/${r.ts.length} tareas · Pagado ${eur(pagado(o))}</span>
  ${soloEnMovil(o)?'<span class="sub">Pendiente de enviar</span>':`<button class="enlace-cliente" onclick="copiar('${link}','${o.id}')">Enlace del cliente</button>`}</div></div>`;
 }
 function tarjetaBandeja(o,primera=false){
  const[s,cls,txt]=semaforo(o),a=siguienteAccion(o),r=resumenTareas(o);
  return`<div class="orden bandeja${primera?" primera":""}">${primera?'<div class="bandeja-etiqueta">Empieza por este</div>':""}
- <button class="coche-cab" onclick="abrir('${o.id}')"><span class="semaforo">${s}</span><span class="coche-id"><b>${esc(o.matricula)}</b><small>${esc(o.cliente||"Sin nombre")} · ${eur(o.total)}</small></span><span class="badge ${cls}">${esc(txt)}</span><i>›</i></button>
+ <button class="coche-cab" onclick="abrir('${o.id}')"><span class="semaforo">${s}</span><span class="coche-id"><b>${placaES(o.matricula)}</b><small>${esc(o.cliente||"Sin nombre")} · ${eur(o.total)}</small></span><span class="badge ${cls}">${esc(txt)}</span><i>›</i></button>
  <div class="bandeja-que">${esc(a.que)}</div>
  <div class="sub">Lo tiene: ${esc(quienTieneCoche(o))} · ${esc(a.responsable)} · ${esc(esperaTexto(o))}${fechaPrometida(o)!=="sin fecha prometida"?" · "+esc(fechaPrometida(o)):""}</div>
  <div class="acciones"><button class="small bandeja-accion" onclick="${a.accion}">${esc(a.boton)}</button></div></div>`;
@@ -4041,7 +4064,7 @@ function pintarMecanico(){
  <p class="sub">${esMecanico()?"Hola "+esc(nombreUsuario())+": solo tus tareas asignadas. Sin precios ni menús. Botones grandes, con guantes.":"Todas las tareas del taller, con su mecánico asignado."}</p>
  ${esMecanico()?'<div class="acciones"><button class="small" onclick="abrirCambioUsuario()">Cambiar usuario</button><button class="small" onclick="cerrarSesion()">Salir</button></div>':'<button class="small" onclick="vista=\'hoy\';pintar()">← Salir a Hoy</button>'}</section>
  ${tarjetas.map(({o,t})=>`<section class="card ${t.puede?"":"mec-bloqueada"}">
-  <div class="mec-matricula">${esc(o.matricula)}</div>
+  <div class="mec-matricula">${placaES(o.matricula,"grande")}</div>
   ${infoCocheMecanico(o)}
   <div class="sub">${esc(o.cliente||"")}${o.datos?.elevador?" · "+esc(o.datos.elevador):""}${t.asignado_nombre?" · "+esc(t.asignado_nombre):o.datos?.mecanico?" · "+esc(o.datos.mecanico):" · sin asignar"}</div>
   ${hechoParcial(o)?'<span class="badge">Hecho parcial · quedan '+tareasPendientesDe(o).length+' tareas en este coche</span>':""}
@@ -4267,9 +4290,10 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
    <div class="hoy76-numero">${numero}</div>
    <div class="hoy76-label">${labelNumero}</div>
    <p class="hoy76-frase">${fraseDia}</p>
+   <div class="progreso82"><div class="anillo82" style="--pct:${pctDia}"><i><span><b>${pctDia}%</b><span>del día</span></span></i></div><div class="progreso82-txt"><b>${cerradosHoy?cerradosHoy+(cerradosHoy===1?" coche entregado hoy":" coches entregados hoy"):"El primer coche entregado abre el día"}</b><span>${activos.length?(activos.length===1?"Te falta 1 coche para cerrar el día.":"Te faltan "+activos.length+" coches para cerrar el día."):"Día cerrado: nada parado."}</span><div class="progreso82-meta"><em>${activos.length-conBloqueo.length} desbloqueados</em><em>${conBloqueo.length} parados</em><em>${listos.length} listos para salir</em></div></div></div>
   </div>
   ${primero?`<div class="hoy76-vidrio"><div class="hoy76-siguiente">
-    <div style="flex:1;min-width:0"><div class="mat">${esc(primero.matricula)}</div><div class="que">${esc(accionPrimero.que)}</div><span class="quien78">Lo tiene: ${esc(quienTieneCoche(primero))}</span></div>
+    <div style="flex:1;min-width:0"><div class="mat">${placaES(primero.matricula)}</div><div class="que">${esc(accionPrimero.que)}</div><span class="quien78">Lo tiene: ${esc(quienTieneCoche(primero))}</span></div>
     <button type="button" onclick="${accionPrimero.accion}">${esc(accionPrimero.boton)}</button>
    </div>
    ${esMecanico()?"":'<button class="hoy76-foto-btn" type="button" onclick="abrirImportarPdf(true)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto/PDF → Presupuesto</button>'}
@@ -5681,10 +5705,10 @@ function pintarDetalle(){
   :pasoActual[0]==="factura"?(o.factura_numero?"Resumen ya emitido. Enviar es otro paso: WhatsApp, correo o QR. Nada se envía solo.":"Emitir crea el documento interno y le da número. Enviar al cliente es un paso aparte, después.")
   :"Cierra el coche y deja los datos listos para tu gestor. Sin envío a Hacienda ni Verifactu.";
  document.getElementById("app").innerHTML=`<section class="card ficha">
- ${(o.datos?.fotos||[])[0]?`<div class="ficha-foto-hero"><img src="${srcSeguro(o.datos.fotos[0])}" alt="Foto del coche ${esc(o.matricula)}"><div class="ficha-foto-vidrio"><div><span>Foto del coche</span><b>${esc(o.matricula)}</b></div><div class="importe">${eur(o.total)}<span>${faltaCobro>0?"Falta "+eur(faltaCobro):"Cobrado"}</span></div></div></div>`:""}
+ ${(o.datos?.fotos||[])[0]?`<div class="ficha-foto-hero"><img src="${srcSeguro(o.datos.fotos[0])}" alt="Foto del coche ${esc(o.matricula)}"><div class="ficha-foto-vidrio"><div><span>Foto del coche</span><b>${placaES(o.matricula,"mini")}</b></div><div class="importe">${eur(o.total)}<span>${faltaCobro>0?"Falta "+eur(faltaCobro):"Cobrado"}</span></div></div></div>`:""}
  <div class="ficha-top">
   <button class="ficha-volver" aria-label="Volver" onclick="detalleId=null;pintar()">←</button>
-  <div class="ficha-titulo"><div class="ficha-matricula">${esc(o.matricula)}</div>
+  <div class="ficha-titulo"><div class="ficha-matricula">${placaES(o.matricula,"grande")}</div>
   <div class="ficha-cliente">${esc(o.cliente||"Sin nombre")}${o.averia?" · "+esc(o.averia):""}<br><span class="quien78">Lo tiene: ${esc(quienTieneCoche(o))}</span></div></div>
   <div class="ficha-total"><b>${eur(o.total)}</b><span class="${faltaCobro>0?"falta":""}">${faltaCobro>0?"Falta "+eur(faltaCobro):"Cobrado"}</span></div>
  </div>
@@ -6868,7 +6892,7 @@ function agendaVisual77(citas){
  const celda=(e,h)=>{
   const enHora=delDia.filter(o=>(o.datos.elevador||"Sin elevador")===e&&new Date(o.datos.cita).getHours()===h);
   if(!enHora.length)return `<div class="agenda77-celda"><button type="button" class="agenda77-libre" onclick="crearCitaHueco('${e}','${isoHueco(h)}')">+ Libre ${pad2(h)}:00</button></div>`;
-  return `<div class="agenda77-celda">${enHora.map(o=>{const d=new Date(o.datos.cita);const solapa=citas.some(x=>x.id!==o.id&&(x.datos.elevador||"Sin elevador")===e&&Math.abs(new Date(x.datos.cita)-d)<3600000);return `<button type="button" class="agenda77-bloque${solapa?" solapa":""}" onclick="abrir('${o.id}')"><span class="mat">${esc(o.matricula)}</span><span class="det">${pad2(d.getHours())}:${pad2(d.getMinutes())} · ${esc(ESTADOS[o.estado]||o.estado||"")}${solapa?" · SOLAPA":""}</span><span class="det">${esc(o.cliente||o.averia||"")}</span></button>`;}).join("")}</div>`;
+  return `<div class="agenda77-celda">${enHora.map(o=>{const d=new Date(o.datos.cita);const solapa=citas.some(x=>x.id!==o.id&&(x.datos.elevador||"Sin elevador")===e&&Math.abs(new Date(x.datos.cita)-d)<3600000);return `<button type="button" class="agenda77-bloque${solapa?" solapa":""}" onclick="abrir('${o.id}')"><span class="mat">${placaES(o.matricula,"mini")}</span><span class="det">${pad2(d.getHours())}:${pad2(d.getMinutes())} · ${esc(ESTADOS[o.estado]||o.estado||"")}${solapa?" · SOLAPA":""}</span><span class="det">${esc(o.cliente||o.averia||"")}</span></button>`;}).join("")}</div>`;
  };
  return `<div class="agenda77"><div class="agenda77-escena"><div class="agenda77-fondo"></div>
  <div class="agenda77-eyebrow">Agenda · ${esc(nombreDia)}</div>

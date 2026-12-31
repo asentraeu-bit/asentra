@@ -2862,7 +2862,7 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=93",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=94",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -3317,9 +3317,16 @@ function piezaBloquea(p){return !esPiezaRota(p)&&["pendiente","pedida","en_camin
 function piezaRetrasada(p){return piezaBloquea(p)&&diasFecha(p.fecha_prometida)!==null&&diasFecha(p.fecha_prometida)<0;}
 function piezaLlegaHoy(p){return piezaBloquea(p)&&diasFecha(p.fecha_prometida)===0;}
 function piezaPendiente(o){return(o.piezas||[]).some(piezaBloquea);}
+// v94 Devoluciones/cascos: dinero retenido por proveedor hasta entregar la pieza vieja.
+function esDevolucion(p){return !!(p?.devolver||p?.casco);}
+function devolucionPendiente(p){return esDevolucion(p)&&!p.devolucion_entregada_at;}
+function diasDesdeFecha(f){const d=diasFecha(f);return d===null?null:-d;}
+function avisoDevolucion(p){if(!devolucionPendiente(p))return false;const edad=diasDesdeFecha(p.devolucion_marcada_at||p.creada_at),lim=diasFecha(p.devolucion_limite);return (edad!==null&&edad>=5)||(lim!==null&&lim<=2);}
+function textoDevolucion(p){if(!esDevolucion(p))return"";if(p.devolucion_entregada_at)return"Entregada al reparto · abono sin confirmar";const lim=diasFecha(p.devolucion_limite),edad=diasDesdeFecha(p.devolucion_marcada_at||p.creada_at);if(lim!==null&&lim<0)return"Devolver ya · límite vencido hace "+Math.abs(lim)+" d";if(lim!==null&&lim<=2)return"Devolver ya · quedan "+lim+" d";if(edad!==null&&edad>=5)return"Devolver · marcada hace "+edad+" d";return"Para devolver / casco";}
 function todasPiezas(){return ordenes.flatMap(o=>(o.piezas||[]).map((p,i)=>({o,p,i})));}
 function ordenPieza(x){
  const p=x.p,d=diasFecha(p.fecha_prometida);
+ if(avisoDevolucion(p))return[-1,diasFecha(p.devolucion_limite)??9999];
  if(piezaRetrasada(p))return[0,d??0];
  if(piezaLlegaHoy(p))return[1,0];
  if(piezaBloquea(p))return[2,d??9999];
@@ -3329,7 +3336,7 @@ function ordenPieza(x){
 }
 function textoBusquedaPieza(o,p){
  return[o.matricula,o.datos?.vin,o.cliente,p.nombre,p.referencia,p.zona,p.lado,p.ubicacion,p.proveedor,...(p.ofertas||[]).map(x=>x.proveedor),
-  p.tarea!==undefined&&p.tarea!==null&&p.tarea!==""?o.lineas?.[Number(p.tarea)]?.concepto:"",ESTADOS_PIEZA[p.estado]||p.estado,esPiezaRota(p)?"rota":"nueva"]
+  p.tarea!==undefined&&p.tarea!==null&&p.tarea!==""?o.lineas?.[Number(p.tarea)]?.concepto:"",ESTADOS_PIEZA[p.estado]||p.estado,esPiezaRota(p)?"rota":"nueva",esDevolucion(p)?"devolver casco abono":""]
   .filter(Boolean).join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
 }
 function coincidePieza(o,p,q){
@@ -4525,6 +4532,22 @@ window.reclamarPieza=async(id,i)=>{
  try{await guardar(o);pintar();aviso(tel?"WhatsApp listo con la reclamación. Tú pulsas enviar. Queda anotada hoy.":"Reclamación copiada. Pégala a tu proveedor. Queda anotada hoy.",true);}
  catch(e){aviso(e.message);}
 };
+window.marcarDevolucion=(id,i)=>{const o=ordenes.find(x=>x.id===id),p=o?.piezas?.[i];if(!o||!p||esMecanico())return;
+ const fondo=abrirHoja({titulo:"Marcar para devolver / casco",sub:o.matricula+" · "+p.nombre+". El abono no se confirma hasta que el proveedor lo pague.",
+ html:`<label>Importe del abono €</label><input id="dev-abono" inputmode="decimal" value="${esc(p.abono_importe||"")}" placeholder="Ej.: 60">
+ <label>Fecha límite (si existe)</label><input id="dev-limite" type="date" value="${esc(String(p.devolucion_limite||"").slice(0,10))}">
+ <p class="sub">Aviso arriba tras 5 días marcada o cuando queden 2 días para el límite.</p>
+ <div class="acciones"><button class="primary" id="dev-guardar" type="button">Guardar devolución</button></div>`});
+ fondo.querySelector("#dev-guardar").onclick=async()=>{const ab=importe(fondo.querySelector("#dev-abono").value);if(ab<0)return aviso("El abono no puede ser negativo");
+  p.devolver=true;p.casco=true;p.abono_importe=ab||null;p.devolucion_limite=fondo.querySelector("#dev-limite").value||null;
+  if(!p.devolucion_marcada_at)p.devolucion_marcada_at=new Date().toISOString();p.abono_confirmado=false;
+  o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Pieza para devolver/casco: "+p.nombre,porque:[ab?"abono "+eur(ab):"sin importe de abono",p.devolucion_limite?"límite "+fechaCorta(p.devolucion_limite):""].filter(Boolean).join(" · ")}];
+  try{await guardar(o);cerrarHoja();pintar();aviso("Marcada para devolver. Abono sin confirmar.",true);}catch(e){aviso(e.message);}};};
+window.entregarDevolucion=async(id,i)=>{const o=ordenes.find(x=>x.id===id),p=o?.piezas?.[i];if(!o||!p||esMecanico()||p.devolucion_entregada_at)return;
+ if(!confirm("¿Entregada al reparto?\nSe guarda la hora. Esto NO confirma el abono del proveedor."))return;
+ const cuando=new Date().toISOString();p.devolucion_entregada_at=cuando;p.abono_confirmado=false;
+ o.historial=[...(o.historial||[]),{cuando,quien:nombreUsuario(),que:"Devolución entregada al reparto: "+p.nombre,porque:(p.abono_importe?"abono "+eur(p.abono_importe)+" · ":"")+"abono sin confirmar"}];
+ try{await guardar(o);pintar();aviso("Entregada al reparto a las "+new Date(cuando).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})+". Abono sin confirmar.",true);}catch(e){aviso(e.message);}};
 function tarjetaPieza(o,p,i,enGlobal=true){
  const tarea=p.tarea!==undefined&&p.tarea!==null&&p.tarea!==""?o.lineas?.[Number(p.tarea)]?.concepto:"General: bloquea todo el coche";
  const zona=[p.zona,p.lado].filter(Boolean).join(" · ");
@@ -4541,6 +4564,8 @@ function tarjetaPieza(o,p,i,enGlobal=true){
   if(piezaBloquea(p))botones.push(`<button class="small btn-guardar-precio" style="min-height:56px;padding:12px 20px;font-weight:900;border-radius:14px" onclick="marcarPieza('${o.id}',${i},'recibida')">✓ Recibida</button>`);
   if(p.estado==="recibida")botones.push(`<button class="small" onclick="marcarPieza('${o.id}',${i},'instalada')">Instalada</button>`);
  }
+ if(!esMecanico()&&devolucionPendiente(p))botones.push(`<button class="small" style="min-height:52px;background:#b42318;color:#fff;font-weight:900;border-radius:12px" onclick="entregarDevolucion('${o.id}',${i})">Entregada al reparto</button>`);
+ if(!esMecanico()&&!p.devolucion_entregada_at)botones.push(`<button class="small" onclick="marcarDevolucion('${o.id}',${i})">${esDevolucion(p)?"Editar abono / límite":"Marcar devolver / casco"}</button>`);
  botones.push(`<button class="small" onclick="abrirPieza('${o.id}',${i})">Editar / foto</button>`);
  if(enGlobal)botones.push(`<button class="small" onclick="abrir('${o.id}')">Abrir coche</button>`);
  return`<div class="orden"><div class="pieza-card">
@@ -4549,6 +4574,7 @@ function tarjetaPieza(o,p,i,enGlobal=true){
   <span class="badge ${piezaRetrasada(p)?"bad":piezaBloquea(p)?"":"ok"}">${piezaRetrasada(p)?"Retraso · ":""}${esc(estado)}</span>
   ${esPiezaRota(p)?'<span class="badge blue">No bloquea</span>':""}
   ${reclamadaTexto(p)?`<span class="badge">${esc(reclamadaTexto(p))}</span>`:""}
+  ${esDevolucion(p)?`<span class="badge ${avisoDevolucion(p)?"bad":"blue"}">${esc(textoDevolucion(p))}</span>`:""}
   <div class="sub"><b>${esc(o.matricula)}</b>${vinRealVisible(o)?" · VIN "+esc(vinRealVisible(o)):""}${o.cliente?" · "+esc(o.cliente):""}</div>
   <div class="pieza-datos">
    ${datoPieza("Qué pedir / para",tarea)}
@@ -4561,6 +4587,9 @@ function tarjetaPieza(o,p,i,enGlobal=true){
    ${datoPieza("Cantidad",String(Number(p.cantidad)||1))}
    ${datoPieza("Coste",p.coste?eur(p.coste):"—")}
    ${p.precio_cliente_sin_iva?datoPieza("Precio al cliente",eur(p.precio_cliente_sin_iva)+" sin IVA · "+eur(deCent(Math.round(aCent(p.precio_cliente_sin_iva)*1.21)))+" con IVA"):""}
+   ${esDevolucion(p)?datoPieza("Abono proveedor",p.abono_importe?eur(p.abono_importe)+" · sin confirmar":"Sin importe · sin confirmar",!p.abono_importe):""}
+   ${esDevolucion(p)?datoPieza("Límite devolución",p.devolucion_limite?fechaCorta(p.devolucion_limite):"Sin fecha límite",avisoDevolucion(p)):""}
+   ${p.devolucion_entregada_at?datoPieza("Entregada al reparto",new Date(p.devolucion_entregada_at).toLocaleString("es-ES",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})):""}
   </div>
   <div class="acciones">${botones.join("")}</div>
   ${esPiezaRota(p)?"":comparadorPieza(o,p,i)}
@@ -4659,12 +4688,14 @@ function listaPiezasHTML(){
  const todas=todasPiezas();
  const pasaFiltro=x=>filtroPiezas==="todas"||(filtroPiezas==="pedir"&&!esPiezaRota(x.p)&&x.p.estado==="pendiente")||
   (filtroPiezas==="camino"&&["pedida","en_camino"].includes(x.p.estado))||(filtroPiezas==="retrasadas"&&piezaRetrasada(x.p))||
-  (filtroPiezas==="recibidas"&&["recibida","instalada"].includes(x.p.estado))||(filtroPiezas==="rotas"&&esPiezaRota(x.p));
+  (filtroPiezas==="recibidas"&&["recibida","instalada"].includes(x.p.estado))||(filtroPiezas==="rotas"&&esPiezaRota(x.p))||(filtroPiezas==="devolver"&&esDevolucion(x.p));
  const lista=todas.filter(x=>pasaFiltro(x)&&coincidePieza(x.o,x.p,busquedaPiezas))
   .sort((a,b)=>ordenPieza(a)[0]-ordenPieza(b)[0]||ordenPieza(a)[1]-ordenPieza(b)[1]||String(a.o.matricula).localeCompare(String(b.o.matricula)));
  if(!lista.length)return '<div class="vacio-guia"><b>Sin piezas con este filtro</b>Cambia el filtro o la búsqueda: no se ha borrado nada.</div>';
- const grupos=new Map();for(const x of lista){const k=String(x.o.id);if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(x);}
- return [...grupos.values()].map(g=>`<h4 style="margin:16px 0 6px">${esc(g[0].o.matricula)}${g[0].o.cliente?" · "+esc(g[0].o.cliente):""} <span class="sub">(${g.length} ${g.length===1?"pieza":"piezas"})</span></h4>`+g.map(x=>tarjetaPieza(x.o,x.p,x.i,true)).join("")).join("");
+ const avisos=lista.filter(x=>avisoDevolucion(x.p)),resto=lista.filter(x=>!avisoDevolucion(x.p));
+ const cabeceraAvisos=avisos.length?`<h4 style="margin:16px 0 6px;color:#b42318">⚠️ Devolver ya · ${avisos.length} · abono en juego ${eur(avisos.reduce((s,x)=>s+(Number(x.p.abono_importe)||0),0))}</h4>`+avisos.map(x=>tarjetaPieza(x.o,x.p,x.i,true)).join(""):"";
+ const grupos=new Map();for(const x of resto){const k=String(x.o.id);if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(x);}
+ return cabeceraAvisos+[...grupos.values()].map(g=>`<h4 style="margin:16px 0 6px">${esc(g[0].o.matricula)}${g[0].o.cliente?" · "+esc(g[0].o.cliente):""} <span class="sub">(${g.length} ${g.length===1?"pieza":"piezas"})</span></h4>`+g.map(x=>tarjetaPieza(x.o,x.p,x.i,true)).join("")).join("");
 }
 function pintarListaPiezas(){const el=document.getElementById("listapiezas");if(el)el.innerHTML=listaPiezasHTML();}
 function pintarPiezas(){
@@ -4673,7 +4704,8 @@ function pintarPiezas(){
   ["camino","Pedidas / en camino",todas.filter(x=>["pedida","en_camino"].includes(x.p.estado)).length],
   ["retrasadas","Retrasadas",todas.filter(x=>piezaRetrasada(x.p)).length],
   ["recibidas","Recibidas",todas.filter(x=>["recibida","instalada"].includes(x.p.estado)).length],
-  ["rotas","Rotas guardadas",todas.filter(x=>esPiezaRota(x.p)).length]];
+  ["rotas","Rotas guardadas",todas.filter(x=>esPiezaRota(x.p)).length],
+  ["devolver","Devolver / cascos",todas.filter(x=>esDevolucion(x.p)).length]];
  const provFav=proveedorFavorito(config);
  document.getElementById("app").innerHTML=`<section class="card"><h2>Piezas</h2>
  ${heroPiezas()}
@@ -6769,6 +6801,9 @@ function pintarDetalle(){
  <input id="piezaubicacion" list="ubicacionespieza" placeholder="Ej.: Estantería B2, caja del cliente, elevador 1">
  <datalist id="ubicacionespieza"><option value="Estantería A"><option value="Estantería B"><option value="Estantería C">
  <option value="Caja del cliente"><option value="Mostrador"><option value="Almacén"><option value="Elevador 1"><option value="Elevador 2"></datalist>
+ <label class="check"><input type="checkbox" id="piezadevolver"><span>Para devolver / casco con abono del proveedor</span></label>
+ <div class="row"><div><label>Importe del abono €</label><input id="piezaabono" inputmode="decimal" placeholder="Ej.: 60"></div>
+ <div><label>Fecha límite devolución</label><input id="piezadevolucionlimite" type="date"></div></div>
  <label>¿Qué tarea bloquea esta pieza?</label><select id="piezatarea"><option value="">General: bloquea todo el coche</option>
  ${rt.ts.map(t=>`<option value="${t.i}">Solo: ${esc(t.concepto)}</option>`).join("")}</select>
  <label>Foto de la pieza o de su etiqueta</label>
@@ -7553,7 +7588,8 @@ function pintarDetalle(){
  const pintarFotoPieza=()=>{const img=campoPieza("piezafotoprevia"),btn=campoPieza("quitarpiezafoto");
   img.src=fotoPiezaNueva||"";img.style.display=fotoPiezaNueva?"block":"none";btn.style.display=fotoPiezaNueva?"inline-block":"none";};
  const limpiarFormPieza=()=>{piezaEditando=null;fotoPiezaNueva="";
-  ["pieza","piezaref","proveedor","piezacoste","fechapieza","fechallegadapieza","piezaubicacion","piezafoto"].forEach(id=>campoPieza(id).value="");
+  ["pieza","piezaref","proveedor","piezacoste","fechapieza","fechallegadapieza","piezaubicacion","piezafoto","piezaabono","piezadevolucionlimite"].forEach(id=>campoPieza(id).value="");
+  campoPieza("piezadevolver").checked=false;
   campoPieza("piezacondicion").value="nueva";campoPieza("piezaestado").value="pendiente";
   campoPieza("piezazona").value="";campoPieza("piezalado").value="";campoPieza("piezatarea").value="";
   campoPieza("pieza-form-titulo").textContent="Añadir pieza";campoPieza("addpieza").textContent="+ Añadir pieza";
@@ -7565,6 +7601,8 @@ function pintarDetalle(){
   campoPieza("proveedor").value=p.proveedor||"";campoPieza("piezacoste").value=p.coste||"";
   campoPieza("fechapieza").value=p.fecha_prometida||"";campoPieza("fechallegadapieza").value=p.fecha_llegada||"";
   campoPieza("piezaubicacion").value=p.ubicacion||"";
+  campoPieza("piezadevolver").checked=esDevolucion(p);campoPieza("piezaabono").value=p.abono_importe||"";
+  campoPieza("piezadevolucionlimite").value=String(p.devolucion_limite||"").slice(0,10);
   campoPieza("piezatarea").value=p.tarea===undefined||p.tarea===null?"":String(p.tarea);
   campoPieza("pieza-form-titulo").textContent="Editar pieza: "+p.nombre;
   campoPieza("addpieza").textContent="Guardar cambios de la pieza";
@@ -7607,6 +7645,11 @@ function pintarDetalle(){
    fecha_prometida:campoPieza("fechapieza").value||null,fecha_llegada:fechaLlegada,
    ubicacion:campoPieza("piezaubicacion").value.trim()||(estado==="instalada"?"En el coche":""),
    foto:fotoPiezaNueva||"",tarea:tareaRaw===""?null:Number(tareaRaw),
+   devolver:campoPieza("piezadevolver").checked,casco:campoPieza("piezadevolver").checked,
+   abono_importe:campoPieza("piezadevolver").checked?(importe(campoPieza("piezaabono").value)||null):null,
+   devolucion_limite:campoPieza("piezadevolver").checked?(campoPieza("piezadevolucionlimite").value||null):null,
+   devolucion_marcada_at:campoPieza("piezadevolver").checked?(anterior?.devolucion_marcada_at||new Date().toISOString()):null,
+   abono_confirmado:false,
    creada_at:anterior?.creada_at||new Date().toISOString(),actualizada_at:new Date().toISOString()};
   o.piezas=[...(o.piezas||[])];
   if(piezaEditando!==null)o.piezas[piezaEditando]=pieza;else o.piezas.push(pieza);

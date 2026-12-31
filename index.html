@@ -1584,6 +1584,106 @@ nav button.act{background:#1d1d1f;color:#fff;box-shadow:0 10px 24px rgba(0,0,0,.
 .hoy87 .en-marcha{margin-top:32px}
 @media(max-width:560px){.hoy87 .prioridad85{padding:20px}.hoy87-cab{margin-top:0}.hoy87 .hoy84-titulo span{display:none}}
 
+/* ===== v88 Diseño estricto sin olor IA: Hoy y ficha =====
+   Un fondo, cabecera sólida, borde fino, sombra cero, un botón azul.
+   Sin foto de fondo, gradientes, vidrio, pills pastel ni frases cursis. */
+body:has(.hoy88),body:has(.ficha88){background:#f7f7f5}
+body:has(.hoy88) .wrap,body:has(.ficha88) .wrap{padding:12px 12px calc(104px + env(safe-area-inset-bottom))}
+body:has(.hoy88) header,body:has(.ficha88) header{align-items:center;margin:0 0 16px;padding:12px 16px;background:#1d1d1f;color:#fff;border-radius:8px}
+body:has(.hoy88) .logo,body:has(.ficha88) .logo{width:40px;height:40px;border:1px solid #48484a;border-radius:8px;background:#1d1d1f;box-shadow:none;font-size:20px}
+body:has(.hoy88) header h1,body:has(.ficha88) header h1{font-size:20px;line-height:1.1;letter-spacing:0}
+body:has(.hoy88) #subtitulo,body:has(.ficha88) #subtitulo{display:none}
+body:has(.hoy88) #usuariochip,body:has(.ficha88) #usuariochip{margin-top:4px;color:#fff}
+body:has(.hoy88) .usuario-identidad,body:has(.ficha88) .usuario-identidad{background:transparent;border:0;border-radius:0;padding:0;box-shadow:none;color:#fff}
+body:has(.hoy88) .avatar,body:has(.ficha88) .avatar{width:28px;height:28px;background:#fff;color:#1d1d1f;font-size:14px}
+body:has(.hoy88) .usuario-nombre,body:has(.ficha88) .usuario-nombre{color:#fff;font-size:14px}
+body:has(.hoy88) .usuario-rol,body:has(.ficha88) .usuario-rol{display:none}
+body:has(.hoy88) .cambiar-usuario,body:has(.ficha88) .cambiar-usuario{min-height:44px;padding:8px 12px;border:1px solid #6e6e73;border-radius:8px;background:transparent;color:#fff;box-shadow:none}
+body:has(.hoy88) nav,body:has(.ficha88) nav{width:calc(100% - 16px);border:1px solid #d8d8d3;border-radius:8px;background:#fff;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:4px}
+body:has(.hoy88) nav button,body:has(.ficha88) nav button{min-height:52px;border-radius:6px;color:#3a3a3c;box-shadow:none}
+body:has(.hoy88) nav button.act,body:has(.ficha88) nav button.act{background:#1d1d1f;color:#fff;box-shadow:none}
+.hoy88,.ficha88{--v88-texto:#1d1d1f;--v88-sec:#3a3a3c;--v88-linea:#d8d8d3;--v88-azul:#0066cc;--v88-rojo:#c40012;--v88-ambar:#9a4200;font-variant-numeric:tabular-nums}
+.hoy88 .placa82,.ficha88 .placa82{border:2px solid #1d1d1f;border-radius:6px;box-shadow:none}
+.hoy88 .placa82-banda,.ficha88 .placa82-banda{display:none}
+.hoy88 .placa82.grande .placa82-num,.ficha88 .placa82.grande .placa82-num{padding:8px 12px;font-size:28px;letter-spacing:.02em}
+/* Hoy */
+.hoy88 .hoy87-cab{margin:0 0 12px;align-items:baseline}
+.hoy88 .hoy87-cab h2{font-size:28px;letter-spacing:0}
+.hoy88 .hoy87-cab span{font-size:14px;color:var(--v88-sec)}
+.hoy88 .prioridad85{padding:20px;border:1px solid var(--v88-linea);border-radius:8px;background:#fff;box-shadow:none}
+.hoy88 .prioridad85-eyebrow{font-size:14px;letter-spacing:.04em;color:var(--v88-rojo)}
+.hoy88 .prioridad85-linea{display:block;margin-top:16px}
+.hoy88 .prioridad85-motivo{display:block;margin-top:16px;font-size:20px;line-height:1.3;letter-spacing:0}
+.hoy88 .prioridad85-dias{margin-top:4px;font-size:16px;color:var(--v88-rojo)}
+.hoy88 .prioridad85-nota,.hoy88 .prioridad85-util{display:none}
+.hoy88 .prioridad85-acciones{gap:8px;margin-top:20px}
+.hoy88 .prioridad85-acciones button,.hoy88 .prioridad85 .hoy76-foto-btn{min-height:52px;border:1px solid var(--v88-linea);border-radius:8px;background:#fff;color:var(--v88-texto);font-size:16px;box-shadow:none}
+.hoy88 .prioridad85-acciones button.principal{min-height:60px;border-color:var(--v88-azul);background:var(--v88-azul);color:#fff;font-size:18px}
+.hoy88 .hoy87-resumen{margin:24px 0 0;gap:8px}
+.hoy88 .hoy87-resumen b{font-size:20px;letter-spacing:0}
+.hoy88 .hoy87-resumen span{font-size:16px;color:var(--v88-sec)}
+.hoy88 .hoy76-filtros{gap:20px;padding:4px 0 12px;border-bottom:1px solid var(--v88-linea)}
+.hoy88 .hoy76-filtros button{min-height:48px;padding:8px 0;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:var(--v88-sec);font-size:14px;box-shadow:none}
+.hoy88 .hoy76-filtros button b{font-size:16px;color:var(--v88-texto)}
+.hoy88 .hoy76-filtros button[aria-pressed="true"]{border-bottom-color:var(--v88-texto);background:transparent;color:var(--v88-texto)}
+.hoy88 .hoy84-titulo{margin:20px 0 8px}
+.hoy88 .hoy84-titulo h3{font-size:20px;letter-spacing:0}
+.hoy88 .orden.bandeja{margin:0;padding:16px 0;border:0;border-bottom:1px solid var(--v88-linea);border-radius:0;background:transparent;box-shadow:none}
+.hoy88 .badge{padding:0;border:0;border-radius:0;background:transparent;color:var(--v88-ambar);font-size:14px}
+.hoy88 .badge.ok{background:transparent;color:#1d7a35}.hoy88 .badge.bad{background:transparent;color:var(--v88-rojo)}.hoy88 .badge.blue{background:transparent;color:var(--v88-azul)}
+.hoy88 .bandeja-motivo{gap:16px;margin-top:8px}
+.hoy88 .bandeja-motivo em{padding:0;border:0;border-radius:0;background:transparent;color:var(--v88-ambar);font-size:14px}
+.hoy88 .bandeja-motivo em.dias{background:transparent;color:var(--v88-rojo)}
+.hoy88 .bandeja-motivo em.ok{background:transparent;color:#1d7a35}
+.hoy88 .bandeja .acciones .bandeja-accion{min-height:52px;border:1px solid var(--v88-linea);border-radius:8px;background:#fff;color:var(--v88-texto);box-shadow:none}
+.hoy88 .hoy-ver-resto{min-height:52px;border:1px solid var(--v88-linea);border-radius:8px;background:#fff;box-shadow:none}
+.hoy88 .hoy76-mas{margin-top:24px;padding:0 16px;border:1px solid var(--v88-linea);border-radius:8px;background:#fff;box-shadow:none}
+/* Ficha */
+.ficha88.card{padding:20px;border:1px solid var(--v88-linea);border-radius:8px;background:#fff;box-shadow:none}
+.ficha88 .ficha-foto-hero{margin:-20px -20px 20px;border-radius:8px 8px 0 0;box-shadow:none}
+.ficha88 .ficha-foto-vidrio{background:#1d1d1f;-webkit-backdrop-filter:none;backdrop-filter:none}
+.ficha88 .ficha-top{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px}
+.ficha88 .ficha-volver{width:48px;height:48px;min-height:48px;border:1px solid var(--v88-linea);border-radius:8px;background:#fff;color:var(--v88-texto);box-shadow:none}
+.ficha88 .ficha-titulo{flex:1 1 220px;min-width:0}
+.ficha88 .ficha-matricula{line-height:1}
+.ficha88 .ficha-cliente{margin-top:12px;color:var(--v88-texto);font-size:16px;line-height:1.45;white-space:normal}
+.ficha88 .ficha-entrada{margin-top:4px;color:var(--v88-sec);font-size:14px}
+.ficha88 .quien78{display:block;margin-top:4px;padding:0;border-radius:0;background:transparent;color:var(--v88-sec);font-size:14px;font-weight:700}
+.ficha88 .ficha-total{order:3;flex:1 1 100%;display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-top:4px;padding-top:16px;border-top:1px solid var(--v88-linea);text-align:left}
+.ficha88 .ficha-total b{font-size:28px;letter-spacing:0}
+.ficha88 .ficha-total span{font-size:16px;color:var(--v88-sec)}
+.ficha88 .ficha-total .falta{color:var(--v88-ambar)}
+.ficha88 .ficha-bloqueo{margin-top:20px;padding:12px 16px;border-left:4px solid var(--v88-rojo);border-radius:0;background:#fff;color:var(--v88-rojo);font-size:16px;line-height:1.4}
+.ficha88 .ficha-bloqueo.naranja{border-left-color:var(--v88-ambar);color:var(--v88-ambar)}
+.ficha88 .ficha-pasos{margin:24px 0 0}
+.ficha88 .ficha-pasos:before{top:15px;height:2px;background:var(--v88-linea)}
+.ficha88 .ficha-pasos .circulo{width:32px;height:32px;border:2px solid #fff;background:#e8e8e3;color:var(--v88-sec);box-shadow:none;font-size:14px}
+.ficha88 .ficha-pasos li.ok .circulo{background:#1d7a35;color:#fff}
+.ficha88 .ficha-pasos li.actual .circulo{background:var(--v88-azul);color:#fff;transform:none;box-shadow:none}
+.ficha88 .ficha-pasos .etiqueta{margin-top:6px;color:var(--v88-sec);font-size:14px;font-weight:650}
+.ficha88 .ficha-pasos li.actual .etiqueta{color:var(--v88-azul);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.ficha88 .ficha-progreso{display:none}
+.ficha88 .ficha-ahora{width:auto;margin:16px 0 0;padding:0;border-radius:0;background:transparent;color:var(--v88-sec);font-size:14px;text-align:left}
+.ficha88 .ficha-principal{min-height:60px;margin-top:16px;border-radius:8px;background:var(--v88-azul);color:#fff;font-size:18px;letter-spacing:0;box-shadow:none}
+.ficha88 .ficha-principal.accion-pieza{background:var(--v88-ambar);box-shadow:none}
+.ficha88 .ficha-principal.accion-hecho{background:#1d7a35;box-shadow:none}
+.ficha88 .ficha-principal.accion-seguro{background:var(--v88-rojo);box-shadow:none}
+.ficha88 .ficha-principal.cerrada{background:#e8e8e3;color:var(--v88-texto)}
+.ficha88 .dinero71{margin:16px 0 0;padding:16px;border:1px solid var(--v88-linea);border-radius:8px;background:#fff;color:var(--v88-texto);box-shadow:none}
+.ficha88 .dinero71 h3{color:var(--v88-texto);font-size:20px;letter-spacing:0}
+.ficha88 .dinero71 .sub{color:var(--v88-sec);font-size:14px}
+.ficha88 .semaforo71{padding:0;border-radius:0;background:transparent;color:var(--v88-sec);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.ficha88 .semaforo71.verde{background:transparent;color:#1d7a35}.ficha88 .semaforo71.ambar{background:transparent;color:var(--v88-ambar)}.ficha88 .semaforo71.rojo{background:transparent;color:var(--v88-rojo)}.ficha88 .semaforo71.gris{background:transparent;color:var(--v88-sec)}
+.ficha88 .dinero-grid{gap:16px}.ficha88 .dinero-grid b{font-size:20px}
+.ficha88 .ficha-ayuda{color:var(--v88-sec);font-size:14px;text-align:left}
+.ficha88 .voz78-btn,.ficha88 .falta-pieza-btn{border-radius:8px;box-shadow:none}
+body:has(.hoy88) header,body:has(.ficha88) header{position:relative;min-height:64px}
+body:has(.hoy88) #usuariochip,body:has(.ficha88) #usuariochip{position:absolute;right:12px;top:50%;transform:translateY(-50%);margin:0}
+body:has(.hoy88) .usuario-bar,body:has(.ficha88) .usuario-bar{flex-wrap:nowrap}
+.hoy88 .hoy76-filtros button[aria-pressed="true"] b{color:var(--v88-texto)}
+@media(max-width:430px){body:has(.hoy88) .avatar,body:has(.ficha88) .avatar{display:none}body:has(.hoy88) .cambiar-usuario,body:has(.ficha88) .cambiar-usuario{padding:8px}}
+@media(max-width:560px){.hoy88 .prioridad85{padding:20px}.ficha88.card{padding:16px}.ficha88 .ficha-foto-hero{margin:-16px -16px 16px}}
+
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -2710,7 +2810,7 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=87",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=88",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -4684,7 +4784,7 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
   :"Una cosa cada vez: la siguiente acción manda.";
  const chip=(k,valor,nombre)=>'<button type="button" data-hoy="'+k+'" aria-pressed="'+(filtroHoy===k)+'"><b>'+valor+'</b> '+nombre+'</button>';
  const resto=bandeja.slice(1);
- document.getElementById("app").innerHTML=`<section class="hoy76 hoy87">
+ document.getElementById("app").innerHTML=`<section class="hoy76 hoy87 hoy88">
  <div class="hoy87-cab"><h2>Hoy</h2><span>${esc(nombreTallerVisible(config.nombre))}</span></div>
  ${bloquePrioridad85(activos)}
  <div class="hoy87-resumen"><b>${numero}</b><span>${labelNumero}</span></div>
@@ -6102,7 +6202,7 @@ function pintarDetalle(){
   :pasoActual[0]==="cobrado"?"Elige efectivo, tarjeta o Bizum y confirma."
   :pasoActual[0]==="factura"?(o.factura_numero?"Resumen ya emitido. Enviar es otro paso: WhatsApp, correo o QR. Nada se envía solo.":"Emitir crea el documento interno y le da número. Enviar al cliente es un paso aparte, después.")
   :"Cierra el coche y deja los datos listos para tu gestor. Sin envío a Hacienda ni Verifactu.";
- document.getElementById("app").innerHTML=`<section class="card ficha">
+ document.getElementById("app").innerHTML=`<section class="card ficha ficha88">
  ${(o.datos?.fotos||[])[0]?`<div class="ficha-foto-hero"><img src="${srcSeguro(o.datos.fotos[0])}" alt="Foto del coche ${esc(o.matricula)}"><div class="ficha-foto-vidrio"><div><span>Foto del coche</span><b>${placaES(o.matricula,"mini")}</b></div><div class="importe">${eur(o.total)}<span>${faltaCobro>0?"Falta "+eur(faltaCobro):"Cobrado"}</span></div></div></div>`:""}
  <div class="ficha-top">
   <button class="ficha-volver" aria-label="Volver" onclick="detalleId=null;pintar()">←</button>

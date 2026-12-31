@@ -728,6 +728,7 @@ body.en-ficha #app>.seguro-inactivo{order:8}
 .ficha-otras .ficha-det{margin-top:10px;border:1px solid var(--line);border-radius:12px}
 .cliente-aprobar,.cliente-no{width:100%;min-height:56px;font-size:17px;font-weight:700;border-radius:12px}
 .cliente-aprobar{background:#1d7a35;color:#fff}
+.cliente-aprobar-wrap{position:sticky;bottom:12px;z-index:20;margin:16px 0 8px;padding:8px;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.14)}
 .cliente-no{background:#fdecea;color:#c40012}
 .recepcion .sub,.recepcion .ayuda p,.recepcion .ayuda summary{font-size:16px}
 .crear-fijo{position:sticky;bottom:calc(78px + env(safe-area-inset-bottom));z-index:4;margin:14px 0 0}
@@ -1671,6 +1672,9 @@ body:has(.hoy88) nav button.act,body:has(.ficha88) nav button.act{background:#1d
 .ficha88 .ficha-principal.cerrada{background:#e8e8e3;color:var(--v88-texto)}
 .ficha88 .dinero71{margin:16px 0 0;padding:16px;border:1px solid var(--v88-linea);border-radius:8px;background:#fff;color:var(--v88-texto);box-shadow:none}
 .ficha88 .dinero71 h3{color:var(--v88-texto);font-size:20px;letter-spacing:0}
+.ficha88 .dinero71 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:17px}
+.ficha88 .dinero71[open] summary{margin-bottom:12px}
+.ficha88 .dinero-resumen{margin-left:auto;color:var(--v88-sec);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
 .ficha88 .dinero71 .sub{color:var(--v88-sec);font-size:14px}
 .ficha88 .semaforo71{padding:0;border-radius:0;background:transparent;color:var(--v88-sec);font-size:14px;text-decoration:underline;text-underline-offset:3px}
 .ficha88 .semaforo71.verde{background:transparent;color:#1d7a35}.ficha88 .semaforo71.ambar{background:transparent;color:var(--v88-ambar)}.ficha88 .semaforo71.rojo{background:transparent;color:var(--v88-rojo)}.ficha88 .semaforo71.gris{background:transparent;color:var(--v88-sec)}
@@ -2810,7 +2814,7 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=88",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=89",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -2943,7 +2947,9 @@ function revisionEntrega(o){const r=o?.datos?.revision_entrega||{};const items=r
 function bloqueDineroCoche(o){
  const cfg=configComercial(config),d=dineroCoche(o,cfg);
  const jefe=esJefe()&&config.modulos?.rentabilidad;
- return `<div class="dinero71"><h3>Dinero de este coche <span class="semaforo71 ${jefe?d.semaforo:"gris"}">${jefe?esc(d.texto):"Tiempo parado"}</span></h3>
+ // Plegado salvo rojo/ámbar: el detalle vacío no debe empujar la acción fuera de pantalla.
+ const abrirDinero=jefe&&(d.semaforo==="rojo"||d.semaforo==="ambar");
+ return `<details class="dinero71" ${abrirDinero?"open":""}><summary><b>Dinero de este coche</b> <span class="semaforo71 ${jefe?d.semaforo:"gris"}">${jefe?esc(d.texto):"Tiempo parado"}</span><span class="dinero-resumen">${esc(fmtParado(d.tp.horas))} ${d.tp.parado?"parado":"en taller"}</span></summary>
  <div class="dinero-grid">
   <div><span>${d.tp.parado?"Tiempo parado":"Tiempo en el taller"}</span><b>${esc(fmtParado(d.tp.horas))}</b><span>${esc(d.tp.motivo)}</span></div>
   ${jefe?`<div><span>Coste de estar parado</span><b>${d.costeParadoCent!=null?eur(deCent(d.costeParadoCent)):"—"}</b><span>${!d.tp.parado?"No cuenta: está en trabajo o cerrado":d.costeDiaCent>0?eur(deCent(d.costeDiaCent))+" / día (tu coste en Ajustes)":"Pon tu coste por día parado en Ajustes"}</span></div>
@@ -2951,7 +2957,7 @@ function bloqueDineroCoche(o){
   <div><span>Margen menos parado</span><b>${d.margenNetoCent!=null?eur(deCent(d.margenNetoCent)):"—"}</b><span>${d.margenNetoCent!=null?"lo que deja de verdad si sale ahora":"Necesita margen y coste/día"}</span></div>`:""}
  </div>
  ${jefe&&d.costeDiaCent<=0?'<p class="sub">Sin tu coste por día no inventamos el coste del coche parado: ponlo en Más → Ajustes (elevador + hueco que no factura).</p>':""}
- </div>`;
+ </details>`;
 }
 function bloqueEnfriandoseHoy(){
  const cfg=configComercial(config);
@@ -3307,6 +3313,25 @@ function colaAgentePiezas(lista){
   retrasadas:tareas.filter(t=>t.tipo==="retrasada").length,
   recibidas:tareas.filter(t=>t.tipo==="recibida").length};
 }
+function horasDesdeAviso(o,ahora=Date.now()){
+ const t=new Date(o?.datos?.avisado_at||"").getTime();
+ return isNaN(t)?null:Math.max(0,(ahora-t)/3600000);
+}
+function horasDesdeAprobacion(o,ahora=Date.now()){
+ const fechas=[o?.aprobado_at,o?.datos?.autorizacion_evidencia?.cuando,o?.datos?.aprobacion_presencial?.cuando,...(o?.lineas||[]).map(l=>l.aprobada_at)].filter(Boolean).sort();
+ const t=new Date(fechas.pop()||"").getTime();
+ return isNaN(t)?null:Math.max(0,(ahora-t)/3600000);
+}
+/* Cliente ya aprobó y nadie ha empezado: a las 4 h deja de ser "puede avanzar"
+   en verde y sube como parado, salvo cita futura ya dada. */
+function aprobadoSinEmpezar(o,ahora=Date.now()){
+ if(o?.datos?.cita&&new Date(o.datos.cita).getTime()>ahora)return null;
+ const h=horasDesdeAprobacion(o,ahora);
+ if(h===null||h<4)return null;
+ const r=resumenTareas(o);
+ if(!r.pueden.length||r.ts.some(t=>t.estado==="en_curso"))return null;
+ return{horas:h,tarea:r.pueden[0]};
+}
 function colaAgenteClientes(lista,cfg,ahora=Date.now()){
  const tareas=[];
  for(const o of lista||[]){
@@ -3314,6 +3339,11 @@ function colaAgenteClientes(lista,cfg,ahora=Date.now()){
   if(o.estado==="listo"&&hechoCompleto(o)&&!o.datos?.avisado_at){
    tareas.push({tipo:"listo",o,prioridad:0,titulo:o.matricula+" listo, por avisar",
     detalle:"Trabajo hecho y cliente sin avisar. Te abro la ficha para avisarle."});continue;}
+  if(["listo","facturado"].includes(o.estado)&&hechoCompleto(o)&&o.datos?.avisado_at){
+   const h=horasDesdeAviso(o,ahora),falta=deCent(faltaCobroCent(o));
+   if(h!==null&&h>=3)tareas.push({tipo:"sin_recoger",o,prioridad:0,titulo:o.matricula+" · sin recoger",
+    detalle:"Avisado hace "+fmtParado(h)+(falta>0?" · "+eur(falta)+" por cobrar":"")+". Sigue ocupando sitio: recuerda la recogida, tú pulsas enviar."});
+   continue;}
   const e=presupuestoEnfriandose(o,cfg,ahora);
   if(e){tareas.push({tipo:"enfriandose",o,prioridad:1,titulo:o.matricula+" · presupuesto enfriándose",
     detalle:"Sin respuesta hace "+fmtParado(e.horas)+": "+e.conceptos.join(", ")+". Te dejo el WhatsApp de recuerdo; tú pulsas enviar."});continue;}
@@ -3382,13 +3412,13 @@ function impactoTarea83(clave,t){
  }else if(clave==="piezas"){
   impactoCent=faltaCent||totalCent;
  }else if(clave==="clientes"){
-  impactoCent=t.tipo==="listo"?(faltaCent||totalCent):resumenTareas(o).pendienteCent;
+  impactoCent=["listo","sin_recoger"].includes(t.tipo)?(faltaCent||totalCent):resumenTareas(o).pendienteCent;
  }else if(clave==="agenda"){
   impactoCent=t.tipo==="hueco"?0:(faltaCent||totalCent);
  }
  const tp=o?tiempoParado(o):null;
  const dias=tp&&tp.parado&&tp.horas!=null?Math.floor(tp.horas/24):0;
- const urgencia={avisar:100,rechazado:90,retrasada:85,listo:80,solicitud:70,enfriandose:60,preparar:50,por_pedir:45,esperando:30,recibida:40,cita:35,hueco:20}[t.tipo]||10;
+ const urgencia={avisar:100,rechazado:90,retrasada:85,listo:80,sin_recoger:82,solicitud:70,enfriandose:60,preparar:50,por_pedir:45,esperando:30,recibida:40,cita:35,hueco:20}[t.tipo]||10;
  const score=Math.round(impactoCent/100)+dias*60+urgencia;
  const partes=[];
  if(impactoCent>0)partes.push(eur(deCent(impactoCent))+" en juego");
@@ -3415,6 +3445,8 @@ function prediccion83(clave,cola){
   return ts[0].o.matricula+" es el coche que antes se desbloquea si pides su pieza hoy.";
  }
  if(clave==="clientes"){
+  const sinRecoger=ts.find(t=>t.tipo==="sin_recoger");
+  if(sinRecoger)return sinRecoger.o.matricula+" sigue sin recoger"+(sinRecoger.impactoCent>0?" con "+eur(deCent(sinRecoger.impactoCent))+" por cobrar":"")+": recordar hoy o sigue ocupando sitio.";
   const listo=ts.find(t=>t.tipo==="listo");
   if(listo)return listo.o.matricula+" puede salir hoy"+(listo.impactoCent>0?" y cobrar "+eur(deCent(listo.impactoCent)):"")+": solo falta avisar.";
   const enf=[...ts].sort((a,b)=>b.dias-a.dias)[0];
@@ -3531,12 +3563,18 @@ function esperaTexto(o){
 
 function diasParado84(o){const desde=o.created_at||o.updated_at;if(!desde)return null;const d=Math.floor((Date.now()-new Date(desde))/86400000);return isNaN(d)?null:Math.max(0,d);}
 function motivoParado84(o){
- if(o.estado==="listo"&&hechoCompleto(o))return{texto:"Listo por avisar",clase:"ok"};
+ if(o.estado==="listo"&&hechoCompleto(o)){
+  const h=horasDesdeAviso(o);
+  if(h===null)return{texto:"Listo por avisar",clase:"ok"};
+  if(h>=3)return{texto:"Sin recoger · avisado hace "+fmtParado(h),clase:""};
+  return{texto:"Avisado · esperando recogida",clase:"ok"};}
  if(seguroBloquea(o))return{texto:"Esperando perito · no reparar",clase:""};
  const r=resumenTareas(o);
  if(r.bloqueadas.some(t=>!t.aprobada))return{texto:"Falta respuesta del cliente",clase:""};
  const conPieza=r.bloqueadas.filter(t=>t.piezas.length);
  if(conPieza.length){const p=conPieza[0].piezas[0];return{texto:(p.estado==="pendiente"?"Falta pedir pieza: ":"Esperando pieza: ")+p.nombre,clase:""};}
+ const ap=aprobadoSinEmpezar(o);
+ if(ap)return{texto:"Aprobado hace "+fmtParado(ap.horas)+" · sin empezar",clase:""};
  if(o.estado==="facturado"&&hechoCompleto(o))return{texto:"Listo por cobrar",clase:"ok"};
  if(r.pueden.length)return{texto:"Puede avanzar",clase:"ok"};
  return{texto:ESTADOS[o.estado]||o.estado||"En taller",clase:"ok"};
@@ -3550,6 +3588,7 @@ function tipoParado85(o){
  if(r.bloqueadas.some(t=>!t.aprobada))return"aprobacion";
  const conPieza=r.bloqueadas.filter(t=>t.piezas.length);
  if(conPieza.length)return conPieza[0].piezas[0].estado==="pendiente"?"pieza_pendiente":"pieza_esperando";
+ if(aprobadoSinEmpezar(o))return"aprobado_parado";
  if(o.estado==="facturado"&&hechoCompleto(o))return"cobrar";
  return null;
 }
@@ -3560,13 +3599,19 @@ function notaPrioridad85(o,tipo){
  if(tipo==="pieza_pendiente")return lleva+". Si no se pide la pieza hoy, mañana tampoco entra al elevador.";
  if(tipo==="pieza_esperando")return lleva+". Si no se confirma hoy con el recambista, mañana tampoco entra al elevador.";
  if(tipo==="seguro")return lleva+". Sin autorización del perito no se repara; si no se persigue hoy, sigue ocupando sitio.";
+ if(tipo==="aprobado_parado"){const ap=aprobadoSinEmpezar(o);return "El cliente ya aprobó hace "+fmtParado(ap?ap.horas:null)+". Si hoy no se empieza o no se da cita, sigue parado con el dinero ya autorizado.";}
  if(tipo==="listo")return "Ya está hecho. Avisar cuanto antes para liberar hueco y elevador.";
  if(tipo==="cobrar")return "Trabajo hecho y falta cobrar. Cerrar caja hoy y sacar el coche.";
  return lleva+". Moverlo hoy o seguirá ocupando sitio.";
 }
+// v89: dinero retenido = falta por cobrar; impacto = retenido x (dias parado + 1)
+function dineroRetenidoCent(o){return Math.max(0,aCent(o.total)-aCent(pagado(o)));}
+function impactoParado89(o){return dineroRetenidoCent(o)*((diasParado84(o)??0)+1);}
 function prioridadHoy85(activos){
  const parados=(activos||[]).filter(o=>tipoParado85(o));
  parados.sort((a,b)=>{
+  const ia=impactoParado89(a),ib=impactoParado89(b);
+  if(ib!==ia)return ib-ia;
   const da=diasParado84(a)??-1,db=diasParado84(b)??-1;
   if(db!==da)return db-da;
   const pa=siguienteAccion(a).prioridad,pb=siguienteAccion(b).prioridad;
@@ -3595,10 +3640,11 @@ function bloquePrioridad85(activos){
   return '<div class="prioridad85"><div class="prioridad85-eyebrow">Prioridad de hoy</div><div class="prioridad85-linea"><span class="prioridad85-motivo">Nada parado ahora</span></div><p class="prioridad85-nota">'+nota+'</p>'+util+fotoBtn+'</div>';
  }
  const tipo=tipoParado85(o),d=diasParado84(o),acc=siguienteAccion(o);
- const botonAccion=tipo==="listo"?"Marcar avisado":acc.boton;
+ const botonAccion=tipo==="listo"&&!o.datos?.avisado_at?"Marcar avisado":acc.boton;
  const accionAccion=tipo==="listo"?`abrir('${o.id}')`:acc.accion;
- const diasTxt=d===null?"":d===0?"hoy":d===1?"1 día parado":d+" días parado";
- return '<div class="prioridad85"><div class="prioridad85-eyebrow">Prioridad de hoy · Más tiempo parado</div>'
+ const retenido=deCent(dineroRetenidoCent(o));
+ const diasTxt=[retenido>0?eur(retenido)+" retenidos":"",d===null?"":d===0?"hoy":d===1?"1 día parado":d+" días parado"].filter(Boolean).join(" · ");
+ return '<div class="prioridad85"><div class="prioridad85-eyebrow">Prioridad de hoy · Dinero retenido</div>'
   +'<div class="prioridad85-linea">'+placaES(o.matricula,"grande")+'<span class="prioridad85-motivo">'+esc(motivoParado84(o).texto)+(diasTxt?'<span class="prioridad85-dias">'+diasTxt+'</span>':"")+'</span></div>'
   +'<p class="prioridad85-nota">'+esc(notaPrioridad85(o,tipo))+'</p>'+util
   +'<div class="prioridad85-acciones"><button type="button" onclick="abrir(\''+o.id+'\')">Ver ficha</button>'
@@ -3613,7 +3659,11 @@ function fechaPrometida(o){
 function siguienteAccion(o){
  if(soloEnMovil(o))return{responsable:"Taller",que:"Pendiente de enviar: busca cobertura",boton:"Ver coche",accion:`abrir('${o.id}')`,prioridad:3};
  const r=resumenTareas(o),falta=deCent(Math.max(0,aCent(o.total)-aCent(pagado(o))));
- if(o.estado==="listo"&&hechoCompleto(o))return{responsable:"Cliente",que:"Recoger el coche",boton:"Avisar para recoger",accion:`abrir('${o.id}')`,prioridad:1};
+ if(o.estado==="listo"&&hechoCompleto(o)){
+  const h=horasDesdeAviso(o);
+  if(h!==null&&h>=3)return{responsable:"Cliente",que:"Sin recoger: avisado hace "+fmtParado(h)+(falta>0?" · cobrar "+eur(falta):""),boton:"Recordar recogida",accion:`abrir('${o.id}')`,prioridad:1};
+  if(h!==null)return{responsable:"Cliente",que:"Esperando recogida"+(falta>0?" · cobrar "+eur(falta):""),boton:falta>0?"Abrir para cobrar":"Abrir ficha",accion:`abrir('${o.id}')`,prioridad:2};
+  return{responsable:"Cliente",que:"Recoger el coche"+(falta>0?" · cobrar "+eur(falta):""),boton:"Avisar listo"+(falta>0?" · "+eur(falta):""),accion:`abrir('${o.id}')`,prioridad:1};}
  if(o.estado==="facturado"&&falta>0&&hechoCompleto(o))return{responsable:"Recepción",que:"Cobrar "+eur(falta),boton:"Abrir para cobrar",accion:`abrir('${o.id}')`,prioridad:2};
  if(seguroBloquea(o)){const g=seguroDe(o);
   return{responsable:"Aseguradora",que:"No reparar: esperar autorización del seguro"+(g.parte?" · parte "+g.parte:"")+(g.aseguradora?" · "+g.aseguradora:""),
@@ -3632,6 +3682,11 @@ function siguienteAccion(o){
    que:(p.estado==="pendiente"?"Pedir":"Traer/recibir")+" "+p.nombre+" para "+t.concepto+(p.referencia?" · ref. "+p.referencia:"")+(p.fecha_prometida?" · prometida "+fechaCorta(p.fecha_prometida):"")+(retraso?" · retraso":hoy?" · llega hoy":""),
    boton:p.estado==="pendiente"?"Pedir pieza":"Ver pieza que falta",accion:"vista='piezas';pintar()",prioridad:retraso?2:hoy?3:4};
  }
+ const apParado=aprobadoSinEmpezar(o);
+ if(apParado){const t=apParado.tarea;
+  return{responsable:t.asignado_nombre||o.datos?.mecanico||"Recepción",
+   que:"Aprobado hace "+fmtParado(apParado.horas)+" · empezar hoy: "+t.concepto+(o.datos?.cita?"":" · sin cita"),
+   boton:"Empezar "+t.concepto,accion:`empezarTarea('${o.id}',${t.i})`,prioridad:2};}
  if(r.pueden.length){const t=r.pueden[0];
   return{responsable:"Mecánico",que:(t.estado==="en_curso"?"Terminar: ":"Empezar: ")+t.concepto,
    boton:t.estado==="en_curso"?"Terminar "+t.concepto:"Empezar "+t.concepto,
@@ -4364,6 +4419,34 @@ window.elegirOfertaPieza=async(id,i,j)=>{
 };
 window.copiarMensajePrecio=async(id,i)=>{const o=ordenes.find(x=>x.id===id),p=o?.piezas?.[i];if(!o||!p)return;
  try{await navigator.clipboard.writeText(textoPedirPrecio(o,p,config));aviso("Mensaje de precio copiado.",true);}catch(e){prompt("Copia el mensaje:",textoPedirPrecio(o,p,config));}};
+// Reclamar pieza retrasada: prepara WhatsApp o copia el texto y anota la
+// reclamación en la pieza y en el historial. No envía nada solo.
+function textoReclamarPieza(o,p){
+ const n=Number(p.reclamaciones)||0,dias=-diasFecha(p.fecha_prometida);
+ const aviso=n===1?"Segundo aviso: seguimos con el coche parado.":n>1?"Aviso número "+(n+1)+": seguimos con el coche parado.":"";
+ return["Hola, soy de "+(config?.nombre||"mi taller")+".",aviso,
+ "Necesito saber cuándo llega esta pieza, que tenía que estar el "+fechaCorta(p.fecha_prometida)+" y lleva "+dias+(dias===1?" día":" días")+" de retraso.",
+ "Pieza: "+(p.nombre||"—"),p.referencia?"Referencia: "+p.referencia:"","Cantidad: "+(Number(p.cantidad)||1),
+ o?.matricula?"Matrícula: "+o.matricula:"",p.proveedor?"Proveedor apuntado: "+p.proveedor:"",
+ "El coche está parado esperando esta pieza. ¿Me confirmas fecha nueva? Gracias."].filter(Boolean).join("\n");}
+function reclamadaTexto(p){
+ if(!p.reclamada_at)return"";
+ const d=diasFecha(p.reclamada_at),hora=new Date(p.reclamada_at).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
+ const cuando=d===0?"hoy "+hora:d===-1?"ayer "+hora:fechaCorta(p.reclamada_at);
+ const n=Number(p.reclamaciones)||0;
+ return "Reclamada "+cuando+(n>1?" · "+n+" reclamaciones":"");}
+window.reclamarPieza=async(id,i)=>{
+ const o=ordenes.find(x=>x.id===id),p=o?.piezas?.[i];if(!o||!p||!piezaRetrasada(p))return;
+ const cfg=configProveedores(config),tel=telProveedorWA(cfg.whatsapp),msg=textoReclamarPieza(o,p);
+ let canal="reclamación copiada";
+ if(tel){window.open("https://wa.me/"+tel+"?text="+encodeURIComponent(msg),"_blank","noopener");canal="WhatsApp preparado";}
+ else{try{await navigator.clipboard.writeText(msg);}catch(e){prompt("Copia la reclamación para tu proveedor:",msg);}}
+ const cuando=new Date().toISOString();
+ p.reclamaciones=(Number(p.reclamaciones)||0)+1;p.reclamada_at=cuando;
+ o.historial=[...(o.historial||[]),{cuando,quien:nombreUsuario(),que:"Pieza reclamada: "+p.nombre,porque:canal+" · prometida el "+fechaCorta(p.fecha_prometida)+" · tú pulsas enviar"}];
+ try{await guardar(o);pintar();aviso(tel?"WhatsApp listo con la reclamación. Tú pulsas enviar. Queda anotada hoy.":"Reclamación copiada. Pégala a tu proveedor. Queda anotada hoy.",true);}
+ catch(e){aviso(e.message);}
+};
 function tarjetaPieza(o,p,i,enGlobal=true){
  const tarea=p.tarea!==undefined&&p.tarea!==null&&p.tarea!==""?o.lineas?.[Number(p.tarea)]?.concepto:"General: bloquea todo el coche";
  const zona=[p.zona,p.lado].filter(Boolean).join(" · ");
@@ -4374,6 +4457,7 @@ function tarjetaPieza(o,p,i,enGlobal=true){
   if(p.estado!=="entregada")botones.push(`<button class="small" onclick="marcarPieza('${o.id}',${i},'entregada')">Entregada al cliente</button>`);
   if(p.estado!=="tirada")botones.push(`<button class="small" onclick="marcarPieza('${o.id}',${i},'tirada')">Tirada</button>`);
  }else{
+  if(piezaRetrasada(p)&&!esMecanico())botones.push(`<button class="small" style="min-height:48px;padding:10px 18px;background:#b42318;color:#fff;font-weight:800;border-radius:12px" onclick="reclamarPieza('${o.id}',${i})">${diasFecha(p.reclamada_at)===0?"Reclamar otra vez":"Reclamar pieza"}</button>`);
   if(p.estado==="pendiente")botones.push(`<button class="small" onclick="marcarPieza('${o.id}',${i},'pedida')">Marcar pedida</button>`);
   if(p.estado==="pedida")botones.push(`<button class="small" onclick="marcarPieza('${o.id}',${i},'en_camino')">En camino</button>`);
   if(piezaBloquea(p))botones.push(`<button class="small btn-guardar-precio" style="min-height:56px;padding:12px 20px;font-weight:900;border-radius:14px" onclick="marcarPieza('${o.id}',${i},'recibida')">✓ Recibida</button>`);
@@ -4386,6 +4470,7 @@ function tarjetaPieza(o,p,i,enGlobal=true){
   <div style="flex:1;min-width:0"><b>${esPiezaRota(p)?"Pieza rota":""} ${esc(p.nombre)}</b>
   <span class="badge ${piezaRetrasada(p)?"bad":piezaBloquea(p)?"":"ok"}">${piezaRetrasada(p)?"Retraso · ":""}${esc(estado)}</span>
   ${esPiezaRota(p)?'<span class="badge blue">No bloquea</span>':""}
+  ${reclamadaTexto(p)?`<span class="badge">${esc(reclamadaTexto(p))}</span>`:""}
   <div class="sub"><b>${esc(o.matricula)}</b>${vinRealVisible(o)?" · VIN "+esc(vinRealVisible(o)):""}${o.cliente?" · "+esc(o.cliente):""}</div>
   <div class="pieza-datos">
    ${datoPieza("Qué pedir / para",tarea)}
@@ -4764,6 +4849,8 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
  const bandeja=[...activos].sort((a,b)=>{
   const pa=siguienteAccion(a).prioridad,pb=siguienteAccion(b).prioridad;
   if(pa!==pb)return pa-pb;
+  const ia=impactoParado89(a),ib=impactoParado89(b);
+  if(ib!==ia)return ib-ia;
   return new Date(a.created_at||a.updated_at||0)-new Date(b.created_at||b.updated_at||0);
  });
  const conBloqueo=activos.filter(o=>resumenTareas(o).bloqueadas.length);
@@ -6207,7 +6294,7 @@ function pintarDetalle(){
  <div class="ficha-top">
   <button class="ficha-volver" aria-label="Volver" onclick="detalleId=null;pintar()">←</button>
   <div class="ficha-titulo"><div class="ficha-matricula">${placaES(o.matricula,"grande")}</div>
-  <div class="ficha-cliente">${esc(o.cliente||"Sin nombre")}${cocheTexto(o)?" · "+esc(cocheTexto(o)):""}${o.averia?" · "+esc(o.averia):""}<div class="ficha-entrada">Entrada: ${o.created_at?esc(fecha(o.created_at)):"sin fecha"}${diasParado84(o)>0?" · "+diasParado84(o)+(diasParado84(o)===1?" día en taller":" días en taller"):""}</div><br><span class="quien78">Lo tiene: ${esc(quienTieneCoche(o))}</span></div></div>
+  <div class="ficha-cliente">${esc(o.cliente||"Sin nombre")}${cocheTexto(o)?" · "+esc(cocheTexto(o)):""}${o.averia?" · "+esc(o.averia):""}<div class="ficha-entrada">Entrada: ${o.created_at?esc(fecha(o.created_at)):"sin fecha"}${diasParado84(o)>0?" · "+diasParado84(o)+(diasParado84(o)===1?" día en taller":" días en taller"):""}</div>${quienTieneCoche(o)!=="Sin asignar"?`<br><span class="quien78">Lo tiene: ${esc(quienTieneCoche(o))}</span>`:""}</div></div>
   <div class="ficha-total"><b>${eur(o.total)}</b><span class="${faltaCobro>0?"falta":""}">${faltaCobro>0?"Falta "+eur(faltaCobro):"Cobrado"}</span></div>
  </div>
  ${bloqueoFicha?`<p class="ficha-bloqueo ${bloqueoFicha==="pieza"?"naranja":"rojo"}">Parado: ${bloqueoFicha==="aprobacion"?"falta aprobación del cliente":bloqueoFicha==="seguro"?"seguro sin autorizar, no reparar":"esperando pieza"}</p>`
@@ -7728,7 +7815,7 @@ async function vistaCliente(tok){
   ${(c.aseguradora||c.franquicia)?`<div class="total"><span>Tu parte${c.franquicia?" (con franquicia "+eur(c.franquicia)+")":""}</span><span>${eur(tuParte)}</span></div>`:""}
   ${esFactura?`<div><span>Pagado</span><span>${eur(pagadoFactura)}</span></div><div><span>Pendiente</span><span>${eur(pendienteFactura)}</span></div>`:""}</div>
   ${esFactura?"":o.aprobado_cliente&&!(o.lineas||[]).some(l=>l.requiere_aprobacion)?`<p><span class="badge ok">Presupuesto aprobado</span></p><p class="sub">Gracias. El taller ya lo sabe${o.aprobado_at?" · "+fecha(o.aprobado_at):""}.</p>`
-  :`<p><button class="cliente-aprobar" id="aprobar">Aprobar todo el presupuesto</button></p>
+  :`<p class="cliente-aprobar-wrap"><button class="cliente-aprobar" id="aprobar" data-etiqueta="${(c.aseguradora||c.franquicia)?"Aprobar todo · tu parte "+eur(tuParte):"Aprobar todo · "+eur(o.total)+" con IVA"}">${(c.aseguradora||c.franquicia)?"Aprobar todo · tu parte "+eur(tuParte):"Aprobar todo · "+eur(o.total)+" con IVA"}</button></p>
   <p><button class="cliente-no" id="rechazar">No lo apruebo</button></p>
   <p class="sub">Puedes aprobar una sola tarea arriba o todo el presupuesto. El taller lo sabe al momento.</p>`}
   ${esFactura?`<div class="factura-estado ${pendienteFactura>0?"pendiente":"pagada"}">${pendienteFactura>0?"Pendiente de pago: "+eur(pendienteFactura):"Resumen pagado"}</div>`:""}
@@ -7802,7 +7889,7 @@ async function vistaCliente(tok){
   const b=document.getElementById("aprobar");
   if(b)b.onclick=async()=>{b.disabled=true;b.textContent="Guardando…";
    try{await rpc("cliente_aprobar",{p_token:tok});fetch("/api/aviso-aprobacion",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({token:tok})}).catch(()=>{});vistaCliente(tok);}
-   catch(e){aviso(e.message);b.disabled=false;b.textContent="Aprobar todo el presupuesto";}};
+   catch(e){aviso(e.message);b.disabled=false;b.textContent=b.dataset.etiqueta||"Aprobar todo el presupuesto";}};
   document.querySelectorAll(".aprobar-tarea").forEach(btn=>btn.onclick=async()=>{
    btn.disabled=true;btn.textContent="Guardando…";
    try{await rpc("cliente_aprobar_tarea",{p_token:tok,p_indice:Number(btn.dataset.i)});fetch("/api/aviso-aprobacion",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({token:tok})}).catch(()=>{});vistaCliente(tok);}

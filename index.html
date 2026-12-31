@@ -1698,6 +1698,7 @@ body:has(.hoy88) .usuario-bar,body:has(.ficha88) .usuario-bar{flex-wrap:nowrap}
 .desbloqueo90-grid span{display:block;margin-top:4px;font-size:14px;color:#3a3a3c;line-height:1.35}
 .desbloqueo90 p{margin:12px 0 0;font-size:14px;color:#3a3a3c}
 .imprevisto90-btn{width:100%;min-height:56px;margin-top:8px;border:1px solid #1d1d1f;border-radius:8px;background:#fff;color:#1d1d1f;font-size:16px;font-weight:800;box-shadow:none}
+.bizum91{border:1px solid #d8d8de;border-radius:14px;padding:14px;margin:12px 0;background:#fff}.bizum91 b{font-size:17px}
 .imprevisto90-foto{width:100%;max-height:240px;object-fit:cover;border-radius:8px;margin-top:12px}
 .imprevisto90-total{font-size:20px;font-weight:800;margin:12px 0}
 .semana90-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:16px 0}
@@ -2303,9 +2304,23 @@ window.pedirAprobacionWA=id=>{const o=ordenes.find(x=>String(x.id)===String(id))
  const sin=(o.lineas||[]).map((l,i)=>({...l,i})).filter(l=>!lineaAprobada(l,o));
  const wa=urlWA(o,mensajeAprobacion(o,sin));if(!wa)return aviso("Sin teléfono: copia el enlace del cliente.");
  marcarPresupuestoEnviado(o.id);window.open(wa,"_blank");};
+// v92: duda silenciosa. Presupuesto enviado hace 45 min o mas y sin decidir:
+// no se afirma que el cliente lo vio (eso no se sabe); cambia solo el tono.
+// Profesor: explicar la foto o hacer solo lo urgente. Nada se envia solo.
+function dudaPresupuesto92(o,ahora=Date.now()){
+ if(!o||!cocheAbierto(o))return null;
+ const env=Date.parse(o.datos?.presupuesto_enviado_at||"");
+ if(!Number.isFinite(env))return null;
+ const sin=resumenTareas(o).bloqueadas.filter(t=>!t.aprobada);
+ if(!sin.length)return null;
+ const minutos=Math.floor((ahora-env)/60000);
+ return minutos>=45?{minutos,conceptos:sin.map(t=>t.concepto)}:null;
+}
 function mensajeAprobacion(o,tareasPendientes){
  const lista=tareasPendientes.map(t=>"• "+t.concepto+": "+eur(t.precio)+" sin IVA").join("\n");
  const link=linkCliente(o,tareasPendientes.length===1?tareasPendientes[0].i:null);
+ if(dudaPresupuesto92(o))
+  return "Hola "+(o.cliente||"")+", soy de "+nombreTallerVisible(config.nombre)+". Por si te quedó alguna duda con la foto o el importe de tu "+o.matricula+", dime si quieres que te lo explique o hacer hoy solo lo urgente para no tenerte el coche parado.\nLo pendiente:\n"+lista+"\nTotal del presupuesto: "+eur(o.total)+" con IVA.\nPuedes aprobar solo lo urgente o todo aquí: "+link;
  return "Hola "+(o.cliente||"")+", soy de "+nombreTallerVisible(config.nombre)+". Para seguir con tu coche "+o.matricula+" falta tu aprobación:\n"+lista+"\nTotal del presupuesto: "+eur(o.total)+" con IVA.\nPuedes aprobar solo esa tarea o todo aquí: "+link;
 }
 function csvCelda(v){let s=String(v??"");if(/^[=+\-@\t\r]/.test(s)&&!/^[+-]?[\d\s.,]+$/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';}
@@ -2832,7 +2847,7 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=90",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=92",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -3026,7 +3041,7 @@ function configComercial(configuracion){
   plan_plus_llamadas:!!c.plan_plus_llamadas,
   resena_google_url:urlResenaValida(c.resena_google_url),enlace_dias:Math.min(365,Math.max(0,Math.round(Number(c.enlace_dias)||0))),
   correo_jefe:emailValido(c.correo_jefe)?String(c.correo_jefe).trim():"",
-  proveedor_llamadas:String(c.proveedor_llamadas||"Sinfonai").trim()||"Sinfonai",coste_dia_parado:Math.max(0,Number(String(c.coste_dia_parado??0).replace(",","."))||0),horas_enfriamiento:Math.min(168,Math.max(1,Number(c.horas_enfriamiento)||4))};
+  bizum_taller:bizumTaller91(c.bizum_taller),proveedor_llamadas:String(c.proveedor_llamadas||"Sinfonai").trim()||"Sinfonai",coste_dia_parado:Math.max(0,Number(String(c.coste_dia_parado??0).replace(",","."))||0),horas_enfriamiento:Math.min(168,Math.max(1,Number(c.horas_enfriamiento)||4))};
 }
 const PROVEEDORES_PIEZAS=[
  {id:"adparts",nombre:"AD Parts",zona:"espana",pais:"España",tipo:"Grupo distribuidor oficial",url:"https://www.adparts.com/",nota:"España · grupo distribuidor oficial. Precio y stock con tu cuenta local AD."},
@@ -3169,6 +3184,24 @@ function textoCocheListo(o,configuracion,link){
   "Total: "+eur(o?.total||0)+".",
   audioValido(audio)?"Te dejamos un audio del taller en tu enlace: "+link:"Tu enlace: "+link].join("\n");
 }
+// v91 Bizum del taller: solo copiar/WhatsApp preparado. Nada se envía solo
+// y copiarlo no marca cobrado: el taller comprueba el banco antes de llaves.
+function bizumTaller91(tel){let d=String(tel||"").replace(/\D/g,"");if(d.startsWith("0034"))d=d.slice(2);if(d.startsWith("34")&&d.length===11)d=d.slice(2);return /^[67]\d{8}$/.test(d)?d:"";}
+function textoBizum91(o,configuracion,falta){
+ const bizum=bizumTaller91(configComercial(configuracion).bizum_taller);
+ if(!bizum||!(Number(falta)>0))return"";
+ return["Hola "+(o?.cliente||"")+", tu coche "+(o?.matricula||"")+" está listo en "+(configuracion?.nombre||"tu taller")+".",
+  "Importe: "+eur(falta)+". Puedes pagarlo antes de pasar por Bizum al "+bizum+".",
+  "Concepto: "+(o?.matricula||"coche listo")+".","Gracias."].join("\n");
+}
+window.copiarBizum91=async id=>{
+ const o=ordenes.find(x=>x.id===id);if(!o)return;
+ const falta=deCent(Math.max(0,aCent(o.total)-aCent(pagado(o))));
+ const texto=textoBizum91(o,config,falta);
+ if(!texto)return aviso("Falta el Bizum del taller en Ajustes o ya no queda importe por cobrar.");
+ try{await navigator.clipboard.writeText(texto);aviso("Bizum copiado. Nada enviado y no marca cobrado: comprueba el banco antes de entregar las llaves.",true);}
+ catch(e){prompt("Copia el mensaje de Bizum:",texto);}
+};
 // Reseña Google (v44): solo enlace oficial de Google, texto honesto sin
 // pedir 5 estrellas ni incentivos, y nada se envía solo: el taller elige
 // canal y pulsa enviar. Se marca pedida una sola vez por coche.
@@ -3613,7 +3646,9 @@ function tipoParado85(o){
 function notaPrioridad85(o,tipo){
  const d=diasParado84(o);
  const lleva=d===null?"Está parado":d===0?"Lleva hoy parado":d===1?"Lleva 1 día parado":"Lleva "+d+" días parado";
- if(tipo==="aprobacion")return lleva+" sin moverse. Si no se aprueba o se reenvía hoy, sigue bloqueando el ciclo.";
+ if(tipo==="aprobacion"){const duda=dudaPresupuesto92(o);
+  if(duda)return "Presupuesto enviado hace "+fmtParado(duda.minutos/60)+" y sin decidir. No repitas el mismo mensaje: ofrece explicar la foto o hacer hoy solo lo urgente.";
+  return lleva+" sin moverse. Si no se aprueba o se reenvía hoy, sigue bloqueando el ciclo.";}
  if(tipo==="pieza_pendiente")return lleva+". Si no se pide la pieza hoy, mañana tampoco entra al elevador.";
  if(tipo==="pieza_esperando")return lleva+". Si no se confirma hoy con el recambista, mañana tampoco entra al elevador.";
  if(tipo==="seguro")return lleva+". Sin autorización del perito no se repara; si no se persigue hoy, sigue ocupando sitio.";
@@ -3658,7 +3693,7 @@ function bloquePrioridad85(activos){
   return '<div class="prioridad85"><div class="prioridad85-eyebrow">Prioridad de hoy</div><div class="prioridad85-linea"><span class="prioridad85-motivo">Nada parado ahora</span></div><p class="prioridad85-nota">'+nota+'</p>'+util+fotoBtn+'</div>';
  }
  const tipo=tipoParado85(o),d=diasParado84(o),acc=siguienteAccion(o);
- const botonAccion="Desbloquear: "+(tipo==="listo"&&!o.datos?.avisado_at?"Marcar avisado":acc.boton);
+ const botonAccion=dudaPresupuesto92(o)&&telWA(o)?"Resolver duda por WhatsApp":"Desbloquear: "+(tipo==="listo"&&!o.datos?.avisado_at?"Marcar avisado":acc.boton);
  const accionAccion=tipo==="listo"?`abrir('${o.id}')`:acc.accion;
  const retenido=deCent(dineroRetenidoCent(o));
  const diasTxt=[retenido>0?eur(retenido)+" retenidos":"",d===null?"":d===0?"hoy":d===1?"1 día parado":d+" días parado"].filter(Boolean).join(" · ");
@@ -3689,8 +3724,9 @@ function siguienteAccion(o){
  const sinAprobar=r.bloqueadas.filter(t=>!t.aprobada);
  if(sinAprobar.length){
   const wa=urlWA(o,mensajeAprobacion(o,sinAprobar)),link=linkCliente(o,sinAprobar.length===1?sinAprobar[0].i:null);
-  return{responsable:"Cliente",que:"Aprobar: "+sinAprobar.map(t=>t.concepto).join(", "),
-   boton:wa?"Enviar presupuesto":"Copiar enlace del presupuesto",accion:wa?`pedirAprobacionWA('${o.id}')`:`copiar('${link}','${o.id}')`,prioridad:3};
+  const duda=dudaPresupuesto92(o);
+  return{responsable:"Cliente",que:"Aprobar: "+sinAprobar.map(t=>t.concepto).join(", ")+(duda?" · sin decidir desde hace "+fmtParado(duda.minutos/60):""),
+   boton:duda&&wa?"Resolver duda por WhatsApp":wa?"Enviar presupuesto":"Copiar enlace del presupuesto",accion:wa?`pedirAprobacionWA('${o.id}')`:`copiar('${link}','${o.id}')`,prioridad:3};
  }
  const conPieza=r.bloqueadas.filter(t=>t.piezas.length);
  if(conPieza.length){
@@ -6419,6 +6455,15 @@ function bloquePartesVoz(o){
  return `<div class="partes78"><b>Partes del taller</b>${partes.map(p=>`<p>${esc(p.texto||"Parte en audio")}<br><span class="sub">${esc(p.quien||"")}${p.cuando?" · "+fecha(p.cuando):""}</span>${p.audio&&audioValido(p.audio)?`<audio controls preload="metadata" style="width:100%" src="${srcSeguro(p.audio.data)}"></audio>`:""}</p>`).join("")}</div>`;
 }
 
+function bloqueBizum91(o,falta,tel){
+ const listo=o.estado==="listo"||o.estado==="facturado"||hechoCompleto(o);
+ if(!listo||!(falta>0)||o.estado==="entregado")return"";
+ const bizum=configComercial(config).bizum_taller;
+ if(!bizum)return esJefe()?`<div class="bizum91"><b>Cobrar por Bizum</b><p class="sub">Pon el Bizum del taller una vez y aquí saldrá copiar/WhatsApp con el importe.</p><button type="button" class="small" onclick="detalleId=null;vista='ajustes';pintar()">Poner Bizum del taller</button></div>`
+  :`<div class="bizum91"><b>Cobrar por Bizum</b><p class="sub">El jefe aún no ha puesto el Bizum del taller en Ajustes.</p></div>`;
+ const wa=urlWA(o,textoBizum91(o,config,falta));
+ return `<div class="bizum91"><b>Coche listo · Bizum ${eur(falta)}</b><p class="sub">Paga antes de pasar. Copiar o abrir WhatsApp no envía nada ni marca cobrado: comprueba el banco antes de entregar las llaves.</p><div class="acciones"><button type="button" class="small" onclick="copiarBizum91('${o.id}')">Copiar Bizum</button>${tel?`<a class="btn" target="_blank" href="${wa}">WhatsApp Bizum</a>`:""}</div></div>`;
+}
 function pintarDetalle(){
  const o=ordenes.find(x=>x.id===detalleId);if(!o){detalleId=null;return pintar();}
  const cocheOffline=String(o.id||"").startsWith("offline-")||!o.token;
@@ -6485,6 +6530,7 @@ function pintarDetalle(){
  ${flujo.cerrado?`<div class="cierre-ok"><div class="check-grande">✓</div><div><b>Coche entregado</b><span>Cobrado, resumen emitido (documento interno) y datos listos para tu gestor. Buen trabajo.</span></div></div>`:""}
  <button type="button" id="accion-principal" class="ficha-principal ${clasePrincipal}">${esc(textoPrincipal)}</button>
  ${cocheEnMarcha90(o)?`<button type="button" class="imprevisto90-btn" onclick="abrirImprevisto90('${o.id}')">Añadir imprevisto · foto y precio</button>`:""}
+ ${bloqueBizum91(o,faltaCobro,tel)}
  ${bloqueDineroCoche(o)}
  <p class="ficha-ayuda">${esc(ayudaPaso)}${o.factura_numero?" Resumen "+esc(o.factura_numero)+" (no es una factura fiscal).":""}</p>
  <button type="button" class="voz78-btn" onclick="abrirParteVoz('${o.id}')">Parte por voz</button>
@@ -7849,6 +7895,10 @@ function pintarAjustes(){
  <div><label>Avisar presupuesto sin respuesta tras (horas)</label>
  <input id="horas-enfriamiento" inputmode="numeric" value="${configComercial(config).horas_enfriamiento}"></div></div>
  <p class="sub">Tu coste real: elevador ocupado + hueco que no factura. Con eso Asentra calcula cuánto cuesta cada día parado y el semáforo de rentabilidad. Sin coste puesto, no inventa nada.</p>
+ <h3>Cobro por Bizum del taller</h3>
+ <label>Bizum del taller (móvil que recibe el dinero)</label>
+ <input id="bizum-taller" inputmode="tel" autocomplete="tel" value="${esc(configComercial(config).bizum_taller)}" placeholder="6XX XXX XXX">
+ <p class="sub">Solo lo pone el jefe. En coche listo saldrá Copiar Bizum/WhatsApp con importe y matrícula. Nada se envía solo y no marca cobrado: comprueba el banco antes de entregar las llaves.</p>
  <h3>Enlace del cliente y privacidad</h3>
  <label>Caducidad del enlace del cliente al crear coche (días, 0 = sin caducidad)</label>
  <input id="enlace-dias" inputmode="numeric" value="${configComercial(config).enlace_dias}">
@@ -7936,13 +7986,16 @@ function pintarAjustes(){
   const resenaRaw=document.getElementById("resena-google-url").value.trim();
   const resenaUrl=urlResenaValida(resenaRaw);
   if(resenaRaw&&!resenaUrl)return aviso("Ese enlace no parece de Google. Pega el enlace de reseñas de tu ficha (g.page, goo.gl o google…).");
+  const bizumRaw=document.getElementById("bizum-taller").value.trim();
+  const bizumTaller=bizumTaller91(bizumRaw);
+  if(bizumRaw&&!bizumTaller)return aviso("Bizum del taller: pon un móvil español de 9 dígitos que empiece por 6 o 7.");
   const planPlusNuevo=document.getElementById("plan-plus-llamadas").checked;
   if(planPlusNuevo&&!configComercial(config).plan_plus_llamadas&&!confirm("¿Activar Plan Plus a mano?\n\nAsentra no cobra ni comprueba ningún pago en el servidor: solo enciende el interruptor para este taller. Las llamadas consumen el saldo/minutos de Sinfonai y cada coche necesita que el cliente autorice la llamada al preguntárselo."))
    return aviso("Plan Plus no activado.");
   modulos.comercial={...(config.modulos?.comercial||{}),descuento_recordatorios:descuento,
    plan_plus_llamadas:planPlusNuevo,
    resena_google_url:resenaUrl,enlace_dias:Math.min(365,Math.max(0,Math.round(Number(document.getElementById("enlace-dias").value)||0))),
-   correo_jefe:"",
+   correo_jefe:"",bizum_taller:bizumTaller,
    proveedor_llamadas:"Sinfonai",coste_dia_parado:Math.max(0,Number(document.getElementById("coste-dia-parado").value.replace(",","."))||0),horas_enfriamiento:Math.min(168,Math.max(1,Number(document.getElementById("horas-enfriamiento").value)||4))};
   const nombreTaller=validarNombreTaller(document.getElementById("nombre").value);
   config=await rpc("panel_guardar_config",{p_sesion:sesion,p_nombre:nombreTaller,p_modulos:modulos});

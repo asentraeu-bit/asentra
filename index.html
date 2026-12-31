@@ -2316,6 +2316,21 @@ function dudaPresupuesto92(o,ahora=Date.now()){
  const minutos=Math.floor((ahora-env)/60000);
  return minutos>=45?{minutos,conceptos:sin.map(t=>t.concepto)}:null;
 }
+// v93: coche en diagnóstico/recepción más de 3 h y sin importe: no puede
+// aprobarse ni moverse. Sube en Hoy; el precio lo pone una persona y queda
+// marcado estimado para revisar, nunca inventado por la app.
+function sinPrecio93(o,ahora=Date.now()){
+ if(!o||!cocheAbierto(o)||o.factura_numero)return null;
+ if(!["recepcion","presupuesto_listo"].includes(o.estado))return null;
+ const lineas=o.lineas||[];
+ if(aCent(o.total)>0||lineas.some(l=>aCent(l.precio)>0))return null;
+ const desde=Date.parse(o.created_at||"");
+ if(!Number.isFinite(desde))return null;
+ const horas=(ahora-desde)/3600000;
+ if(!(horas>3))return null;
+ const indice=lineas.findIndex(l=>!(aCent(l.precio)>0));
+ return{horas,indice,concepto:(indice>=0?lineas[indice].concepto:"")||o.averia||"Diagnóstico"};
+}
 function mensajeAprobacion(o,tareasPendientes){
  const lista=tareasPendientes.map(t=>"• "+t.concepto+": "+eur(t.precio)+" sin IVA").join("\n");
  const link=linkCliente(o,tareasPendientes.length===1?tareasPendientes[0].i:null);
@@ -2847,7 +2862,7 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=92",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=93",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -3614,6 +3629,8 @@ function esperaTexto(o){
 
 function diasParado84(o){const desde=o.created_at||o.updated_at;if(!desde)return null;const d=Math.floor((Date.now()-new Date(desde))/86400000);return isNaN(d)?null:Math.max(0,d);}
 function motivoParado84(o){
+ const sp93=sinPrecio93(o);
+ if(sp93)return{texto:fmtParado(sp93.horas)+" sin precio · Pon importe para moverlo",clase:""};
  if(o.estado==="listo"&&hechoCompleto(o)){
   const h=horasDesdeAviso(o);
   if(h===null)return{texto:"Listo por avisar",clase:"ok"};
@@ -3633,6 +3650,7 @@ function motivoParado84(o){
 
 /* ===== v85 Prioridad de hoy: el coche que más tiempo lleva parado ===== */
 function tipoParado85(o){
+ if(sinPrecio93(o))return"sin_precio";
  if(o.estado==="listo"&&hechoCompleto(o))return"listo";
  if(seguroBloquea(o))return"seguro";
  const r=resumenTareas(o);
@@ -3646,6 +3664,7 @@ function tipoParado85(o){
 function notaPrioridad85(o,tipo){
  const d=diasParado84(o);
  const lleva=d===null?"Está parado":d===0?"Lleva hoy parado":d===1?"Lleva 1 día parado":"Lleva "+d+" días parado";
+ if(tipo==="sin_precio"){const sp=sinPrecio93(o);return o.matricula+" lleva "+fmtParado(sp?sp.horas:null)+" sin precio. Pon importe para moverlo. Precio estimado: revísalo antes de enviarlo al cliente.";}
  if(tipo==="aprobacion"){const duda=dudaPresupuesto92(o);
   if(duda)return "Presupuesto enviado hace "+fmtParado(duda.minutos/60)+" y sin decidir. No repitas el mismo mensaje: ofrece explicar la foto o hacer hoy solo lo urgente.";
   return lleva+" sin moverse. Si no se aprueba o se reenvía hoy, sigue bloqueando el ciclo.";}
@@ -3663,6 +3682,9 @@ function impactoParado89(o){return dineroRetenidoCent(o)*((diasParado84(o)??0)+1
 function prioridadHoy85(activos){
  const parados=(activos||[]).filter(o=>tipoParado85(o));
  parados.sort((a,b)=>{
+  const sa=sinPrecio93(a),sb=sinPrecio93(b);
+  if(!!sa!==!!sb)return sa?-1:1;
+  if(sa&&sb&&sb.horas!==sa.horas)return sb.horas-sa.horas;
   const ia=impactoParado89(a),ib=impactoParado89(b);
   if(ib!==ia)return ib-ia;
   const da=diasParado84(a)??-1,db=diasParado84(b)??-1;
@@ -3693,11 +3715,11 @@ function bloquePrioridad85(activos){
   return '<div class="prioridad85"><div class="prioridad85-eyebrow">Prioridad de hoy</div><div class="prioridad85-linea"><span class="prioridad85-motivo">Nada parado ahora</span></div><p class="prioridad85-nota">'+nota+'</p>'+util+fotoBtn+'</div>';
  }
  const tipo=tipoParado85(o),d=diasParado84(o),acc=siguienteAccion(o);
- const botonAccion=dudaPresupuesto92(o)&&telWA(o)?"Resolver duda por WhatsApp":"Desbloquear: "+(tipo==="listo"&&!o.datos?.avisado_at?"Marcar avisado":acc.boton);
- const accionAccion=tipo==="listo"?`abrir('${o.id}')`:acc.accion;
+ const botonAccion=tipo==="sin_precio"?"Poner precio":dudaPresupuesto92(o)&&telWA(o)?"Resolver duda por WhatsApp":"Desbloquear: "+(tipo==="listo"&&!o.datos?.avisado_at?"Marcar avisado":acc.boton);
+ const accionAccion=tipo==="sin_precio"?`abrirPonerPrecio93('${o.id}')`:tipo==="listo"?`abrir('${o.id}')`:acc.accion;
  const retenido=deCent(dineroRetenidoCent(o));
  const diasTxt=[retenido>0?eur(retenido)+" retenidos":"",d===null?"":d===0?"hoy":d===1?"1 día parado":d+" días parado"].filter(Boolean).join(" · ");
- return '<div class="prioridad85"><div class="prioridad85-eyebrow">Prioridad de hoy · Dinero retenido</div>'
+ return '<div class="prioridad85"><div class="prioridad85-eyebrow">Prioridad de hoy · '+(tipo==="sin_precio"?"Sin precio":"Dinero retenido")+'</div>'
   +'<div class="prioridad85-linea">'+placaES(o.matricula,"grande")+'<span class="prioridad85-motivo">'+esc(motivoParado84(o).texto)+(diasTxt?'<span class="prioridad85-dias">'+diasTxt+'</span>':"")+'</span></div>'
   +'<p class="prioridad85-nota">'+esc(notaPrioridad85(o,tipo))+'</p>'+util
   +'<div class="prioridad85-acciones"><button type="button" onclick="abrir(\''+o.id+'\')">Ver ficha</button>'
@@ -3710,6 +3732,8 @@ function fechaPrometida(o){
  return"sin fecha prometida";
 }
 function siguienteAccion(o){
+ const sp93=sinPrecio93(o);
+ if(sp93&&!esMecanico())return{responsable:"Recepción",que:o.matricula+" · "+fmtParado(sp93.horas)+" sin precio · Pon importe para moverlo",boton:"Poner precio",accion:`abrirPonerPrecio93('${o.id}')`,prioridad:1};
  if(soloEnMovil(o))return{responsable:"Taller",que:"Pendiente de enviar: busca cobertura",boton:"Ver coche",accion:`abrir('${o.id}')`,prioridad:3};
  const r=resumenTareas(o),falta=deCent(Math.max(0,aCent(o.total)-aCent(pagado(o))));
  if(o.estado==="listo"&&hechoCompleto(o)){
@@ -4977,6 +5001,45 @@ window.abrirImprevisto90=id=>{
   }catch(e){ev.target.disabled=false;ev.target.textContent="Guardar imprevisto sin aprobar";aviso(e.message);}
  };
  setTimeout(()=>conceptoEl.focus(),60);
+};
+// v93: poner precio estimado a coche sin importe. Teclado numérico, total
+// con IVA en vivo y aviso de revisar: no se envía nada al cliente solo.
+window.abrirPonerPrecio93=id=>{
+ const o=ordenes.find(x=>String(x.id)===String(id));if(!o)return;
+ if(esMecanico())return aviso("El mecánico no pone precios.");
+ const sp=sinPrecio93(o);
+ const fondo=abrirHoja({titulo:"Poner precio",sub:o.matricula+(sp?" · "+fmtParado(sp.horas)+" sin precio":"")+" · Pon importe para moverlo.",html:`
+  <label>Concepto</label><input id="pp93-concepto" value="${esc(sp?sp.concepto:(o.averia||"Diagnóstico"))}" placeholder="Ej.: Diagnóstico y reparación">
+  <label>Precio estimado sin IVA €</label><input id="pp93-precio" type="text" inputmode="decimal" autocomplete="off" placeholder="120">
+  <p class="imprevisto90-total" id="pp93-total">Total con IVA: —</p>
+  <p class="sub"><b>Precio estimado:</b> revísalo antes de enviarlo al cliente. Guardar no envía nada solo.</p>
+  <div class="acciones"><button type="button" class="primary" id="pp93-guardar">Guardar precio estimado</button></div>`});
+ const conceptoEl=fondo.querySelector("#pp93-concepto"),precioEl=fondo.querySelector("#pp93-precio"),totalEl=fondo.querySelector("#pp93-total");
+ const pintarTotal=()=>{const pr=importe(precioEl.value);
+  totalEl.textContent="Total con IVA: "+(pr>0?eur(deCent(Math.round(aCent(pr)*121/100)))+" ("+eur(pr)+" sin IVA)":"—");};
+ precioEl.oninput=pintarTotal;
+ fondo.querySelector("#pp93-guardar").onclick=async ev=>{
+  const concepto=conceptoEl.value.trim(),precio=importe(precioEl.value);
+  if(!concepto)return aviso("Pon el concepto del trabajo."),conceptoEl.focus();
+  if(!(precio>0))return aviso("Pon un importe mayor que 0."),precioEl.focus();
+  ev.target.disabled=true;ev.target.textContent="Guardando…";
+  try{
+   const lineas=[...(o.lineas||[])];
+   const indice=lineas.findIndex(l=>!(aCent(l.precio)>0));
+   const linea={concepto,precio,aprobada:false,requiere_aprobacion:true,estado_tarea:"pendiente",
+    precio_estimado:true,origen:"precio_estimado93",precio_puesto_at:new Date().toISOString()};
+   if(indice>=0)lineas[indice]={...lineas[indice],...linea};else lineas.push({...linea,creada_at:new Date().toISOString()});
+   o.lineas=lineas;
+   if(o.estado==="recepcion")o.estado="presupuesto_listo";
+   recalcularTotalesOrden(o);
+   o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),
+    que:"Precio estimado puesto: "+concepto,
+    porque:eur(precio)+" sin IVA · "+eur(deCent(Math.round(aCent(precio)*121/100)))+" con IVA · revisar antes de enviar al cliente"}];
+   await guardar(o);cerrarHoja();pintar();
+   aviso("Precio estimado guardado: "+eur(deCent(Math.round(aCent(precio)*121/100)))+" con IVA. Revísalo antes de enviarlo.",true);
+  }catch(e){ev.target.disabled=false;ev.target.textContent="Guardar precio estimado";aviso(e.message);}
+ };
+ setTimeout(()=>precioEl.focus(),60);
 };
 // Semana margen: mano de obra separada solo si la línea está marcada tipo mano_obra.
 function semanaActual90(ahora=new Date()){

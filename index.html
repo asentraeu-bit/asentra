@@ -2333,7 +2333,7 @@ window.pedirAprobacionWA=id=>{const o=ordenes.find(x=>String(x.id)===String(id))
  marcarPresupuestoEnviado(o.id);window.open(wa,"_blank");};
 // v92: duda silenciosa. Presupuesto enviado hace 45 min o mas y sin decidir:
 // no se afirma que el cliente lo vio (eso no se sabe); cambia solo el tono.
-// Profesor: explicar la foto o hacer solo lo urgente. Nada se envia solo.
+// Profesor: explicar la foto o hacer solo lo urgente. Nada se envía solo.
 function dudaPresupuesto92(o,ahora=Date.now()){
  if(!o||!cocheAbierto(o))return null;
  const env=Date.parse(o.datos?.presupuesto_enviado_at||"");
@@ -2361,7 +2361,7 @@ function sinPrecio93(o,ahora=Date.now()){
 // v95: aviso silencioso de cita sin pieza. Cita en 24 h y recambio que
 // bloquea aun sin recibir: sube en Hoy antes de que el cliente venga y el
 // elevador se quede bloqueado. Si la pieza consta recibida no aparece.
-// Nada se envia solo: reclamar prepara el WhatsApp y mover la cita lo
+// Nada se envía solo: reclamar prepara el WhatsApp y mover la cita lo
 // decide una persona.
 function citaSinPieza95(o,ahora=Date.now()){
  if(!o||!cocheAbierto(o)||["listo","facturado","cobrado"].includes(o.estado)||hechoCompleto(o))return null;
@@ -2374,6 +2374,44 @@ function citaSinPieza95(o,ahora=Date.now()){
  if(!piezas.length)return null;
  return{cita,horas,piezas,pieza:piezas[0].p,indice:piezas[0].i};
 }
+// v97: cita fantasma. Cita pasada hace 20 min o mas (hasta 3 h) y sin
+// entrada registrada: el elevador espera vacio y otro coche no entra.
+// Solo si la ficha se creo antes de la cita y nada indica que ya llego
+// (sin llegada marcada, sin tarea empezada, sin presupuesto enviado).
+// Nada se envía solo: WhatsApp se prepara y lo pulsa una persona; si ya
+// esta dentro, "Ya está aquí" apaga el aviso al momento.
+function citaFantasma97(o,ahora=Date.now()){
+ if(!o||!cocheAbierto(o)||o.estado!=="recepcion")return null;
+ if(o.datos?.llegada_at||o.datos?.cita_fantasma_liberada_at||o.datos?.presupuesto_enviado_at)return null;
+ if(o.aprobado_cliente||o.autorizacion)return null;
+ if((o.datos?.fotos||[]).length||o.datos?.firma)return null;
+ const cita=Date.parse(o.datos?.cita||"");
+ if(!Number.isFinite(cita))return null;
+ const minutos=Math.floor((ahora-cita)/60000);
+ if(!(minutos>=20&&minutos<=180))return null;
+ const creada=Date.parse(o.created_at||"");
+ if(Number.isFinite(creada)&&creada>=cita)return null;
+ if((o.lineas||[]).some(l=>["en_curso","hecha"].includes(l.estado_tarea)||l.aprobada_at))return null;
+ if((o.historial||[]).some(h=>Date.parse(h.cuando||"")>=cita))return null;
+ return{cita,minutos,elevador:o.datos?.elevador||"Sin elevador",
+  hora:new Date(cita).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})};
+}
+window.preguntarCitaFantasma97=id=>{const o=ordenes.find(x=>String(x.id)===String(id));const cf=o&&citaFantasma97(o);if(!cf)return;
+ const wa=urlWA(o,"Hola "+(o.cliente||"")+", soy de "+nombreTallerVisible(config.nombre)+". Te esperábamos a las "+cf.hora+" con tu "+o.matricula+". ¿Vienes de camino o te cambiamos la cita para otro día?");
+ if(!wa)return aviso("Sin teléfono: si ya está aquí pulsa Ya está aquí, o libera el elevador.");
+ window.open(wa,"_blank");
+ o.datos={...o.datos,cita_fantasma_preguntado_at:new Date().toISOString()};
+ guardar(o).then(()=>pintar()).catch(e=>aviso(e.message));};
+window.yaEstaAqui97=async id=>{const o=ordenes.find(x=>String(x.id)===String(id));if(!o||!citaFantasma97(o))return;
+ const cuando=new Date().toISOString();
+ o.datos={...o.datos,llegada_at:cuando};
+ o.historial=[...(o.historial||[]),{cuando,quien:nombreUsuario(),que:"Ya está aquí: entrada marcada",porque:"Cita fantasma apagada a mano"}];
+ try{await guardar(o);pintar();aviso("Marcado: "+o.matricula+" ya está aquí. El aviso se apaga.",true);}catch(e){aviso(e.message);}};
+window.liberarElevador97=async id=>{const o=ordenes.find(x=>String(x.id)===String(id));const cf=o&&citaFantasma97(o);if(!cf)return;
+ const cuando=new Date().toISOString();
+ o.datos={...o.datos,elevador:"Sin elevador",cita_fantasma_liberada_at:cuando};
+ o.historial=[...(o.historial||[]),{cuando,quien:nombreUsuario(),que:"Elevador liberado: no llegó a su cita de las "+cf.hora,porque:cf.elevador+" libre para otro coche"}];
+ try{await guardar(o);pintar();aviso(cf.elevador+" liberado. La cita queda guardada: mete ya otro coche parado.",true);}catch(e){aviso(e.message);}};
 function mensajeAprobacion(o,tareasPendientes){
  const lista=tareasPendientes.map(t=>"• "+t.concepto+": "+eur(t.precio)+" sin IVA").join("\n");
  const link=linkCliente(o,tareasPendientes.length===1?tareasPendientes[0].i:null);
@@ -2905,7 +2943,7 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=96",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=97",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -3679,6 +3717,8 @@ function esperaTexto(o){
 
 function diasParado84(o){const desde=o.created_at||o.updated_at;if(!desde)return null;const d=Math.floor((Date.now()-new Date(desde))/86400000);return isNaN(d)?null:Math.max(0,d);}
 function motivoParado84(o){
+ const cf97=citaFantasma97(o);
+ if(cf97)return{texto:"Cita "+cf97.hora+" · no ha llegado ("+cf97.minutos+" min) · "+cf97.elevador,clase:""};
  const cita95=citaSinPieza95(o);
  if(cita95)return{texto:"Cita "+fecha(cita95.cita)+" · pieza sin recibir: "+cita95.pieza.nombre,clase:""};
  const sp93=sinPrecio93(o);
@@ -3702,6 +3742,7 @@ function motivoParado84(o){
 
 /* ===== v85 Prioridad de hoy: el coche que más tiempo lleva parado ===== */
 function tipoParado85(o){
+ if(citaFantasma97(o))return"cita_fantasma";
  if(citaSinPieza95(o))return"cita_sin_pieza";
  if(sinPrecio93(o))return"sin_precio";
  if(o.estado==="listo"&&hechoCompleto(o))return"listo";
@@ -3717,6 +3758,7 @@ function tipoParado85(o){
 function notaPrioridad85(o,tipo){
  const d=diasParado84(o);
  const lleva=d===null?"Está parado":d===0?"Lleva hoy parado":d===1?"Lleva 1 día parado":"Lleva "+d+" días parado";
+ if(tipo==="cita_fantasma"){const cf=citaFantasma97(o);return "Tenía cita a las "+(cf?cf.hora:"")+" en "+(cf?cf.elevador:"")+" y no consta su entrada. Pregúntale si viene o cambia la cita antes de perder la mañana. Si ya está dentro, pulsa Ya está aquí y el aviso se apaga. Nada se envía solo.";}
  if(tipo==="cita_sin_pieza"){const c=citaSinPieza95(o);return "Tiene cita el "+fecha(c?c.cita:null)+" y "+(c?c.pieza.nombre:"la pieza")+" no consta recibida. Reclámala hoy o mueve la cita antes de que venga y bloquee el elevador. Si ya llegó, marca Recibida en Piezas.";}
  if(tipo==="sin_precio"){const sp=sinPrecio93(o);return o.matricula+" lleva "+fmtParado(sp?sp.horas:null)+" sin precio. Pon importe para moverlo. Precio estimado: revísalo antes de enviarlo al cliente.";}
  if(tipo==="aprobacion"){const duda=dudaPresupuesto92(o);
@@ -3736,6 +3778,9 @@ function impactoParado89(o){return dineroRetenidoCent(o)*((diasParado84(o)??0)+1
 function prioridadHoy85(activos){
  const parados=(activos||[]).filter(o=>tipoParado85(o));
  parados.sort((a,b)=>{
+  const fa=citaFantasma97(a),fb=citaFantasma97(b);
+  if(!!fa!==!!fb)return fa?-1:1;
+  if(fa&&fb&&fa.cita!==fb.cita)return fa.cita-fb.cita;
   const ca=citaSinPieza95(a),cb=citaSinPieza95(b);
   if(!!ca!==!!cb)return ca?-1:1;
   if(ca&&cb&&ca.cita!==cb.cita)return ca.cita-cb.cita;
@@ -3772,15 +3817,16 @@ function bloquePrioridad85(activos){
   return '<div class="prioridad85"><div class="prioridad85-eyebrow">Prioridad de hoy</div><div class="prioridad85-linea"><span class="prioridad85-motivo">Nada parado ahora</span></div><p class="prioridad85-nota">'+nota+'</p>'+util+fotoBtn+'</div>';
  }
  const tipo=tipoParado85(o),d=diasParado84(o),acc=siguienteAccion(o);
- const botonAccion=tipo==="sin_precio"?"Poner precio":dudaPresupuesto92(o)&&telWA(o)?"Resolver duda por WhatsApp":tipo==="aprobacion"?"Aprobar por enlace":"Desbloquear: "+(tipo==="listo"&&!o.datos?.avisado_at?"Marcar avisado":acc.boton);
- const accionAccion=tipo==="sin_precio"?`abrirPonerPrecio93('${o.id}')`:tipo==="listo"?`abrir('${o.id}')`:acc.accion;
+ const botonAccion=tipo==="cita_fantasma"?(telWA(o)?"Preguntar por WhatsApp":"Ya está aquí"):tipo==="sin_precio"?"Poner precio":dudaPresupuesto92(o)&&telWA(o)?"Resolver duda por WhatsApp":tipo==="aprobacion"?"Aprobar por enlace":"Desbloquear: "+(tipo==="listo"&&!o.datos?.avisado_at?"Marcar avisado":acc.boton);
+ const accionAccion=tipo==="cita_fantasma"?(telWA(o)?`preguntarCitaFantasma97('${o.id}')`:`yaEstaAqui97('${o.id}')`):tipo==="sin_precio"?`abrirPonerPrecio93('${o.id}')`:tipo==="listo"?`abrir('${o.id}')`:acc.accion;
+ const extra97=tipo==="cita_fantasma"?'<button type="button" onclick="yaEstaAqui97(\''+o.id+'\')">Ya está aquí</button><button type="button" onclick="liberarElevador97(\''+o.id+'\')">Liberar elevador</button>':"";
  const retenido=deCent(dineroRetenidoCent(o));
  const diasTxt=[retenido>0?eur(retenido)+" retenidos":"",d===null?"":d===0?"hoy":d===1?"1 día parado":d+" días parado"].filter(Boolean).join(" · ");
- return '<div class="prioridad85"><div class="prioridad85-eyebrow">Prioridad de hoy · '+(tipo==="sin_precio"?"Sin precio":"Dinero retenido")+'</div>'
+ return '<div class="prioridad85"><div class="prioridad85-eyebrow">Prioridad de hoy · '+(tipo==="cita_fantasma"?"Cita sin llegar":tipo==="sin_precio"?"Sin precio":"Dinero retenido")+'</div>'
   +'<div class="prioridad85-linea">'+placaES(o.matricula,"grande")+'<span class="prioridad85-motivo">'+esc(motivoParado84(o).texto)+(diasTxt?'<span class="prioridad85-dias">'+diasTxt+'</span>':"")+'</span></div>'
   +'<p class="prioridad85-nota">'+esc(notaPrioridad85(o,tipo))+'</p>'+util
   +'<div class="prioridad85-acciones"><button type="button" onclick="abrir(\''+o.id+'\')">Ver ficha</button>'
-  +'<button type="button" class="principal" onclick="'+accionAccion+'">'+esc(botonAccion)+'</button></div>'+fotoBtn+'</div>';
+  +'<button type="button" class="principal" onclick="'+accionAccion+'">'+esc(botonAccion)+'</button>'+extra97+'</div>'+fotoBtn+'</div>';
 }
 function fechaPrometida(o){
  if(o.datos?.cita)return"cita "+fecha(o.datos.cita);
@@ -3791,6 +3837,8 @@ function fechaPrometida(o){
 function siguienteAccion(o){
  const sp93=sinPrecio93(o);
  if(sp93&&!esMecanico())return{responsable:"Recepción",que:o.matricula+" · "+fmtParado(sp93.horas)+" sin precio · Pon importe para moverlo",boton:"Poner precio",accion:`abrirPonerPrecio93('${o.id}')`,prioridad:1};
+ const cf97=citaFantasma97(o);
+ if(cf97&&!esMecanico())return{responsable:"Cliente",que:"Cita "+cf97.hora+" · no ha llegado ("+cf97.minutos+" min) · "+cf97.elevador+" esperando",boton:telWA(o)?"Preguntar por WhatsApp":"Ya está aquí o liberar elevador",accion:telWA(o)?`preguntarCitaFantasma97('${o.id}')`:`yaEstaAqui97('${o.id}')`,prioridad:1};
  if(soloEnMovil(o))return{responsable:"Taller",que:"Pendiente de enviar: busca cobertura",boton:"Ver coche",accion:`abrir('${o.id}')`,prioridad:3};
  const r=resumenTareas(o),falta=deCent(Math.max(0,aCent(o.total)-aCent(pagado(o))));
  if(o.estado==="listo"&&hechoCompleto(o)){

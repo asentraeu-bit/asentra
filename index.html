@@ -1745,6 +1745,17 @@ body:has(.hoy88) .usuario-bar,body:has(.ficha88) .usuario-bar{flex-wrap:nowrap}
 .analista98 .primary{width:100%;min-height:60px;border-radius:8px;background:#0066cc;box-shadow:none}
 .analista98 .borrar98{width:100%;min-height:52px;margin-top:8px;border:1px solid #d8d8d3;border-radius:8px;background:#fff;color:#c40012;box-shadow:none}
 @media(max-width:430px){.analista98-grid b{font-size:22px}}
+/* ===== v99 Feed en Más: estricto, un botón azul ===== */
+.feed99-tarjeta{border:1px solid #d8d8d3;border-radius:8px;background:#fff;padding:16px;margin:12px 0}
+.feed99-tarjeta .eyebrow{color:#0066cc}
+.feed99-tarjeta h3{margin:6px 0 8px;font-size:20px;line-height:1.25}
+.feed99-tarjeta p{margin:0;font-size:16px;line-height:1.45;color:#1d1d1f}
+.feed99-acciones{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.feed99-acciones button{min-height:64px;border:1px solid #d8d8d3;border-radius:8px;background:#fff;color:#1d1d1f;font-size:16px;font-weight:700;box-shadow:none}
+.feed99 .primary{width:100%;min-height:64px;border-radius:8px;background:#0066cc;box-shadow:none}
+.feed99 .borrar99{width:100%;min-height:64px;margin-top:8px;border:1px solid #d8d8d3;border-radius:8px;background:#fff;color:#c40012;box-shadow:none}
+.feed99-vacio{border:1px solid #d8d8d3;border-radius:8px;background:#fff;padding:20px 16px;margin:16px 0}
+.feed99-vacio b{display:block;font-size:20px;margin-bottom:6px}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -2954,7 +2965,7 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=98",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=99",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -3127,12 +3138,13 @@ function bloqueRevisionEntrega(o){
 // Orden único de módulos. Los permisos recortan la lista, nunca la reordenan.
 const MODULOS_ASENTRA=[
  ["hoy","Hoy"],["nueva","Recepción"],["ordenes","Coches"],["mecanico","Mecánico"],
- ["piezas","Piezas"],["agentes","Equipo Asentra"],["avisos","Avisos"],["agenda","Agenda"],["fichaje","Fichaje"],
+ ["piezas","Piezas"],["feed","Feed"],["agentes","Equipo Asentra"],["avisos","Avisos"],["agenda","Agenda"],["fichaje","Fichaje"],
  ["rentabilidad","Dinero"],["semana","Semana margen"],["analista","Analista"],["equipo","Equipo"],["ajustes","Ajustes"]];
 function modulosVisibles(rol,configuracion,conPinGeneral=true){
  const m=configuracion?.modulos||{};
  return MODULOS_ASENTRA.filter(([k])=>{
-  if(rol==="mecanico")return ["mecanico","fichaje"].includes(k)&& (k!=="fichaje"||m.fichaje);
+  if(k==="feed"&&configuracion?.modulos?.comercial?.feed_activo===false)return false;
+  if(rol==="mecanico")return ["mecanico","feed","fichaje"].includes(k)&& (k!=="fichaje"||m.fichaje);
   if(rol==="recepcion"&&["rentabilidad","semana","analista","equipo","ajustes"].includes(k))return false;
   if(k==="analista"&&rol!=="jefe")return false;
   if(k==="equipo"&&!conPinGeneral)return false;
@@ -3149,7 +3161,7 @@ function configComercial(configuracion){
   plan_plus_llamadas:!!c.plan_plus_llamadas,
   resena_google_url:urlResenaValida(c.resena_google_url),enlace_dias:Math.min(365,Math.max(0,Math.round(Number(c.enlace_dias)||0))),
   correo_jefe:emailValido(c.correo_jefe)?String(c.correo_jefe).trim():"",
-  bizum_taller:bizumTaller91(c.bizum_taller),proveedor_llamadas:String(c.proveedor_llamadas||"Sinfonai").trim()||"Sinfonai",coste_dia_parado:Math.max(0,Number(String(c.coste_dia_parado??0).replace(",","."))||0),horas_enfriamiento:Math.min(168,Math.max(1,Number(c.horas_enfriamiento)||4))};
+  bizum_taller:bizumTaller91(c.bizum_taller),proveedor_llamadas:String(c.proveedor_llamadas||"Sinfonai").trim()||"Sinfonai",coste_dia_parado:Math.max(0,Number(String(c.coste_dia_parado??0).replace(",","."))||0),horas_enfriamiento:Math.min(168,Math.max(1,Number(c.horas_enfriamiento)||4)),feed_activo:c.feed_activo!==false};
 }
 const PROVEEDORES_PIEZAS=[
  {id:"adparts",nombre:"AD Parts",zona:"espana",pais:"España",tipo:"Grupo distribuidor oficial",url:"https://www.adparts.com/",nota:"España · grupo distribuidor oficial. Precio y stock con tu cuenta local AD."},
@@ -4269,14 +4281,15 @@ window.irVista=async v=>{vista=v;detalleId=null;pintar();try{await cargar();}cat
 function pintar(){
  pintarUsuario();
  const nav=document.getElementById("nav");nav.style.display="";
- if(esMecanico()){detalleId=null;if(!["mecanico","fichaje"].includes(vista))vista="mecanico";}
+ if(esMecanico()){detalleId=null;if(!["mecanico","feed","fichaje"].includes(vista))vista="mecanico";}
+ if(vista==="feed"&&!configComercial(config).feed_activo)vista=esMecanico()?"mecanico":"hoy";
  if(esRecepcion()&&["ajustes","equipo","rentabilidad","semana","analista"].includes(vista))vista="hoy";
  if(vista==="analista"&&!esJefe())vista="hoy";
  if(vista==="equipo"&&!esPinJefe())vista="hoy";
  if((vista==="rentabilidad"||vista==="semana")&&(!esJefe()||!config.modulos?.rentabilidad))vista="hoy";
  const tabs=modulosVisibles(usuarioActual?.rol,config,esPinJefe());
  nav.style.display=vista==="mecanico"&&!detalleId?"none":"";
- const ICONOS_NAV={hoy:'<path d="M4 11l8-7 8 7M6 9.5V20h12V9.5"/>',nueva:'<path d="M12 5v14M5 12h14"/>',ordenes:'<path d="M5 7l1.5-3h11L19 7M4 7h16v10H4z"/><circle cx="7.5" cy="17" r="1.6"/><circle cx="16.5" cy="17" r="1.6"/>',mecanico:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5L3 17.6V21h3.4l6.3-6.3a4 4 0 0 0 5-5.4l-2.9 2.9-2.4-.7-.7-2.4z"/>',piezas:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>',avisos:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15zM10 21a2 2 0 0 0 4 0"/>',agenda:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',fichaje:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',rentabilidad:'<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.6-1-1.7-1.5-3-1.5-1.9 0-3.2 1.3-3.2 4s1.3 4 3.2 4c1.3 0 2.4-.5 3-1.5M7 10.5h5M7 13.5h5"/>',agentes:'<circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/>',semana:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',analista:'<path d="M4 20V12M10 20V6M16 20v-5M22 20H2"/><circle cx="16" cy="6" r="2.4"/>',equipo:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.8-3 3-4.5 6-4.5s5.2 1.5 6 4.5M16 5.5a3.5 3.5 0 0 1 0 6M18.5 15.7c1.3.7 2.2 2 2.6 4.3"/>',ajustes:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>'};
+ const ICONOS_NAV={hoy:'<path d="M4 11l8-7 8 7M6 9.5V20h12V9.5"/>',nueva:'<path d="M12 5v14M5 12h14"/>',ordenes:'<path d="M5 7l1.5-3h11L19 7M4 7h16v10H4z"/><circle cx="7.5" cy="17" r="1.6"/><circle cx="16.5" cy="17" r="1.6"/>',mecanico:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5L3 17.6V21h3.4l6.3-6.3a4 4 0 0 0 5-5.4l-2.9 2.9-2.4-.7-.7-2.4z"/>',piezas:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>',avisos:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15zM10 21a2 2 0 0 0 4 0"/>',agenda:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',fichaje:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',rentabilidad:'<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.6-1-1.7-1.5-3-1.5-1.9 0-3.2 1.3-3.2 4s1.3 4 3.2 4c1.3 0 2.4-.5 3-1.5M7 10.5h5M7 13.5h5"/>',agentes:'<circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/>',semana:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',feed:'<path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/>',analista:'<path d="M4 20V12M10 20V6M16 20v-5M22 20H2"/><circle cx="16" cy="6" r="2.4"/>',equipo:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.8-3 3-4.5 6-4.5s5.2 1.5 6 4.5M16 5.5a3.5 3.5 0 0 1 0 6M18.5 15.7c1.3.7 2.2 2 2.6 4.3"/>',ajustes:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>'};
  const PRINCIPALES=["hoy","nueva","ordenes","piezas"];
  const principales=tabs.filter(([k])=>PRINCIPALES.includes(k));
  const resto=tabs.filter(([k])=>!PRINCIPALES.includes(k));
@@ -4292,7 +4305,7 @@ function pintar(){
  document.body.classList.toggle("en-mecanico",vista==="mecanico"&&!detalleId);
  if(detalleId)return pintarDetalle();
  if(vista==="agenda"&&!config.modulos?.agenda)vista="hoy";if(vista==="fichaje"&&!config.modulos?.fichaje)vista="hoy";
- ({hoy:pintarHoy,nueva:pintarNueva,ordenes:pintarOrdenes,mecanico:pintarMecanico,piezas:pintarPiezas,agentes:pintarEquipoAsentra,avisos:pintarAvisos,agenda:pintarAgenda,fichaje:pintarFichaje,rentabilidad:pintarRentabilidad,semana:pintarSemanaMargen,analista:pintarAnalista98,equipo:pintarEquipo,ajustes:pintarAjustes}[vista]||pintarHoy)();
+ ({hoy:pintarHoy,nueva:pintarNueva,ordenes:pintarOrdenes,mecanico:pintarMecanico,piezas:pintarPiezas,feed:pintarFeed99,agentes:pintarEquipoAsentra,avisos:pintarAvisos,agenda:pintarAgenda,fichaje:pintarFichaje,rentabilidad:pintarRentabilidad,semana:pintarSemanaMargen,analista:pintarAnalista98,equipo:pintarEquipo,ajustes:pintarAjustes}[vista]||pintarHoy)();
  const claveVista=vista+"|"+(detalleId||"");
  if(claveVista!==ultimaVistaPintada){ultimaVistaPintada=claveVista;const app=document.getElementById("app");
   app.classList.remove("vista-entra");void app.offsetWidth;app.classList.add("vista-entra");window.scrollTo({top:0,behavior:"auto"});}
@@ -5276,8 +5289,8 @@ async function pintarSemanaMargen(){
 // sin nombre, sin matrícula, sin teléfono, sin cliente, sin importes.
 // Solo pantallas, botones por categoría, tiempo, trabas y bloqueos.
 const ANALISTA98_CLAVE="asentra_analista_v98";
-const ANALISTA98_PANTALLAS={hoy:"Hoy",nueva:"Recepción",ordenes:"Coches",ficha:"Ficha coche",piezas:"Piezas",mecanico:"Mecánico",agentes:"Equipo Asentra",avisos:"Avisos",agenda:"Agenda",fichaje:"Fichaje",rentabilidad:"Dinero",semana:"Semana margen",analista:"Analista",equipo:"Equipo",ajustes:"Ajustes"};
-const ANALISTA98_BOTONES=[["aprobar","Aprobar"],["rechazar","Rechazar"],["poner precio","Poner precio"],["reclamar","Reclamar pieza"],["entregada al reparto","Entregada al reparto"],["resolver duda","Resolver duda"],["whatsapp","WhatsApp"],["copiar","Copiar"],["guardar","Guardar"],["nueva recepción","Nueva recepción"],["desbloquear","Desbloquear"],["liberar elevador","Liberar elevador"],["ya está aquí","Ya está aquí"],["recibida","Pieza recibida"],["pedir","Pedir pieza"],["marcar devolver","Marcar devolver"],["imprevisto","Imprevisto"],["bizum","Bizum"],["cobrar","Cobrar"],["avisar","Avisar"],["cerrar","Cerrar"],["actualizar","Actualizar"],["buscar","Buscar"],["más","Más"],["cambiar","Cambiar usuario"]];
+const ANALISTA98_PANTALLAS={hoy:"Hoy",nueva:"Recepción",ordenes:"Coches",ficha:"Ficha coche",piezas:"Piezas",feed:"Feed",mecanico:"Mecánico",agentes:"Equipo Asentra",avisos:"Avisos",agenda:"Agenda",fichaje:"Fichaje",rentabilidad:"Dinero",semana:"Semana margen",analista:"Analista",equipo:"Equipo",ajustes:"Ajustes"};
+const ANALISTA98_BOTONES=[["me sirvió","Feed: Me sirvió"],["ya lo sabía","Feed: Ya lo sabía"],["borrar datos del feed","Feed: borrar datos"],["aprobar","Aprobar"],["rechazar","Rechazar"],["poner precio","Poner precio"],["reclamar","Reclamar pieza"],["entregada al reparto","Entregada al reparto"],["resolver duda","Resolver duda"],["whatsapp","WhatsApp"],["copiar","Copiar"],["guardar","Guardar"],["nueva recepción","Nueva recepción"],["desbloquear","Desbloquear"],["liberar elevador","Liberar elevador"],["ya está aquí","Ya está aquí"],["recibida","Pieza recibida"],["pedir","Pedir pieza"],["marcar devolver","Marcar devolver"],["imprevisto","Imprevisto"],["bizum","Bizum"],["cobrar","Cobrar"],["avisar","Avisar"],["cerrar","Cerrar"],["actualizar","Actualizar"],["buscar","Buscar"],["más","Más"],["cambiar","Cambiar usuario"]];
 function analistaDia98(fecha=new Date()){return fecha.getFullYear()+"-"+String(fecha.getMonth()+1).padStart(2,"0")+"-"+String(fecha.getDate()).padStart(2,"0");}
 function analistaLeer98(){try{const d=JSON.parse(localStorage.getItem(ANALISTA98_CLAVE)||"null");return d&&typeof d==="object"&&d.dias?d:{dias:{}};}catch(e){return{dias:{}};}}
 function analistaGuardar98(d){try{const claves=Object.keys(d.dias).sort();claves.slice(0,Math.max(0,claves.length-30)).forEach(k=>delete d.dias[k]);localStorage.setItem(ANALISTA98_CLAVE,JSON.stringify(d));}catch(e){}}
@@ -5357,6 +5370,167 @@ function pintarAnalista98(){
  window.addEventListener("beforeunload",()=>analistaCerrarTiempo98());
 })();
 
+
+
+// ===== v99 Feed en Más: reglas reales, máximo 3 al día =====
+// Sin competencia inventada: sin red de talleres no hay visitas del de
+// enfrente. Mecánico nunca ve euros, teléfonos ni enlace cliente.
+// Me sirvió / Ya lo sabía vive solo en este móvil, por usuario, sin
+// matrícula, cliente ni importes: solo ID de tarjeta, fecha y respuesta.
+const FEED99_TRUCOS=[
+ {id:"truco-aceite",familia:"aceite",patron:/cambio de aceite|aceite y filtro|filtro de aceite/i,titulo:"Aceite: filtro que no sale",texto:"Llave de vaso del tamaño exacto y aflojar con el motor templado, no caliente. Ahorra pelearte 10 minutos."},
+ {id:"truco-frenos",familia:"frenos",patron:/pastillas|frenos|discos/i,titulo:"Frenos: que no vuelva por ruido",texto:"Pastillas nuevas: limpia y engrasa guías antes de montar. Si no, vuelve el cliente por ruido."},
+ {id:"truco-bateria",familia:"bateria",patron:/bater[ií]a/i,titulo:"Batería: antes de cambiarla",texto:"Mira bornes y masa. Muchas baterías buenas se cambian por un borne flojo."}];
+function feed99Clave(){return "asentra_feed_v99_"+String(claveUsuario());}
+function feed99Leer(){try{const d=JSON.parse(localStorage.getItem(feed99Clave())||"null");return d&&typeof d==="object"?{respuestas:d.respuestas||{},vistas:d.vistas||{},historial:d.historial||{}}:{respuestas:{},vistas:{},historial:{}};}catch(e){return{respuestas:{},vistas:{},historial:{}};}}
+function feed99Guardar(d){try{localStorage.setItem(feed99Clave(),JSON.stringify(d));}catch(e){}}
+function feed99Dia(fecha=new Date()){return analistaDia98(fecha);}
+function feed99Oculta(id,estado,ahora=Date.now()){
+ const r=estado.respuestas[id];if(!r)return false;
+ if(r.tipo==="ya")return ahora-Number(r.cuando||0)<30*86400000;
+ return feed99Dia(new Date(Number(r.cuando||0)))===feed99Dia(new Date(ahora));}
+function feed99Tema(t){return String(t?.tema||t?.id||"");}
+function feed99Ignorado(t,estado,ahora=Date.now()){
+ // Tema visto 3 días distintos sin respuesta: deja de salir.
+ const dias=Array.isArray(estado?.historial?.[feed99Tema(t)])?estado.historial[feed99Tema(t)]:[];
+ const hoy=feed99Dia(new Date(ahora));
+ return new Set(dias.filter(d=>d&&d!==hoy)).size>=3;}
+function feed99SinImportes(valor){
+ if(Array.isArray(valor))return valor.map(feed99SinImportes);
+ if(!valor||typeof valor!=="object")return valor;
+ const fuera=/precio|importe|coste|margen|total|pagado|abono|telefono|teléfono|email|correo|cliente|token|enlace/i;
+ const limpio={};
+ Object.entries(valor).forEach(([k,v])=>{if(!fuera.test(k))limpio[k]=feed99SinImportes(v);});
+ return limpio;}
+function feed99DatosPorRol(lista,rol){
+ // Filtrar por rol ANTES de crear tarjetas. Mecánico: copia sin campos
+ // de importe/contacto, no solo precios escondidos en pantalla.
+ const base=Array.isArray(lista)?lista.filter(o=>o&&typeof o==="object"):[];
+ if(rol==="jefe")return base;
+ if(rol==="recepcion")return base.map(o=>{const c=feed99SinImportes(o);c.total=o.total;c.pagos=o.pagos;
+  c.lineas=(o.lineas||[]).map(l=>({concepto:l.concepto,estado_tarea:l.estado_tarea,precio:l.precio,asignado_nombre:l.asignado_nombre,iniciada_at:l.iniciada_at,terminada_at:l.terminada_at}));
+  c.piezas=(o.piezas||[]).map(x=>({estado:x.estado,devolver:x.devolver,casco:x.casco,devolucion_entregada_at:x.devolucion_entregada_at,abono_importe:x.abono_importe}));
+  return c;});
+ if(rol!=="mecanico")return [];
+ return base.map(o=>feed99SinImportes({
+  matricula:o.matricula,estado:o.estado,
+  datos:{cita:o.datos?.cita,elevador:o.datos?.elevador,mecanico_id:o.datos?.mecanico_id,vehiculo:o.datos?.vehiculo},
+  lineas:(o.lineas||[]).map(l=>({concepto:l.concepto,estado_tarea:l.estado_tarea,asignado_id:l.asignado_id})),
+  piezas:(o.piezas||[]).map(x=>({nombre:x.nombre,referencia:x.referencia,estado:x.estado}))}));}
+function feed99MismoDia(iso,offset=0,ahora=Date.now()){
+ const t=Date.parse(iso||"");if(!Number.isFinite(t))return false;
+ const d=new Date(ahora);d.setDate(d.getDate()+offset);
+ const x=new Date(t);
+ return x.getFullYear()===d.getFullYear()&&x.getMonth()===d.getMonth()&&x.getDate()===d.getDate();}
+function feed99Hora(iso){const d=new Date(iso);return isNaN(d)?"":String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
+function feed99Tarjetas(lista,rol,ahora=Date.now()){
+ const ordenesFeed=feed99DatosPorRol(lista,rol);
+ const abiertos=ordenesFeed.filter(cocheAbierto);
+ const tarjetas=[];
+ const meter=t=>{if(!t||tarjetas.some(x=>x.id===t.id))return;t.tema=t.tema||t.id;t.tipo=t.tipo||"aviso";t.datos=Array.isArray(t.datos)?t.datos.slice(0,4):[];tarjetas.push(t);};
+ if(rol==="jefe"||rol==="recepcion"){
+  const retenidos=abiertos.filter(o=>dineroRetenidoCent(o)>0);
+  const totalCent=retenidos.reduce((s,o)=>s+dineroRetenidoCent(o),0);
+  if(retenidos.length)meter({id:"objetivo-dia",tipo:"dinero",eyebrow:"Objetivo de hoy",titulo:"Desbloquear "+retenidos.length+(retenidos.length===1?" coche":" coches"),texto:eur(deCent(totalCent))+" parados por cobrar o aprobar. Baja en vivo al aprobar o cobrar.",prioridad:1});
+  const duda=abiertos.map(o=>({o,d:dudaPresupuesto92(o,ahora)})).filter(x=>x.d).sort((a,b)=>b.d.minutos-a.d.minutos)[0];
+  if(duda)meter({id:"presupuesto-45",tipo:"dinero",eyebrow:"Presupuesto sin decidir",titulo:duda.o.matricula+" lleva "+duda.d.minutos+" min sin decidir",texto:"Un WhatsApp corto explicando foto e importe desbloquea más que esperar a mañana. Nada se envía solo: ábrelo en Hoy.",prioridad:2});
+  const cascos=abiertos.flatMap(o=>(o.piezas||[]).filter(p=>esDevolucion(p)&&!p.devolucion_entregada_at).map(p=>({o,p})));
+  const cascoCent=cascos.reduce((s,x)=>s+aCent(x.p.abono_importe),0);
+  if(cascos.length&&cascoCent>0)meter({id:"dinero-dormido",tipo:"dinero",eyebrow:"Dinero dormido",titulo:cascos.length+(cascos.length===1?" casco por devolver":" cascos por devolver"),texto:eur(deCent(cascoCent))+" en abonos sin confirmar. Entrégalos al reparto y deja de tener dinero en la estantería.",prioridad:3});
+  const hoy=abiertos.filter(o=>feed99MismoDia(o.datos?.cita,0,ahora)).sort((a,b)=>Date.parse(a.datos.cita)-Date.parse(b.datos.cita));
+  const manana=abiertos.filter(o=>feed99MismoDia(o.datos?.cita,1,ahora)).sort((a,b)=>Date.parse(a.datos.cita)-Date.parse(b.datos.cita));
+  if(hoy.length||manana.length)meter({id:"agenda-feed",eyebrow:"Agenda",titulo:"Hoy "+hoy.length+(hoy.length===1?" coche":" coches")+" · mañana "+manana.length,
+   texto:[hoy[0]?"Primero hoy "+feed99Hora(hoy[0].datos.cita)+" "+hoy[0].matricula+" · "+(hoy[0].datos?.elevador||"Sin elevador"):"",
+          manana[0]?"Mañana primero "+feed99Hora(manana[0].datos.cita)+" "+manana[0].matricula+" · "+(manana[0].datos?.elevador||"Sin elevador"):""].filter(Boolean).join(". ")+".",prioridad:4});
+ }
+ if(rol==="jefe"){
+  // Análisis de tiempos solo con inicio y fin fiables y al menos 3 casos.
+  const porPersona={};
+  ordenesFeed.forEach(o=>(o.lineas||[]).forEach(l=>{
+   const ini=Date.parse(l.iniciada_at||""),fin=Date.parse(l.terminada_at||"");
+   const nombre=String(l.asignado_nombre||"").trim();
+   if(!nombre||!Number.isFinite(ini)||!Number.isFinite(fin)||fin<=ini)return;
+   const min=(fin-ini)/60000;if(min<1||min>480)return;
+   (porPersona[nombre]=porPersona[nombre]||[]).push(min);}));
+  const filas=Object.entries(porPersona).filter(([,v])=>v.length>=3)
+   .map(([nombre,v])=>({nombre,n:v.length,media:Math.round(v.reduce((s,x)=>s+x,0)/v.length)}))
+   .sort((a,b)=>b.media-a.media);
+  if(filas.length>=2)meter({id:"tiempos-jefe",tipo:"dinero",eyebrow:"Solo jefe · tiempos",titulo:"Quién tarda más por trabajo",
+   texto:filas.slice(0,4).map(f=>f.nombre+" "+f.media+" min de media ("+f.n+" trabajos)").join(" · ")+". Solo trabajos con inicio y fin marcados; si no marcan, no cuenta.",prioridad:5});
+ }
+ if(rol==="mecanico"){
+  const mias=abiertos.filter(o=>(o.lineas||[]).some(l=>tareaMia(o,l)));
+  // Truco tras tarea hecha de familia cerrada; texto libre dudoso no sale.
+  for(const truco of FEED99_TRUCOS){
+   const hecha=mias.some(o=>(o.lineas||[]).some(l=>l.estado_tarea==="hecha"&&tareaMia(o,l)&&truco.patron.test(String(l.concepto||""))));
+   if(hecha)meter({id:truco.id,tema:"truco-"+truco.familia,tipo:"truco",eyebrow:"Truco de reparación",titulo:truco.titulo,texto:truco.texto,prioridad:1});
+  }
+  const complicado=mias.map(o=>({o,n:(o.piezas||[]).filter(p=>!["recibida","instalada","entregada","tirada"].includes(p.estado)).length}))
+   .filter(x=>x.n>=4).sort((a,b)=>b.n-a.n)[0];
+  if(complicado)meter({id:"coche-complicado",eyebrow:"Coche complicado",titulo:complicado.o.matricula+" tiene "+complicado.n+" piezas pendientes",texto:"Revisa referencias antes de desmontar. Con tantas piezas, un error te hace desmontar dos veces.",prioridad:2});
+  const elevadores=mias.filter(o=>["Elevador 1","Elevador 2"].includes(o.datos?.elevador));
+  if(elevadores.length)meter({id:"elevadores-feed",eyebrow:"Tus coches",titulo:elevadores.slice(0,4).map(o=>o.datos.elevador+": "+o.matricula).join(" · "),texto:"Tus coches en elevador ahora. Sin precios, solo tu trabajo.",prioridad:3});
+  const agendaMia=mias.filter(o=>feed99MismoDia(o.datos?.cita,0,ahora)||feed99MismoDia(o.datos?.cita,1,ahora))
+   .sort((a,b)=>Date.parse(a.datos.cita)-Date.parse(b.datos.cita));
+  if(agendaMia.length)meter({id:"agenda-mecanico",eyebrow:"Tu agenda",titulo:agendaMia.length+(agendaMia.length===1?" coche tuyo en agenda":" coches tuyos en agenda"),
+   texto:agendaMia.slice(0,2).map(o=>(feed99MismoDia(o.datos.cita,0,ahora)?"Hoy ":"Mañana ")+feed99Hora(o.datos.cita)+" "+o.matricula+" · "+(o.datos?.elevador||"Sin elevador")).join(". ")+".",prioridad:4});
+ }
+ return tarjetas.sort((a,b)=>a.prioridad-b.prioridad);}
+function feed99Visibles(lista,rol,estado,ahora=Date.now(),opciones={}){
+ const hoy=feed99Dia(new Date(ahora));
+ const vistasHoy=Object.entries(estado.vistas||{}).filter(([,dia])=>dia===hoy).map(([id])=>id);
+ let candidatas=feed99Tarjetas(lista,rol,ahora).filter(t=>!feed99Oculta(t.id,estado,ahora)&&!feed99Ignorado(t,estado,ahora));
+ // Sin conexión: trucos/agenda guardados sí; avisos de dinero en silencio.
+ if(opciones.sinConexion)candidatas=candidatas.filter(t=>t.tipo!=="dinero");
+ // Tope duro: las ya vistas hoy cuentan; nunca más de 3 tarjetas al día.
+ const yaVistas=candidatas.filter(t=>vistasHoy.includes(t.id));
+ const nuevas=candidatas.filter(t=>!vistasHoy.includes(t.id));
+ return [...yaVistas,...nuevas].slice(0,Math.max(0,3-Math.max(0,vistasHoy.length-yaVistas.length))).slice(0,3);}
+function pintarFeed99(){
+ try{pintarFeed99Interior();}
+ catch(e){try{analistaTraba98("error_js");}catch(_){}
+  // Un fallo del feed no rompe Hoy, Ficha ni Piezas: pantalla simple y salir.
+  document.getElementById("app").innerHTML=`<section class="card feed99"><div class="eyebrow">Más · Feed</div><h2>Feed</h2><div class="feed99-vacio"><b>Hoy no hay nada nuevo</b><span class="sub">El feed no ha podido cargar. Hoy, Ficha y Piezas siguen funcionando.</span></div><button type="button" class="primary" id="feed99-salir">Volver a Hoy</button></section>`;
+  const b=document.getElementById("feed99-salir");if(b)b.onclick=()=>irVista(esMecanico()?"mecanico":"hoy");}}
+function pintarFeed99Interior(){
+ if(!configComercial(config).feed_activo){vista=esMecanico()?"mecanico":"hoy";return pintar();}
+ const rol=usuarioActual?.rol||"jefe";
+ const estado=feed99Leer();
+ const sinConexion=!navigator.onLine||modoOffline;
+ const tarjetas=feed99Visibles(ordenes,rol,estado,Date.now(),{sinConexion});
+ const hoy=feed99Dia();
+ let cambio=false;
+ tarjetas.forEach(t=>{if(estado.vistas[t.id]!==hoy){estado.vistas[t.id]=hoy;cambio=true;}
+  const tema=feed99Tema(t);estado.historial[tema]=Array.isArray(estado.historial[tema])?estado.historial[tema]:[];
+  if(!estado.historial[tema].includes(hoy)){estado.historial[tema].push(hoy);estado.historial[tema]=estado.historial[tema].slice(-14);cambio=true;}});
+ // Limpia vistas viejas para que el tope sea solo de hoy.
+ Object.keys(estado.vistas).forEach(id=>{if(estado.vistas[id]!==hoy){delete estado.vistas[id];cambio=true;}});
+ if(cambio)feed99Guardar(estado);
+ const tituloRol=rol==="jefe"?"Dinero, objetivos y agenda":rol==="recepcion"?"Agenda y desbloqueo":"Reparaciones y trucos";
+ document.getElementById("app").innerHTML=`<section class="card feed99">
+ <div class="eyebrow">Más · Feed</div><h2>Feed</h2>
+ <p class="sub">${esc(tituloRol)}. Máximo 3 tarjetas al día, con tus datos reales. Sin datos no sale relleno${rol==="jefe"?" ni competencia inventada":""}.${sinConexion?" Sin conexión: trucos y agenda guardados sí; avisos de dinero en silencio hasta volver la red.":""}</p>
+ ${tarjetas.length?tarjetas.map(t=>`<article class="feed99-tarjeta">
+   <div class="eyebrow">${esc(t.eyebrow)}</div><h3>${esc(t.titulo)}</h3><p>${esc(t.texto)}</p>
+   <div class="feed99-acciones">
+    <button type="button" data-feed99="sirvio" data-id="${esc(t.id)}">Me sirvió</button>
+    <button type="button" data-feed99="ya" data-id="${esc(t.id)}">Ya lo sabía</button>
+   </div></article>`).join("")+
+   `<div class="feed99-vacio"><b>Listo por hoy</b><span class="sub">Eso es todo. Mañana, con coches nuevos, saldrán tarjetas nuevas.</span></div>`
+  :`<div class="feed99-vacio"><b>Hoy no hay nada nuevo</b><span class="sub">Cuando cierres coches y haya datos reales de tu taller, aquí saldrán trucos y avisos. Sin inventar.</span></div>`}
+ <button type="button" class="primary" id="feed99-actualizar">Actualizar feed</button>
+ <button type="button" class="borrar99" id="feed99-borrar">Borrar datos del feed de este móvil</button>
+ <p class="sub">Me sirvió y Ya lo sabía se guardan solo en este móvil y para tu usuario. Aprende aquí; no se suma entre aparatos.</p>
+ </section>`;
+ document.querySelectorAll("[data-feed99]").forEach(b=>b.onclick=()=>{
+  const e=feed99Leer();
+  e.respuestas[b.dataset.id]={tipo:b.dataset.feed99,cuando:Date.now()};
+  feed99Guardar(e);
+  aviso(b.dataset.feed99==="sirvio"?"Guardado: te sirvió.":"Guardado: ya lo sabías, no vuelve en 30 días.",true);
+  pintarFeed99();});
+ document.getElementById("feed99-actualizar").onclick=()=>pintarFeed99();
+ document.getElementById("feed99-borrar").onclick=()=>{try{localStorage.removeItem(feed99Clave());}catch(e){}aviso("Datos del feed borrados de este móvil.",true);pintarFeed99();};
+}
 
 function pintarHoy(){aprobadasConocidas=clavesAprobadas();
  const activos=ordenes.filter(cocheAbierto);
@@ -8196,6 +8370,9 @@ function pintarAjustes(){
  <label>Nombre del taller</label><input id="nombre" value="${esc(["Taller Demo","Tu taller"].includes(config.nombre)?"":config.nombre)}" placeholder="Ej.: Talleres García">
  <h3>Módulos</h3>
  ${[["agenda","Agenda por elevador"],["fichaje","Fichaje"],["rentabilidad","Rentabilidad"],["seguros","Correo al perito"]].map(([k,t])=>`<label class="check"><input type="checkbox" id="mod-${k}" ${m[k]?"checked":""}><span>${t}</span></label>`).join("")}
+ <h3>Feed del taller</h3>
+ <label class="check"><input type="checkbox" id="feed-activo" ${configComercial(config).feed_activo?"checked":""}><span>Feed encendido en Más (máximo 3 tarjetas al día)</span></label>
+ <p class="sub">Jefe ve objetivo, dinero y agenda. Mecánico ve trucos y reparaciones, sin precios. Sin datos reales no sale relleno ni competencia inventada.</p>
  <h3>Recordatorios y Plan Plus</h3>
  <div class="row"><div><label>Descuento por aceptar recordatorios ITV/aceite (%)</label>
  <input id="descuento-recordatorios" inputmode="decimal" value="${configComercial(config).descuento_recordatorios}"></div>
@@ -8310,7 +8487,7 @@ function pintarAjustes(){
    plan_plus_llamadas:planPlusNuevo,
    resena_google_url:resenaUrl,enlace_dias:Math.min(365,Math.max(0,Math.round(Number(document.getElementById("enlace-dias").value)||0))),
    correo_jefe:"",bizum_taller:bizumTaller,
-   proveedor_llamadas:"Sinfonai",coste_dia_parado:Math.max(0,Number(document.getElementById("coste-dia-parado").value.replace(",","."))||0),horas_enfriamiento:Math.min(168,Math.max(1,Number(document.getElementById("horas-enfriamiento").value)||4))};
+   proveedor_llamadas:"Sinfonai",feed_activo:document.getElementById("feed-activo").checked,coste_dia_parado:Math.max(0,Number(document.getElementById("coste-dia-parado").value.replace(",","."))||0),horas_enfriamiento:Math.min(168,Math.max(1,Number(document.getElementById("horas-enfriamiento").value)||4))};
   const nombreTaller=validarNombreTaller(document.getElementById("nombre").value);
   config=await rpc("panel_guardar_config",{p_sesion:sesion,p_nombre:nombreTaller,p_modulos:modulos});
   document.getElementById("subtitulo").textContent=nombreTallerVisible(config.nombre)+" · fácil y rápido";pintar();aviso("Ajustes guardados.",true);

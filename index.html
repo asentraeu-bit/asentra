@@ -2331,6 +2331,22 @@ function sinPrecio93(o,ahora=Date.now()){
  const indice=lineas.findIndex(l=>!(aCent(l.precio)>0));
  return{horas,indice,concepto:(indice>=0?lineas[indice].concepto:"")||o.averia||"Diagnóstico"};
 }
+// v95: aviso silencioso de cita sin pieza. Cita en 24 h y recambio que
+// bloquea aun sin recibir: sube en Hoy antes de que el cliente venga y el
+// elevador se quede bloqueado. Si la pieza consta recibida no aparece.
+// Nada se envia solo: reclamar prepara el WhatsApp y mover la cita lo
+// decide una persona.
+function citaSinPieza95(o,ahora=Date.now()){
+ if(!o||!cocheAbierto(o)||["listo","facturado","cobrado"].includes(o.estado)||hechoCompleto(o))return null;
+ const cita=Date.parse(o.datos?.cita||"");
+ if(!Number.isFinite(cita))return null;
+ const horas=(cita-ahora)/3600000;
+ if(!(horas>=0&&horas<=24))return null;
+ const piezas=(o.piezas||[]).map((p,i)=>({p,i})).filter(x=>piezaBloquea(x.p))
+  .sort((a,b)=>((a.p.estado||"pendiente")==="pendiente"?0:1)-((b.p.estado||"pendiente")==="pendiente"?0:1));
+ if(!piezas.length)return null;
+ return{cita,horas,piezas,pieza:piezas[0].p,indice:piezas[0].i};
+}
 function mensajeAprobacion(o,tareasPendientes){
  const lista=tareasPendientes.map(t=>"• "+t.concepto+": "+eur(t.precio)+" sin IVA").join("\n");
  const link=linkCliente(o,tareasPendientes.length===1?tareasPendientes[0].i:null);
@@ -2862,7 +2878,7 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=94",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=95",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -3636,6 +3652,8 @@ function esperaTexto(o){
 
 function diasParado84(o){const desde=o.created_at||o.updated_at;if(!desde)return null;const d=Math.floor((Date.now()-new Date(desde))/86400000);return isNaN(d)?null:Math.max(0,d);}
 function motivoParado84(o){
+ const cita95=citaSinPieza95(o);
+ if(cita95)return{texto:"Cita "+fecha(cita95.cita)+" · pieza sin recibir: "+cita95.pieza.nombre,clase:""};
  const sp93=sinPrecio93(o);
  if(sp93)return{texto:fmtParado(sp93.horas)+" sin precio · Pon importe para moverlo",clase:""};
  if(o.estado==="listo"&&hechoCompleto(o)){
@@ -3657,6 +3675,7 @@ function motivoParado84(o){
 
 /* ===== v85 Prioridad de hoy: el coche que más tiempo lleva parado ===== */
 function tipoParado85(o){
+ if(citaSinPieza95(o))return"cita_sin_pieza";
  if(sinPrecio93(o))return"sin_precio";
  if(o.estado==="listo"&&hechoCompleto(o))return"listo";
  if(seguroBloquea(o))return"seguro";
@@ -3671,6 +3690,7 @@ function tipoParado85(o){
 function notaPrioridad85(o,tipo){
  const d=diasParado84(o);
  const lleva=d===null?"Está parado":d===0?"Lleva hoy parado":d===1?"Lleva 1 día parado":"Lleva "+d+" días parado";
+ if(tipo==="cita_sin_pieza"){const c=citaSinPieza95(o);return "Tiene cita el "+fecha(c?c.cita:null)+" y "+(c?c.pieza.nombre:"la pieza")+" no consta recibida. Reclámala hoy o mueve la cita antes de que venga y bloquee el elevador. Si ya llegó, marca Recibida en Piezas.";}
  if(tipo==="sin_precio"){const sp=sinPrecio93(o);return o.matricula+" lleva "+fmtParado(sp?sp.horas:null)+" sin precio. Pon importe para moverlo. Precio estimado: revísalo antes de enviarlo al cliente.";}
  if(tipo==="aprobacion"){const duda=dudaPresupuesto92(o);
   if(duda)return "Presupuesto enviado hace "+fmtParado(duda.minutos/60)+" y sin decidir. No repitas el mismo mensaje: ofrece explicar la foto o hacer hoy solo lo urgente.";
@@ -3689,6 +3709,9 @@ function impactoParado89(o){return dineroRetenidoCent(o)*((diasParado84(o)??0)+1
 function prioridadHoy85(activos){
  const parados=(activos||[]).filter(o=>tipoParado85(o));
  parados.sort((a,b)=>{
+  const ca=citaSinPieza95(a),cb=citaSinPieza95(b);
+  if(!!ca!==!!cb)return ca?-1:1;
+  if(ca&&cb&&ca.cita!==cb.cita)return ca.cita-cb.cita;
   const sa=sinPrecio93(a),sb=sinPrecio93(b);
   if(!!sa!==!!sb)return sa?-1:1;
   if(sa&&sb&&sb.horas!==sa.horas)return sb.horas-sa.horas;
@@ -3752,6 +3775,12 @@ function siguienteAccion(o){
  if(seguroBloquea(o)){const g=seguroDe(o);
   return{responsable:"Aseguradora",que:"No reparar: esperar autorización del seguro"+(g.parte?" · parte "+g.parte:"")+(g.aseguradora?" · "+g.aseguradora:""),
    boton:"Correo al perito",accion:`abrir('${o.id}')`,prioridad:2};}
+ const cita95=citaSinPieza95(o);
+ if(cita95&&!esMecanico()){const p=cita95.pieza,pendiente=(p.estado||"pendiente")==="pendiente";
+  return{responsable:pendiente?"Recepción":"Proveedor",
+   que:"Cita "+fecha(cita95.cita)+" y pieza "+(pendiente?"sin pedir":"sin recibir")+": "+p.nombre+" · "+(pendiente?"pedirla":"reclamarla")+" hoy o mover la cita",
+   boton:pendiente?"Pedir pieza":"Reclamar pieza",
+   accion:pendiente?"vista='piezas';pintar()":`reclamarPieza('${o.id}',${cita95.indice})`,prioridad:1};}
  const sinAprobar=r.bloqueadas.filter(t=>!t.aprobada);
  if(sinAprobar.length){
   const wa=urlWA(o,mensajeAprobacion(o,sinAprobar)),link=linkCliente(o,sinAprobar.length===1?sinAprobar[0].i:null);
@@ -4509,11 +4538,14 @@ window.copiarMensajePrecio=async(id,i)=>{const o=ordenes.find(x=>x.id===id),p=o?
 function textoReclamarPieza(o,p){
  const n=Number(p.reclamaciones)||0,dias=-diasFecha(p.fecha_prometida);
  const aviso=n===1?"Segundo aviso: seguimos con el coche parado.":n>1?"Aviso número "+(n+1)+": seguimos con el coche parado.":"";
- return["Hola, soy de "+(config?.nombre||"mi taller")+".",aviso,
- "Necesito saber cuándo llega esta pieza, que tenía que estar el "+fechaCorta(p.fecha_prometida)+" y lleva "+dias+(dias===1?" día":" días")+" de retraso.",
+ const cita95=citaSinPieza95(o);
+ const urgencia=dias>0?"Necesito saber cuándo llega esta pieza, que tenía que estar el "+fechaCorta(p.fecha_prometida)+" y lleva "+dias+(dias===1?" día":" días")+" de retraso."
+  :cita95?"Necesito saber si esta pieza llega antes de la cita del "+fecha(cita95.cita)+", porque aún no consta recibida y el coche entra entonces."
+  :"Necesito saber cuándo llega esta pieza.";
+ return["Hola, soy de "+(config?.nombre||"mi taller")+".",aviso,urgencia,
  "Pieza: "+(p.nombre||"—"),p.referencia?"Referencia: "+p.referencia:"","Cantidad: "+(Number(p.cantidad)||1),
  o?.matricula?"Matrícula: "+o.matricula:"",p.proveedor?"Proveedor apuntado: "+p.proveedor:"",
- "El coche está parado esperando esta pieza. ¿Me confirmas fecha nueva? Gracias."].filter(Boolean).join("\n");}
+ cita95&&!(dias>0)?"Si no llega a tiempo tengo que mover la cita hoy. ¿Me confirmas si llega? Gracias.":"El coche está parado esperando esta pieza. ¿Me confirmas fecha nueva? Gracias."].filter(Boolean).join("\n");}
 function reclamadaTexto(p){
  if(!p.reclamada_at)return"";
  const d=diasFecha(p.reclamada_at),hora=new Date(p.reclamada_at).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
@@ -4521,14 +4553,14 @@ function reclamadaTexto(p){
  const n=Number(p.reclamaciones)||0;
  return "Reclamada "+cuando+(n>1?" · "+n+" reclamaciones":"");}
 window.reclamarPieza=async(id,i)=>{
- const o=ordenes.find(x=>x.id===id),p=o?.piezas?.[i];if(!o||!p||!piezaRetrasada(p))return;
+ const o=ordenes.find(x=>x.id===id),p=o?.piezas?.[i];if(!o||!p||!(piezaRetrasada(p)||citaSinPieza95(o)?.piezas.some(x=>x.i===i)))return;
  const cfg=configProveedores(config),tel=telProveedorWA(cfg.whatsapp),msg=textoReclamarPieza(o,p);
  let canal="reclamación copiada";
  if(tel){window.open("https://wa.me/"+tel+"?text="+encodeURIComponent(msg),"_blank","noopener");canal="WhatsApp preparado";}
  else{try{await navigator.clipboard.writeText(msg);}catch(e){prompt("Copia la reclamación para tu proveedor:",msg);}}
  const cuando=new Date().toISOString();
  p.reclamaciones=(Number(p.reclamaciones)||0)+1;p.reclamada_at=cuando;
- o.historial=[...(o.historial||[]),{cuando,quien:nombreUsuario(),que:"Pieza reclamada: "+p.nombre,porque:canal+" · prometida el "+fechaCorta(p.fecha_prometida)+" · tú pulsas enviar"}];
+ o.historial=[...(o.historial||[]),{cuando,quien:nombreUsuario(),que:"Pieza reclamada: "+p.nombre,porque:canal+(p.fecha_prometida?" · prometida el "+fechaCorta(p.fecha_prometida):"")+(citaSinPieza95(o)?" · cita "+fecha(citaSinPieza95(o).cita):"")+" · tú pulsas enviar"}];
  try{await guardar(o);pintar();aviso(tel?"WhatsApp listo con la reclamación. Tú pulsas enviar. Queda anotada hoy.":"Reclamación copiada. Pégala a tu proveedor. Queda anotada hoy.",true);}
  catch(e){aviso(e.message);}
 };
@@ -4558,7 +4590,7 @@ function tarjetaPieza(o,p,i,enGlobal=true){
   if(p.estado!=="entregada")botones.push(`<button class="small" onclick="marcarPieza('${o.id}',${i},'entregada')">Entregada al cliente</button>`);
   if(p.estado!=="tirada")botones.push(`<button class="small" onclick="marcarPieza('${o.id}',${i},'tirada')">Tirada</button>`);
  }else{
-  if(piezaRetrasada(p)&&!esMecanico())botones.push(`<button class="small" style="min-height:48px;padding:10px 18px;background:#b42318;color:#fff;font-weight:800;border-radius:12px" onclick="reclamarPieza('${o.id}',${i})">${diasFecha(p.reclamada_at)===0?"Reclamar otra vez":"Reclamar pieza"}</button>`);
+  if((piezaRetrasada(p)||citaSinPieza95(o)?.piezas.some(x=>x.i===i))&&!esMecanico())botones.push(`<button class="small" style="min-height:48px;padding:10px 18px;background:#b42318;color:#fff;font-weight:800;border-radius:12px" onclick="reclamarPieza('${o.id}',${i})">${diasFecha(p.reclamada_at)===0?"Reclamar otra vez":"Reclamar pieza"}</button>`);
   if(p.estado==="pendiente")botones.push(`<button class="small" onclick="marcarPieza('${o.id}',${i},'pedida')">Marcar pedida</button>`);
   if(p.estado==="pedida")botones.push(`<button class="small" onclick="marcarPieza('${o.id}',${i},'en_camino')">En camino</button>`);
   if(piezaBloquea(p))botones.push(`<button class="small btn-guardar-precio" style="min-height:56px;padding:12px 20px;font-weight:900;border-radius:14px" onclick="marcarPieza('${o.id}',${i},'recibida')">✓ Recibida</button>`);

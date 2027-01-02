@@ -1876,6 +1876,33 @@ article.saliendo105{opacity:0;transform:translateY(-6px) scale(.99);transition:o
 .ag103-vencidas>.ag103-sec-cab{position:sticky;top:92px;z-index:4;background:#fff;border-bottom:1px solid var(--a103-linea)}
 .ag103-fila.con-foto105{grid-template-columns:28px 52px 1fr auto}.ag105-foto{width:52px;height:52px;border-radius:12px;object-fit:cover;background:#f5f5f7}
 @media(max-width:430px){.ag103-fila.con-foto105{grid-template-columns:26px 48px 1fr}.ag105-foto{width:48px;height:48px}}
+
+/* ===== v106 Toque diario: respuesta inmediata, cierre limpio, pulgar manda ===== */
+button,a,input,select,textarea,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{transition:transform .13s cubic-bezier(.32,.72,.24,1),background .15s,border-color .15s,box-shadow .15s}
+button:active{transform:scale(.982)}
+button:focus-visible,a:focus-visible{outline:3px solid rgba(0,102,204,.45);outline-offset:2px}
+.mas106{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:41;min-height:64px;border:0;border-radius:18px;background:#0066cc;color:#fff;font-size:19px;font-weight:850;box-shadow:0 16px 36px rgba(0,102,204,.34)}
+.mas106:active{transform:scale(.985);box-shadow:0 8px 22px rgba(0,102,204,.30)}
+.hoy106-espacio{height:76px}
+.dia105.cero106{background:#12351f}.dia105.cero106 .dia105-anillo{background:conic-gradient(#30d158 100%,#30d158 0)}
+.dia105.cero106 .flecha{color:#a7f3c0}
+.feed106-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 4px}
+.feed106-cab b{font-size:16px}.feed106-puntos{display:flex;gap:6px}.feed106-puntos i{width:28px;height:7px;border-radius:99px;background:#d8d8d3}.feed106-puntos i.on{background:#0066cc}.feed106-puntos i.hecha{background:#1d7a35}
+.feed99-vacio.listo106{border-color:#bfe6cc;background:#f2fbf5}.feed99-vacio.listo106 b{color:#14532d}
+.ag103-sec-cab h3 span{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 8px;margin-left:6px;border-radius:99px;background:#f0f0f3;color:#3a3a3c;font-size:14px;vertical-align:2px}
+.ag103-vencidas .ag103-sec-cab h3 span{background:#fdecea;color:#c40012}
+.ag103-fila{min-height:76px}.ag103-fila:active .ag103-circulo{transform:scale(.88)}
+.ag103-fila.listo105 b{color:#3a3a3c}
+.ag103-vacio{font-size:16px;padding:16px 2px}
+.ag103-rapida input,.ag103-rapida select{min-height:60px;font-size:17px}
+.ag103-crear{min-height:64px;font-size:18px}
+.hoy76-filtros button{min-height:60px}
+.bandeja-accion{min-height:60px!important;font-size:16px!important;padding:0 20px!important}
+.hoy-ver-resto{min-height:60px;width:100%}
+@media(max-width:430px){.mas106{left:12px;right:12px}}
+.cola106{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:#1d1d1f;color:#fff;font-size:16px;font-weight:800;line-height:1.35}.cola106 span{color:#a7f3c0}.ag103{padding-bottom:104px}.prioridad85{box-shadow:none}
+@media(prefers-reduced-motion:reduce){button,.mas106{transition:none}button:active,.mas106:active,.ag103-fila:active .ag103-circulo{transform:none}}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -3085,7 +3112,7 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=105",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=106",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -5223,7 +5250,9 @@ function desbloqueoHoy90(activos){
 function bloqueDesbloqueo90(activos){
  if(esMecanico())return"";
  const d=desbloqueoHoy90(activos);
+ const frenadosCent=(activos||[]).reduce((sum,o)=>sum+dineroRetenidoCent(o),0);
  return `<section class="desbloqueo90" aria-label="Desbloqueo de hoy"><h3>Desbloqueo de hoy</h3>
+ <p class="cola106">Cola de hoy: ${(activos||[]).length} ${(activos||[]).length===1?"coche":"coches"} · <span>${eur(deCent(frenadosCent))} frenados</span>. Una prioridad, la vacías y cierras el día.</p>
  <div class="desbloqueo90-grid">
   <div><b>${d.parados}</b><span>coches parados</span></div>
   <div><b>${eur(deCent(d.dineroListoCent))}</b><span>dinero listo por cobrar</span></div>
@@ -5575,7 +5604,7 @@ function objetivoDia105HTML(lista,rol,ahora=Date.now()){
   const destino=(typeof configComercial==="function"&&configComercial(config).feed_activo)?"feed":(rol==="mecanico"?"mecanico":"agenda");
   const titulo=d.hoy.length?d.hoy.length+(d.hoy.length===1?" coche cerrado hoy":" coches cerrados hoy"):"Objetivo de hoy";
   const detalle=[d.comparacion,d.rachaTexto,d.abiertos?"Quedan "+d.abiertos+(d.abiertos===1?" coche":" coches")+" para cerrar el día":"Cola a cero · día cerrado"].filter(Boolean).join(" · ");
-  return `<button type="button" class="dia105" onclick="irVista('${destino}')" aria-label="Ver objetivo diario"><span class="dia105-anillo" style="--pct:${d.progreso}"><span>${d.progreso}%</span></span><span><b>${esc(titulo)}</b><small>${esc(detalle)}</small><span class="dia105-barra" aria-hidden="true"><i style="width:${d.progreso}%"></i></span><span class="dia105-puntos" aria-hidden="true">${d.semana.map(x=>`<i class="${x.n?"on":""}${x.hoy?" hoy":""}"></i>`).join("")}</span></span><span class="flecha" aria-hidden="true">›</span></button>`;
+  return `<button type="button" class="dia105${d.abiertos===0&&d.hoy.length?" cero106":""}" onclick="irVista('${destino}')" aria-label="Ver objetivo diario"><span class="dia105-anillo" style="--pct:${d.progreso}"><span>${d.progreso}%</span></span><span><b>${esc(titulo)}</b><small>${esc(detalle)}</small><span class="dia105-barra" aria-hidden="true"><i style="width:${d.progreso}%"></i></span><span class="dia105-puntos" aria-hidden="true">${d.semana.map(x=>`<i class="${x.n?"on":""}${x.hoy?" hoy":""}"></i>`).join("")}</span></span><span class="flecha" aria-hidden="true">›</span></button>`;
  }catch(e){return"";}}
 function objetivoDiario102HTML(lista,rol,ahora=Date.now()){
  const d=objetivoDiario102(lista,rol,ahora);
@@ -5667,7 +5696,7 @@ function pintarFeed99(){
  try{pintarFeed99Interior();}
  catch(e){try{analistaTraba98("error_js");}catch(_){}
   // Un fallo del feed no rompe Hoy, Ficha ni Piezas: pantalla simple y salir.
-  document.getElementById("app").innerHTML=`<section class="card feed99"><div class="eyebrow">${esMecanico()?"Mis tareas · Feed":"Más · Feed"}</div><h2>Feed</h2><div class="feed99-vacio"><b>Hoy no hay nada nuevo</b><span class="sub">El feed no ha podido cargar. Tus tareas siguen funcionando.</span></div><button type="button" class="primary" id="feed99-salir">${esMecanico()?"Volver a mis tareas":"Volver a Hoy"}</button></section>`;
+  document.getElementById("app").innerHTML=`<section class="card feed99"><div class="eyebrow">${esMecanico()?"Mis tareas · Feed":"Más · Feed"}</div><h2>Feed</h2><div class="feed99-vacio listo106"><b>✓ Hoy no hay nada nuevo</b><span class="sub">El feed no ha podido cargar. Tus tareas siguen funcionando.</span></div><button type="button" class="primary" id="feed99-salir">${esMecanico()?"Volver a mis tareas":"Volver a Hoy"}</button></section>`;
   const b=document.getElementById("feed99-salir");if(b)b.onclick=()=>irVista(esMecanico()?"mecanico":"hoy");}}
 function pintarFeed99Interior(){
  if(!configComercial(config).feed_activo){vista=esMecanico()?"mecanico":"hoy";return pintar();}
@@ -5688,13 +5717,14 @@ function pintarFeed99Interior(){
  <div class="eyebrow">${rol==="mecanico"?"Mis tareas · Feed":"Más · Feed"}</div><h2>Feed</h2>
  ${rol==="mecanico"?'<button type="button" class="volver100" id="feed100-volver">← Volver a mis tareas</button>':""}
  <p class="sub">${esc(tituloRol)}. Máximo 3 tarjetas al día, con tus datos reales. Sin datos no sale relleno${rol==="jefe"?" ni competencia inventada":""}.${sinConexion?" Sin conexión: trucos y agenda guardados sí; avisos de dinero en silencio hasta volver la red.":""}</p>
+ <div class="feed106-cab" aria-label="${tarjetas.length} de 3 tarjetas de hoy"><b>${tarjetas.length?tarjetas.length+" de 3 hoy":"Listo por hoy"}</b><span class="feed106-puntos" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i<tarjetas.length?"on":""}"></i>`).join("")}</span></div>
  ${tarjetas.length?tarjetas.map(t=>t.diario102?`<article class="objetivo102${t.diario102.recien?" recien105":""}"><div class="obj105-cab"><span class="obj105-check" aria-hidden="true">✓</span><div><div class="eyebrow">Objetivo diario · ${esc(t.diario102.fecha)}</div><h3>${t.diario102.hoy.length} ${t.diario102.hoy.length===1?"coche cerrado":"coches cerrados"} hoy</h3>${t.diario102.comparacion?`<p class="comp102">${esc(t.diario102.comparacion)}</p>`:""}${t.diario102.rachaTexto?`<span class="obj105-racha">${esc(t.diario102.rachaTexto)}</span>`:""}</div></div><p>${esc(t.texto)}</p>${Number.isFinite(t.progreso)?`<div class="feed101-barra" aria-label="Progreso ${Math.max(0,Math.min(100,t.progreso))}%"><i style="width:${Math.max(0,Math.min(100,t.progreso))}%"></i></div><div class="feed101-meta">${Math.max(0,Math.min(100,t.progreso))}% del día</div>`:""}${objetivo105SemanaHTML(t.diario102)}${t.diario102.lista.length?`<ul>${t.diario102.lista.map(x=>`<li><span>✓ ${esc(x.matricula)}${x.vehiculo?" · "+esc(x.vehiculo):""}</span><b>${esc(x.hora)}</b></li>`).join("")}</ul>`:""}<div class="feed99-acciones"><button type="button" data-feed99="sirvio" data-id="${esc(t.id)}">Me sirvió</button><button type="button" data-feed99="ya" data-id="${esc(t.id)}">Ya lo sabía</button></div></article>`:`<article class="feed99-tarjeta">
    <div class="eyebrow">${esc(t.eyebrow)}</div><h3>${esc(t.titulo)}</h3><p>${esc(t.texto)}</p>${Number.isFinite(t.progreso)?`<div class="feed101-barra" aria-label="Progreso ${Math.max(0,Math.min(100,t.progreso))}%"><i style="width:${Math.max(0,Math.min(100,t.progreso))}%"></i></div><div class="feed101-meta">${Math.max(0,Math.min(100,t.progreso))}% del día</div>`:""}
    <div class="feed99-acciones">
     <button type="button" data-feed99="sirvio" data-id="${esc(t.id)}">Me sirvió</button>
     <button type="button" data-feed99="ya" data-id="${esc(t.id)}">Ya lo sabía</button>
    </div></article>`).join("")+
-   `<div class="feed99-vacio"><b>Listo por hoy</b><span class="sub">Eso es todo. Mañana, con coches nuevos, saldrán tarjetas nuevas.</span></div>`
+   `<div class="feed99-vacio listo106"><b>✓ Listo por hoy</b><span class="sub">Eso es todo. Mañana, con coches nuevos, saldrán tarjetas nuevas.</span></div>`
   :`<div class="feed99-vacio"><b>Hoy no hay nada nuevo</b><span class="sub">Cuando cierres coches y haya datos reales de tu taller, aquí saldrán trucos y avisos. Sin inventar.</span></div>`}
  <button type="button" class="primary" id="feed99-actualizar">Actualizar feed</button>
  <button type="button" class="borrar99" id="feed99-borrar">Borrar datos del feed de este móvil</button>
@@ -5776,7 +5806,9 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
   ${colaPendientes().length?`<button class="hoy-fila" onclick="sincronizarPendientes(true)"><span>Enviar cambios pendientes</span><b>${colaPendientes().length}</b><i>›</i></button>`:""}
  </div></details>
  </section>
- ${esJefe()?bloqueCierreDia():""}`;
+ ${esJefe()?bloqueCierreDia():""}
+ <div class="hoy106-espacio" aria-hidden="true"></div>
+ <button type="button" class="mas106" onclick="vista='nueva';pintar()" aria-label="Nueva recepción rápida">+ Nueva recepción</button>`;
  const buscarGlobalEl=document.getElementById("buscar-global");
  if(buscarGlobalEl)buscarGlobalEl.oninput=e=>{
   const caja=document.getElementById("resultados-global");
@@ -8582,7 +8614,7 @@ let agendaOffset=0;
 let agendaRapida103=null;
 window.agendaDia=n=>{agendaOffset=n;pintarAgenda();const el=document.getElementById("ag103-dia-"+n);if(el)el.scrollIntoView({behavior:"smooth",block:"start"});};
 window.crearCitaHueco=(elevador,iso)=>{vista="nueva";pintar();const c=document.getElementById("cita"),e=document.getElementById("elevador");if(c)c.value=iso;if(e)e.value=elevador;const d=c&&c.closest("details");if(d)d.open=true;if(c)c.scrollIntoView({behavior:"smooth",block:"center"});aviso("Hueco en "+elevador+" a las "+iso.slice(11,16)+". Rellena la matrícula y crea el coche: la cita queda puesta en ese elevador.",true);};
-window.agendaNueva103=n=>{agendaRapida103=n;pintarAgenda();const el=document.getElementById("ag103-trabajo");if(el){el.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>el.focus(),250);}};
+window.agendaNueva103=n=>{agendaRapida103=n;pintarAgenda();const el=document.getElementById("ag103-trabajo");if(el){el.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();agendaCrear103();}};el.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>el.focus(),250);}};
 window.agendaCrear103=()=>{
  const trabajo=(document.getElementById("ag103-trabajo")?.value||"").trim();
  const hora=document.getElementById("ag103-hora")?.value||"09:00";
@@ -8682,7 +8714,7 @@ function agendaProximo103(citas){
  <div class="ag103-mes">${esc(base.toLocaleDateString("es-ES",{month:"long",year:"numeric"}))}</div>
  <div class="ag103-semana">${semana}</div>
  ${vencidas.length?`<div class="ag103-sec ag103-vencidas"><div class="ag103-sec-cab"><h3>Vencidas <span>${vencidas.length}</span></h3><button type="button" class="ag103-reprog" onclick="agendaReprogramar103()">Reprogramar</button></div>${vencidas.map(o=>agendaFila103(o,"vencida")).join("")}</div>`:""}
- ${dias.map(d=>`<div class="ag103-sec" id="ag103-dia-${d.n}"><div class="ag103-sec-cab"><h3>${esc(fechaDia(d))} · ${esc(nombreDia(d))} <span>${d.citas.length||""}</span></h3>${esMecanico()?"":`<button type="button" class="ag103-mas-dia" aria-label="Nueva cita ${esc(nombreDia(d))}" onclick="agendaNueva103(${d.n})">+</button>`}</div>${d.citas.length?d.citas.map(o=>agendaFila103(o)).join(""):'<div class="ag103-vacio">'+(filtro104==="todos"?"Sin coches este día.":"Nada con este filtro este día.")+'</div>'}${rapida(d.n)}</div>`).join("")}
+ ${dias.map(d=>`<div class="ag103-sec" id="ag103-dia-${d.n}"><div class="ag103-sec-cab"><h3>${esc(fechaDia(d))} · ${esc(nombreDia(d))} <span>${d.citas.length||""}</span></h3>${esMecanico()?"":`<button type="button" class="ag103-mas-dia" aria-label="Nueva cita ${esc(nombreDia(d))}" onclick="agendaNueva103(${d.n})">+</button>`}</div>${d.citas.length?d.citas.map(o=>agendaFila103(o)).join(""):'<div class="ag103-vacio">'+(filtro104==="todos"?"Libre. Toca + y mete el coche.":"Nada con este filtro este día.")+'</div>'}${rapida(d.n)}</div>`).join("")}
  ${esMecanico()?"":'<button type="button" class="ag103-fab" aria-label="Nueva cita hoy" onclick="agendaNueva103(0)">+ Nueva cita</button>'}
  </section>`;
 }

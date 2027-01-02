@@ -1745,7 +1745,9 @@ body:has(.hoy88) .usuario-bar,body:has(.ficha88) .usuario-bar{flex-wrap:nowrap}
 .analista98 .primary{width:100%;min-height:60px;border-radius:8px;background:#0066cc;box-shadow:none}
 .analista98 .borrar98{width:100%;min-height:52px;margin-top:8px;border:1px solid #d8d8d3;border-radius:8px;background:#fff;color:#c40012;box-shadow:none}
 @media(max-width:430px){.analista98-grid b{font-size:22px}}
-/* ===== v99 Feed en Más: estricto, un botón azul ===== */
+/* ===== v100 Feed accesible: Más para jefe/recepción, botón grande para mecánico ===== */
+.mec-feed100{width:100%;min-height:72px;margin-top:14px;border:0;border-radius:8px;background:#0066cc;color:#fff;font-size:20px;font-weight:800;box-shadow:none}
+.feed99 .volver100{width:100%;min-height:64px;margin:0 0 14px;border:1px solid #d8d8d3;border-radius:8px;background:#fff;color:#1d1d1f;font-size:17px;font-weight:800;box-shadow:none}
 .feed99-tarjeta{border:1px solid #d8d8d3;border-radius:8px;background:#fff;padding:16px;margin:12px 0}
 .feed99-tarjeta .eyebrow{color:#0066cc}
 .feed99-tarjeta h3{margin:6px 0 8px;font-size:20px;line-height:1.25}
@@ -2965,7 +2967,7 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=99",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=100",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -4893,8 +4895,8 @@ function pintarMecanico(){
  const tarjetas=activos.flatMap(o=>tareas(o).filter(t=>t.estado!=="hecha"&&tareaMia(o,t)).map(t=>({o,t})))
   .sort((a,b)=>(b.t.estado==="en_curso")-(a.t.estado==="en_curso")||b.t.puede-a.t.puede);
  document.getElementById("app").innerHTML=`<section class="card"><h2>Mecánico</h2>
- <p class="sub">${esMecanico()?"Hola "+esc(nombreUsuario())+": solo tus tareas asignadas. Sin precios ni menús. Botones grandes, con guantes.":"Todas las tareas del taller, con su mecánico asignado."}</p>
- ${esMecanico()?'<div class="acciones"><button class="small" onclick="abrirCambioUsuario()">Cambiar usuario</button><button class="small" onclick="cerrarSesion()">Salir</button></div>':'<button class="small" onclick="vista=\'hoy\';pintar()">← Salir a Hoy</button>'}</section>
+ <p class="sub">${esMecanico()?"Hola "+esc(nombreUsuario())+": solo tus tareas asignadas. Sin precios. Botones grandes, con guantes.":"Todas las tareas del taller, con su mecánico asignado."}</p>
+ ${esMecanico()?(configComercial(config).feed_activo?'<button type="button" class="mec-feed100" onclick="irVista(\'feed\')">Feed</button>':"")+'<div class="acciones"><button class="small" onclick="abrirCambioUsuario()">Cambiar usuario</button><button class="small" onclick="cerrarSesion()">Salir</button></div>':'<button class="small" onclick="vista=\'hoy\';pintar()">← Salir a Hoy</button>'}</section>
  ${tarjetas.map(({o,t})=>`<section class="card ${t.puede?"":"mec-bloqueada"}">
   <div class="mec-matricula">${placaES(o.matricula,"grande")}</div>
   ${infoCocheMecanico(o)}
@@ -5290,7 +5292,7 @@ async function pintarSemanaMargen(){
 // Solo pantallas, botones por categoría, tiempo, trabas y bloqueos.
 const ANALISTA98_CLAVE="asentra_analista_v98";
 const ANALISTA98_PANTALLAS={hoy:"Hoy",nueva:"Recepción",ordenes:"Coches",ficha:"Ficha coche",piezas:"Piezas",feed:"Feed",mecanico:"Mecánico",agentes:"Equipo Asentra",avisos:"Avisos",agenda:"Agenda",fichaje:"Fichaje",rentabilidad:"Dinero",semana:"Semana margen",analista:"Analista",equipo:"Equipo",ajustes:"Ajustes"};
-const ANALISTA98_BOTONES=[["me sirvió","Feed: Me sirvió"],["ya lo sabía","Feed: Ya lo sabía"],["borrar datos del feed","Feed: borrar datos"],["aprobar","Aprobar"],["rechazar","Rechazar"],["poner precio","Poner precio"],["reclamar","Reclamar pieza"],["entregada al reparto","Entregada al reparto"],["resolver duda","Resolver duda"],["whatsapp","WhatsApp"],["copiar","Copiar"],["guardar","Guardar"],["nueva recepción","Nueva recepción"],["desbloquear","Desbloquear"],["liberar elevador","Liberar elevador"],["ya está aquí","Ya está aquí"],["recibida","Pieza recibida"],["pedir","Pedir pieza"],["marcar devolver","Marcar devolver"],["imprevisto","Imprevisto"],["bizum","Bizum"],["cobrar","Cobrar"],["avisar","Avisar"],["cerrar","Cerrar"],["actualizar","Actualizar"],["buscar","Buscar"],["más","Más"],["cambiar","Cambiar usuario"]];
+const ANALISTA98_BOTONES=[["me sirvió","Feed: Me sirvió"],["ya lo sabía","Feed: Ya lo sabía"],["borrar datos del feed","Feed: borrar datos"],["volver a mis tareas","Feed: volver a tareas"],["feed","Feed: abrir"],["aprobar","Aprobar"],["rechazar","Rechazar"],["poner precio","Poner precio"],["reclamar","Reclamar pieza"],["entregada al reparto","Entregada al reparto"],["resolver duda","Resolver duda"],["whatsapp","WhatsApp"],["copiar","Copiar"],["guardar","Guardar"],["nueva recepción","Nueva recepción"],["desbloquear","Desbloquear"],["liberar elevador","Liberar elevador"],["ya está aquí","Ya está aquí"],["recibida","Pieza recibida"],["pedir","Pedir pieza"],["marcar devolver","Marcar devolver"],["imprevisto","Imprevisto"],["bizum","Bizum"],["cobrar","Cobrar"],["avisar","Avisar"],["cerrar","Cerrar"],["actualizar","Actualizar"],["buscar","Buscar"],["más","Más"],["cambiar","Cambiar usuario"]];
 function analistaDia98(fecha=new Date()){return fecha.getFullYear()+"-"+String(fecha.getMonth()+1).padStart(2,"0")+"-"+String(fecha.getDate()).padStart(2,"0");}
 function analistaLeer98(){try{const d=JSON.parse(localStorage.getItem(ANALISTA98_CLAVE)||"null");return d&&typeof d==="object"&&d.dias?d:{dias:{}};}catch(e){return{dias:{}};}}
 function analistaGuardar98(d){try{const claves=Object.keys(d.dias).sort();claves.slice(0,Math.max(0,claves.length-30)).forEach(k=>delete d.dias[k]);localStorage.setItem(ANALISTA98_CLAVE,JSON.stringify(d));}catch(e){}}
@@ -5490,7 +5492,7 @@ function pintarFeed99(){
  try{pintarFeed99Interior();}
  catch(e){try{analistaTraba98("error_js");}catch(_){}
   // Un fallo del feed no rompe Hoy, Ficha ni Piezas: pantalla simple y salir.
-  document.getElementById("app").innerHTML=`<section class="card feed99"><div class="eyebrow">Más · Feed</div><h2>Feed</h2><div class="feed99-vacio"><b>Hoy no hay nada nuevo</b><span class="sub">El feed no ha podido cargar. Hoy, Ficha y Piezas siguen funcionando.</span></div><button type="button" class="primary" id="feed99-salir">Volver a Hoy</button></section>`;
+  document.getElementById("app").innerHTML=`<section class="card feed99"><div class="eyebrow">${esMecanico()?"Mis tareas · Feed":"Más · Feed"}</div><h2>Feed</h2><div class="feed99-vacio"><b>Hoy no hay nada nuevo</b><span class="sub">El feed no ha podido cargar. Tus tareas siguen funcionando.</span></div><button type="button" class="primary" id="feed99-salir">${esMecanico()?"Volver a mis tareas":"Volver a Hoy"}</button></section>`;
   const b=document.getElementById("feed99-salir");if(b)b.onclick=()=>irVista(esMecanico()?"mecanico":"hoy");}}
 function pintarFeed99Interior(){
  if(!configComercial(config).feed_activo){vista=esMecanico()?"mecanico":"hoy";return pintar();}
@@ -5508,7 +5510,8 @@ function pintarFeed99Interior(){
  if(cambio)feed99Guardar(estado);
  const tituloRol=rol==="jefe"?"Dinero, objetivos y agenda":rol==="recepcion"?"Agenda y desbloqueo":"Reparaciones y trucos";
  document.getElementById("app").innerHTML=`<section class="card feed99">
- <div class="eyebrow">Más · Feed</div><h2>Feed</h2>
+ <div class="eyebrow">${rol==="mecanico"?"Mis tareas · Feed":"Más · Feed"}</div><h2>Feed</h2>
+ ${rol==="mecanico"?'<button type="button" class="volver100" id="feed100-volver">← Volver a mis tareas</button>':""}
  <p class="sub">${esc(tituloRol)}. Máximo 3 tarjetas al día, con tus datos reales. Sin datos no sale relleno${rol==="jefe"?" ni competencia inventada":""}.${sinConexion?" Sin conexión: trucos y agenda guardados sí; avisos de dinero en silencio hasta volver la red.":""}</p>
  ${tarjetas.length?tarjetas.map(t=>`<article class="feed99-tarjeta">
    <div class="eyebrow">${esc(t.eyebrow)}</div><h3>${esc(t.titulo)}</h3><p>${esc(t.texto)}</p>
@@ -5528,6 +5531,7 @@ function pintarFeed99Interior(){
   feed99Guardar(e);
   aviso(b.dataset.feed99==="sirvio"?"Guardado: te sirvió.":"Guardado: ya lo sabías, no vuelve en 30 días.",true);
   pintarFeed99();});
+ const volver100=document.getElementById("feed100-volver");if(volver100)volver100.onclick=()=>irVista("mecanico");
  document.getElementById("feed99-actualizar").onclick=()=>pintarFeed99();
  document.getElementById("feed99-borrar").onclick=()=>{try{localStorage.removeItem(feed99Clave());}catch(e){}aviso("Datos del feed borrados de este móvil.",true);pintarFeed99();};
 }
@@ -8371,7 +8375,7 @@ function pintarAjustes(){
  <h3>Módulos</h3>
  ${[["agenda","Agenda por elevador"],["fichaje","Fichaje"],["rentabilidad","Rentabilidad"],["seguros","Correo al perito"]].map(([k,t])=>`<label class="check"><input type="checkbox" id="mod-${k}" ${m[k]?"checked":""}><span>${t}</span></label>`).join("")}
  <h3>Feed del taller</h3>
- <label class="check"><input type="checkbox" id="feed-activo" ${configComercial(config).feed_activo?"checked":""}><span>Feed encendido en Más (máximo 3 tarjetas al día)</span></label>
+ <label class="check"><input type="checkbox" id="feed-activo" ${configComercial(config).feed_activo?"checked":""}><span>Feed encendido: Más y botón del mecánico (máximo 3 tarjetas al día)</span></label>
  <p class="sub">Jefe ve objetivo, dinero y agenda. Mecánico ve trucos y reparaciones, sin precios. Sin datos reales no sale relleno ni competencia inventada.</p>
  <h3>Recordatorios y Plan Plus</h3>
  <div class="row"><div><label>Descuento por aceptar recordatorios ITV/aceite (%)</label>

@@ -1758,6 +1758,7 @@ body:has(.hoy88) .usuario-bar,body:has(.ficha88) .usuario-bar{flex-wrap:nowrap}
 .feed99 .borrar99{width:100%;min-height:64px;margin-top:8px;border:1px solid #d8d8d3;border-radius:8px;background:#fff;color:#c40012;box-shadow:none}
 .feed99-vacio{border:1px solid #d8d8d3;border-radius:8px;background:#fff;padding:20px 16px;margin:16px 0}
 .feed99-vacio b{display:block;font-size:20px;margin-bottom:6px}
+.feed101-barra{height:14px;border:1px solid #d8d8d3;border-radius:999px;background:#f5f5f7;overflow:hidden;margin:14px 0 8px}.feed101-barra i{display:block;height:100%;background:#0066cc;border-radius:999px}.feed101-meta{font-size:14px;color:#424245;font-weight:700}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -2967,7 +2968,7 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=100",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=101",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -5410,14 +5411,14 @@ function feed99DatosPorRol(lista,rol){
  const base=Array.isArray(lista)?lista.filter(o=>o&&typeof o==="object"):[];
  if(rol==="jefe")return base;
  if(rol==="recepcion")return base.map(o=>{const c=feed99SinImportes(o);c.total=o.total;c.pagos=o.pagos;
-  c.lineas=(o.lineas||[]).map(l=>({concepto:l.concepto,estado_tarea:l.estado_tarea,precio:l.precio,asignado_nombre:l.asignado_nombre,iniciada_at:l.iniciada_at,terminada_at:l.terminada_at}));
+  c.datos={...(o.datos||{})};c.lineas=(o.lineas||[]).map(l=>({concepto:l.concepto,estado_tarea:l.estado_tarea,precio:l.precio,asignado_nombre:l.asignado_nombre,asignado_id:l.asignado_id,iniciada_at:l.iniciada_at,terminada_at:l.terminada_at}));
   c.piezas=(o.piezas||[]).map(x=>({estado:x.estado,devolver:x.devolver,casco:x.casco,devolucion_entregada_at:x.devolucion_entregada_at,abono_importe:x.abono_importe}));
   return c;});
  if(rol!=="mecanico")return [];
  return base.map(o=>feed99SinImportes({
   matricula:o.matricula,estado:o.estado,
-  datos:{cita:o.datos?.cita,elevador:o.datos?.elevador,mecanico_id:o.datos?.mecanico_id,vehiculo:o.datos?.vehiculo},
-  lineas:(o.lineas||[]).map(l=>({concepto:l.concepto,estado_tarea:l.estado_tarea,asignado_id:l.asignado_id})),
+  datos:{cita:o.datos?.cita,elevador:o.datos?.elevador,mecanico_id:o.datos?.mecanico_id,vehiculo:o.datos?.vehiculo,cerrado_at:o.datos?.cerrado_at},
+  lineas:(o.lineas||[]).map(l=>({concepto:l.concepto,estado_tarea:l.estado_tarea,asignado_id:l.asignado_id,terminada_at:l.terminada_at})),
   piezas:(o.piezas||[]).map(x=>({nombre:x.nombre,referencia:x.referencia,estado:x.estado}))}));}
 function feed99MismoDia(iso,offset=0,ahora=Date.now()){
  const t=Date.parse(iso||"");if(!Number.isFinite(t))return false;
@@ -5430,6 +5431,22 @@ function feed99Tarjetas(lista,rol,ahora=Date.now()){
  const abiertos=ordenesFeed.filter(cocheAbierto);
  const tarjetas=[];
  const meter=t=>{if(!t||tarjetas.some(x=>x.id===t.id))return;t.tema=t.tema||t.id;t.tipo=t.tipo||"aviso";t.datos=Array.isArray(t.datos)?t.datos.slice(0,4):[];tarjetas.push(t);};
+ // Objetivo visual v101: progreso real, sin meta inventada.
+ const cerradosHoy101=ordenesFeed.filter(o=>feed99MismoDia(o.datos?.cerrado_at,0,ahora));
+ const mes101=new Date(ahora);
+ const cerradosMes101=ordenesFeed.filter(o=>{const d=new Date(o.datos?.cerrado_at||"");return !isNaN(d)&&d.getFullYear()===mes101.getFullYear()&&d.getMonth()===mes101.getMonth();});
+ if(rol==="mecanico"){
+  const tareasHechasHoy101=ordenesFeed.flatMap(o=>(o.lineas||[]).filter(l=>tareaMia(o,l)&&feed99MismoDia(l.terminada_at,0,ahora)));
+  const tareasAbiertas101=abiertos.flatMap(o=>(o.lineas||[]).filter(l=>tareaMia(o,l)&&l.estado_tarea!=="hecha"));
+  const total101=tareasHechasHoy101.length+tareasAbiertas101.length;
+  if(total101>0)meter({id:"objetivo-visual",eyebrow:"Tu avance de hoy",titulo:tareasHechasHoy101.length+" de "+total101+" tareas hechas",texto:"Cada tarea terminada te acerca a cerrar el día. Coches cerrados este mes en el taller: "+cerradosMes101.length+".",progreso:Math.round(tareasHechasHoy101.length/total101*100),prioridad:0});
+ }else if(rol==="jefe"||rol==="recepcion"){
+  const totalDia101=cerradosHoy101.length+abiertos.length;
+  if(totalDia101>0){
+   const dineroMes101=rol==="jefe"?cerradosMes101.reduce((s,o)=>s+aCent(o.total),0):0;
+   meter({id:"objetivo-visual",tipo:rol==="jefe"?"dinero":"aviso",eyebrow:"Objetivo visual",titulo:cerradosHoy101.length+" de "+totalDia101+" coches cerrados hoy",texto:"Quedan "+abiertos.length+" abiertos. Este mes van "+cerradosMes101.length+" coches cerrados"+(rol==="jefe"&&dineroMes101>0?" · "+eur(deCent(dineroMes101))+" en trabajos cerrados":"")+".",progreso:Math.round(cerradosHoy101.length/totalDia101*100),prioridad:0});
+  }
+ }
  if(rol==="jefe"||rol==="recepcion"){
   const retenidos=abiertos.filter(o=>dineroRetenidoCent(o)>0);
   const totalCent=retenidos.reduce((s,o)=>s+dineroRetenidoCent(o),0);
@@ -5514,7 +5531,7 @@ function pintarFeed99Interior(){
  ${rol==="mecanico"?'<button type="button" class="volver100" id="feed100-volver">← Volver a mis tareas</button>':""}
  <p class="sub">${esc(tituloRol)}. Máximo 3 tarjetas al día, con tus datos reales. Sin datos no sale relleno${rol==="jefe"?" ni competencia inventada":""}.${sinConexion?" Sin conexión: trucos y agenda guardados sí; avisos de dinero en silencio hasta volver la red.":""}</p>
  ${tarjetas.length?tarjetas.map(t=>`<article class="feed99-tarjeta">
-   <div class="eyebrow">${esc(t.eyebrow)}</div><h3>${esc(t.titulo)}</h3><p>${esc(t.texto)}</p>
+   <div class="eyebrow">${esc(t.eyebrow)}</div><h3>${esc(t.titulo)}</h3><p>${esc(t.texto)}</p>${Number.isFinite(t.progreso)?`<div class="feed101-barra" aria-label="Progreso ${Math.max(0,Math.min(100,t.progreso))}%"><i style="width:${Math.max(0,Math.min(100,t.progreso))}%"></i></div><div class="feed101-meta">${Math.max(0,Math.min(100,t.progreso))}% del día</div>`:""}
    <div class="feed99-acciones">
     <button type="button" data-feed99="sirvio" data-id="${esc(t.id)}">Me sirvió</button>
     <button type="button" data-feed99="ya" data-id="${esc(t.id)}">Ya lo sabía</button>

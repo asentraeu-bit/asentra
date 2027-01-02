@@ -1294,6 +1294,30 @@ nav button{min-height:56px}
 .ag103-contacto{display:flex;gap:8px;padding:10px 0 16px 40px;border-bottom:1px solid var(--a103-linea)}
 .ag103-contacto a,.ag103-contacto button{flex:1;min-height:52px;display:flex;align-items:center;justify-content:center;margin:0;padding:8px;border:1px solid var(--a103-linea);border-radius:12px;background:#fff;color:var(--a103-azul);font-size:16px;font-weight:800;text-decoration:none}
 @media(max-width:430px){.ag103-reprog-fila,.ag103-contacto{padding-left:0}}
+/* ===== v104 Agenda premium: filtros, bloques, recordatorios e historial ===== */
+.ag104-premium{margin:16px 0 0;padding:16px;border:1px solid var(--a103-linea);border-radius:16px;background:#f5f5f7}
+.ag104-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ag104-stat{background:#fff;border:1px solid var(--a103-linea);border-radius:14px;padding:12px;min-height:76px}
+.ag104-stat b{display:block;font-size:28px;line-height:1;font-weight:850;letter-spacing:-.03em}
+.ag104-stat span{display:block;margin-top:6px;font-size:13px;line-height:1.25;font-weight:750;color:var(--a103-sec)}
+.ag104-filtros{display:flex;gap:8px;overflow-x:auto;padding:14px 0 2px;scrollbar-width:none}
+.ag104-filtros::-webkit-scrollbar{display:none}
+.ag104-filtros button{flex:none;width:auto;min-height:52px;margin:0;padding:8px 14px;border:1px solid var(--a103-linea);border-radius:999px;background:#fff;color:var(--a103-texto);font-size:15px;font-weight:800}
+.ag104-filtros button[aria-pressed="true"]{background:var(--a103-azul);border-color:var(--a103-azul);color:#fff}
+.ag104-nota{margin:10px 0 0;font-size:14px;line-height:1.45;font-weight:650;color:var(--a103-sec)}
+.ag104-det{margin-top:12px;border-top:1px solid var(--a103-linea);padding-top:4px}
+.ag104-det>summary{min-height:56px;display:flex;align-items:center;font-size:17px;font-weight:850;cursor:pointer}
+.ag104-historial{margin:0;padding:0;list-style:none}
+.ag104-historial li{padding:10px 0;border-bottom:1px solid var(--a103-linea);font-size:15px;line-height:1.4;font-weight:650}
+.ag104-historial small{display:block;color:var(--a103-sec);font-size:13px;font-weight:700;margin-top:2px}
+.ag104-acciones{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.ag104-acciones button{min-height:56px;margin:0;padding:8px;border:1px solid var(--a103-linea);border-radius:12px;background:#fff;color:var(--a103-azul);font-size:15px;font-weight:850}
+.ag104-acciones button.peligro{color:var(--a103-rojo)}
+.ag104-bloque{display:block;height:8px;margin-top:8px;border-radius:999px;background:#e8e8ed;overflow:hidden}
+.ag104-bloque i{display:block;height:100%;border-radius:999px;background:var(--a103-azul)}
+.ag103-fila.vencida .ag104-bloque i{background:var(--a103-rojo)}
+.ag104-voz{width:100%;min-height:56px;margin:0 0 12px;border:1px solid var(--a103-linea);border-radius:12px;background:#fff;color:var(--a103-azul);font-size:16px;font-weight:850}
+@media(max-width:430px){.ag104-premium{padding:12px}.ag104-stat{padding:10px}.ag104-stat b{font-size:24px}.ag104-acciones{grid-template-columns:1fr}}
 @media(prefers-reduced-transparency:reduce){.agenda77-scroll,.agenda77-vacio,.agenda77-dias button{background:rgba(4,18,38,.94);-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 /* ===== v78 Parte por voz + quién tiene cada coche ===== */
@@ -3016,7 +3040,7 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=103",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=104",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -4250,15 +4274,16 @@ function validarSolicitudCita(datos,ahora=new Date()){
  return{solicitud:{nombre,telefono,matricula,servicio,cuando:dia+"T"+hora,nota}};
 }
 function ocupacionCita(lista,cuando,excluirId){
- const t=new Date(cuando).getTime();let confirmadas=0,pendientes=0;const elevadores=[];
+ const t=new Date(cuando).getTime();let pendientes=0;const elevadores=[];
  (lista||[]).forEach(o=>{
   if(excluirId&&o.id===excluirId)return;
-  const cita=o?.datos?.cita;
-  if(cita&&Math.abs(new Date(cita).getTime()-t)<3600000){confirmadas++;elevadores.push(o.datos?.elevador||"Sin elevador");}
+  const cita=o?.datos?.cita,elevador=o?.datos?.elevador||"Sin elevador";
+  if(cita&&cocheAbierto(o)&&elevador!=="Sin elevador"&&agenda104Solapan(t,60,new Date(cita).getTime(),agenda104Duracion(o))&&!elevadores.includes(elevador))elevadores.push(elevador);
   const sol=o?.datos?.cita_solicitud;
-  if(sol?.estado==="pendiente"&&sol.cuando&&Math.abs(new Date(sol.cuando).getTime()-t)<3600000)pendientes++;
+  if(sol?.estado==="pendiente"&&sol.cuando&&agenda104Solapan(t,60,new Date(sol.cuando).getTime(),60))pendientes++;
  });
- return{confirmadas,pendientes,total:confirmadas+pendientes,elevadores,libre:confirmadas+pendientes<2};
+ const confirmadas=elevadores.length;
+ return{confirmadas,pendientes,total:confirmadas+pendientes,elevadores,libre:confirmadas<2};
 }
 function elevadorLibreCita(lista,cuando,excluirId){
  const oc=ocupacionCita(lista,cuando,excluirId);
@@ -6160,6 +6185,9 @@ function pintarNueva(){
  <div class="row"><div><label>Km (opcional)</label><input id="km" inputmode="numeric" placeholder="120000"></div></div>
  <details class="ayuda"><summary>Más datos, fotos y firma del cliente (opcional)</summary><div class="row"><div><label>Combustible</label><select id="combustible"><option>Medio</option><option>Reserva</option><option>Cuarto</option><option>Tres cuartos</option><option>Lleno</option></select></div>
  <div><label>Elevador / cita</label><input id="cita" type="datetime-local"></div></div>
+ <div class="row"><div><label>Duración de la cita</label><select id="cita-duracion"><option value="30">30 min</option><option value="60" selected>1 hora</option><option value="90">1 h 30 min</option><option value="120">2 horas</option><option value="180">3 horas</option><option value="240">4 horas</option></select></div>
+ <div><label>Recordatorio manual</label><select id="cita-recordatorio"><option value="0">Sin recordatorio</option><option value="60">1 hora antes</option><option value="1440">1 día antes</option></select></div></div>
+ <div class="row"><div><label>Fecha límite (opcional)</label><input id="cita-limite" type="datetime-local"></div><div><p class="sub">El recordatorio sale en Agenda para que lo veas. No envía WhatsApp solo.</p></div></div>
  <div class="row"><div><label>Elevador</label><select id="elevador"><option>Elevador 1</option><option>Elevador 2</option><option>Sin elevador</option></select></div>
  <div><label>Mecánico asignado</label><select id="mecanicoasignado"><option value="">Sin asignar</option>
  ${empleadosMecanicos.map(m=>`<option value="${esc(m.id)}">${esc(m.nombre)}</option>`).join("")}</select>
@@ -6685,11 +6713,15 @@ function pintarNueva(){
   const citaV=document.getElementById("cita").value;
   if(citaV&&new Date(citaV)<new Date(Date.now()-3600000))throw new Error("La cita está en el pasado");
   const elevadorV=document.getElementById("elevador").value;
+  const duracionV=agenda104Duracion({datos:{cita_duracion_min:document.getElementById("cita-duracion")?.value}});
+  const recordatorioV=agenda104RecordatorioMin(document.getElementById("cita-recordatorio")?.value);
+  const limiteV=document.getElementById("cita-limite")?.value||null;
+  if(citaV&&limiteV&&new Date(limiteV)<new Date(citaV))throw new Error("La fecha límite no puede ser antes de la cita");
   const mecSel=empleadosMecanicos.find(m=>String(m.id)===document.getElementById("mecanicoasignado").value);
   const mecanicoV=mecSel?mecSel.nombre:document.getElementById("mecanico").value.trim();
-  const choca=(cuando)=>ordenes.find(o=>o.datos?.cita&&Math.abs(new Date(o.datos.cita)-cuando)<3600000&&((elevadorV!=="Sin elevador"&&o.datos.elevador===elevadorV)||(mecanicoV&&String(o.datos.mecanico||"").trim().toLowerCase()===mecanicoV.toLowerCase())));
+  const choca=(cuando)=>ordenes.find(o=>o.datos?.cita&&cocheAbierto(o)&&agenda104Solapan(cuando.getTime(),duracionV,new Date(o.datos.cita).getTime(),agenda104Duracion(o))&&((elevadorV!=="Sin elevador"&&o.datos.elevador===elevadorV)||(mecanicoV&&String(o.datos.mecanico||"").trim().toLowerCase()===mecanicoV.toLowerCase())));
   if(citaV){const conflicto=choca(new Date(citaV));
-   if(conflicto){let libre=new Date(citaV);do{libre=new Date(libre.getTime()+3600000);}while(choca(libre));
+   if(conflicto){let libre=new Date(citaV);do{libre=new Date(libre.getTime()+1800000);}while(choca(libre));
     const pad=n=>String(n).padStart(2,"0");
     document.getElementById("cita").value=libre.getFullYear()+"-"+pad(libre.getMonth()+1)+"-"+pad(libre.getDate())+"T"+pad(libre.getHours())+":"+pad(libre.getMinutes());
     throw new Error("Solapa con "+conflicto.matricula+" ("+(conflicto.datos.elevador||"Sin elevador")+(conflicto.datos.mecanico?", "+conflicto.datos.mecanico:"")+") a las "+fecha(conflicto.datos.cita)+". No se crea. Te he puesto la siguiente hora libre: "+fecha(libre.toISOString())+". Revisa y pulsa crear otra vez.");}}
@@ -6707,9 +6739,9 @@ function pintarNueva(){
    piezas:piezasLigadas,pagos:[],datos:{idempotencia:tok,enlace_caduca_at:caducidadEnlaceNueva(config),email:document.getElementById("emailcliente").value.trim(),vin,
    vehiculo:esMatriculaPruebaInfoCoche(matricula)?null:vehiculoDatos,infocoche_prueba:esMatriculaPruebaInfoCoche(matricula),
    autorizacion_evidencia:autorizacionMarcada?{tipo:"firma_recepcion",cuando:new Date().toISOString(),quien_taller:nombreUsuario()}:null,km:document.getElementById("km").value,combustible:document.getElementById("combustible").value,cita:document.getElementById("cita").value||null,
-   elevador:document.getElementById("elevador").value,mecanico:mecanicoV,mecanico_id:mecSel?mecSel.id:null,recepcion_segundos:Math.round((Date.now()-cronoInicio)/1000),fotos:fotosNuevas,firma:firmaNueva,cobro:{aseguradora:0,franquicia:0,cliente:t.total}},
+   elevador:document.getElementById("elevador").value,cita_duracion_min:citaV?duracionV:null,cita_recordatorio_min:citaV?recordatorioV:0,cita_limite:citaV?limiteV:null,mecanico:mecanicoV,mecanico_id:mecSel?mecSel.id:null,recepcion_segundos:Math.round((Date.now()-cronoInicio)/1000),fotos:fotosNuevas,firma:firmaNueva,cobro:{aseguradora:0,franquicia:0,cliente:t.total}},
    historial:[{cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Recepción creada",porque:autorizacionMarcada?"Entrada del coche · autorización con firma del cliente":"Entrada del coche"}]};
-  const d=await guardarCreacion(o);clearInterval(cronoTimer);detalleId=d.id;vista="ordenes";pintar();
+  const d=await guardarCreacion(o);if(o.datos.cita)agenda104Registrar("Cita creada · "+fecha(o.datos.cita)+" · "+agenda104FmtDuracion(duracionV),o.matricula);clearInterval(cronoTimer);detalleId=d.id;vista="ordenes";pintar();
   const sinRed=!navigator.onLine||modoOffline||String(d.id||"").startsWith("offline-");
   const fondo=document.createElement("div");fondo.className="celebracion-fondo";fondo.setAttribute("role","dialog");fondo.setAttribute("aria-label","Coche creado");
   fondo.innerHTML=`<div class="celebracion"><div class="check-grande">✓</div><h2>${sinRed?"Guardado sin cobertura":"Coche dentro"}</h2>
@@ -8253,11 +8285,11 @@ window.confirmarSolicitudCita=async id=>{
  const oc=ocupacionCita(ordenes,sol.cuando,id);
  if(oc.confirmadas>=2)return aviso("Esa hora ya tiene los dos elevadores ocupados. No se confirma para no solapar: recházala o pide otra hora.");
  const elevador=elevadorLibreCita(ordenes,sol.cuando,id)||"Sin elevador";
- o.datos={...o.datos,cita:sol.cuando,elevador,
+ o.datos={...o.datos,cita:sol.cuando,elevador,cita_duracion_min:agenda104Duracion(o),cita_recordatorio_min:agenda104RecordatorioMin(o.datos?.cita_recordatorio_min),cita_limite:o.datos?.cita_limite||null,
   cita_solicitud:{...sol,estado:"confirmada",confirmada_at:new Date().toISOString(),confirmada_por:nombreUsuario(),elevador}};
  o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),
   que:"Cita confirmada: "+sol.servicio+" · "+fecha(sol.cuando)+" · "+elevador,porque:"Solicitud del cliente desde su enlace"}];
- try{await guardar(o);pintar();aviso("Cita confirmada en "+elevador+". Nada se ha enviado solo: avisa al cliente por WhatsApp desde Agenda si quieres.",true);}
+ try{await guardar(o);agenda104Registrar("Cita confirmada · "+fecha(sol.cuando)+" · "+elevador,o.matricula);pintar();aviso("Cita confirmada en "+elevador+". Nada se ha enviado solo: avisa al cliente por WhatsApp desde Agenda si quieres.",true);}
  catch(e){aviso(e.message);}
 };
 window.rechazarSolicitudCita=async id=>{
@@ -8271,6 +8303,209 @@ window.rechazarSolicitudCita=async id=>{
  catch(e){aviso(e.message);}
 };
 
+// AGENDA104-INICIO (premium honesto: duración, recordatorio manual, filtros e historial local)
+const AGENDA104_DURACIONES=[15,30,45,60,90,120,180,240];
+const AGENDA104_RECORDATORIOS=[0,60,1440];
+const AGENDA104_ELEVADORES=["Elevador 1","Elevador 2","Sin elevador"];
+function agenda104Duracion(o){
+ const n=Number(o?.datos?.cita_duracion_min);
+ return AGENDA104_DURACIONES.includes(n)?n:60;
+}
+function agenda104RecordatorioMin(v){
+ const n=Number(v);
+ return AGENDA104_RECORDATORIOS.includes(n)?n:0;
+}
+function agenda104FmtDuracion(min){
+ const n=agenda104Duracion({datos:{cita_duracion_min:min}});
+ if(n<60)return n+" min";
+ const h=Math.floor(n/60),m=n%60;
+ return h+" h"+(m?" "+m+" min":"");
+}
+function agenda104Solapan(inicioA,duracionA,inicioB,duracionB){
+ if(![inicioA,inicioB].every(Number.isFinite))return false;
+ const finA=inicioA+agenda104Duracion({datos:{cita_duracion_min:duracionA}})*60000;
+ const finB=inicioB+agenda104Duracion({datos:{cita_duracion_min:duracionB}})*60000;
+ return inicioA<finB&&inicioB<finA;
+}
+function agenda104Recordatorio(o,ahora=Date.now()){
+ const cita=Date.parse(o?.datos?.cita||"");
+ if(!Number.isFinite(cita))return null;
+ const limite=Date.parse(o?.datos?.cita_limite||"");
+ if(Number.isFinite(limite)&&ahora>=limite)return{tipo:"limite",texto:"Fecha límite cumplida · revisa este coche",urgente:true};
+ const min=agenda104RecordatorioMin(o?.datos?.cita_recordatorio_min);
+ if(min&&ahora>=cita-min*60000&&ahora<cita)return{tipo:"recordatorio",texto:"Recordatorio manual · cita en "+Math.max(1,Math.ceil((cita-ahora)/60000))+" min",urgente:false};
+ if(Number.isFinite(limite))return{tipo:"limite_futura",texto:"Fecha límite · "+new Date(limite).toLocaleString("es-ES",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}),urgente:false};
+ if(min)return{tipo:"programado",texto:"Recordatorio manual · "+(min===1440?"1 día antes":"1 hora antes"),urgente:false};
+ return null;
+}
+function agenda104FechaLocal(v){
+ const t=String(v||"");
+ if(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(t)&&!/[zZ]|[+-]\d{2}:?\d{2}$/.test(t))return t.slice(0,16);
+ const d=new Date(t);if(isNaN(d))return"";
+ const pad=n=>String(n).padStart(2,"0");
+ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes());
+}
+function agenda104Copia(citas,nombreTaller,fechaISO){
+ return{app:"Asentra",tipo:"copia_agenda",version:104,exportado_at:fechaISO||new Date().toISOString(),taller:nombreTaller||"",
+  nota:"Solo agenda: sin cliente, teléfono, precios ni enlaces. Restaurar exige los mismos coches ya creados en Asentra.",
+  citas:(citas||[]).filter(o=>o?.datos?.cita&&cocheAbierto(o)).map(o=>({id:String(o.id),matricula:o.matricula||"",cita:agenda104FechaLocal(o.datos.cita),
+   elevador:AGENDA104_ELEVADORES.includes(o.datos.elevador)?o.datos.elevador:"Sin elevador",
+   duracion_min:agenda104Duracion(o),recordatorio_min:agenda104RecordatorioMin(o.datos.cita_recordatorio_min),
+   limite:o.datos.cita_limite?agenda104FechaLocal(o.datos.cita_limite):null,mecanico_id:o.datos.mecanico_id||null,mecanico:o.datos.mecanico||""}))};
+}
+function agenda104PlanRestaurar(copia,actuales){
+ if(!copia||copia.app!=="Asentra"||copia.tipo!=="copia_agenda"||!Array.isArray(copia.citas))
+  return{ok:false,error:"Ese archivo no es una copia de agenda de Asentra."};
+ if(copia.citas.length>500)return{ok:false,error:"La copia trae demasiadas citas para restaurarla de una vez."};
+ const porId=new Map((actuales||[]).map(o=>[String(o.id),o]));
+ const vistos=new Set(),cambios=[],errores=[];
+ for(const c of copia.citas){
+  const id=String(c?.id||""),actual=porId.get(id);
+  if(!id||vistos.has(id)){errores.push("Cita repetida o sin identificador");continue;}
+  vistos.add(id);
+  if(!actual){errores.push((c?.matricula||id)+" ya no existe en Asentra");continue;}
+  if(!cocheAbierto(actual)){errores.push((actual.matricula||id)+" ya está cerrado");continue;}
+  const cita=Date.parse(c.cita||""),limite=c.limite?Date.parse(c.limite):null;
+  if(!Number.isFinite(cita)){errores.push((actual.matricula||id)+" trae una fecha no válida");continue;}
+  if(c.limite&&!Number.isFinite(limite)){errores.push((actual.matricula||id)+" trae una fecha límite no válida");continue;}
+  if(Number.isFinite(limite)&&limite<cita){errores.push((actual.matricula||id)+" trae la fecha límite antes de la cita");continue;}
+  if(!AGENDA104_ELEVADORES.includes(c.elevador)){errores.push((actual.matricula||id)+" trae un elevador no válido");continue;}
+  cambios.push({id,matricula:actual.matricula||c.matricula||"",cita:agenda104FechaLocal(c.cita),
+   elevador:c.elevador,duracion_min:agenda104Duracion({datos:{cita_duracion_min:c.duracion_min}}),
+   recordatorio_min:agenda104RecordatorioMin(c.recordatorio_min),limite:c.limite?agenda104FechaLocal(c.limite):null,
+   mecanico_id:c.mecanico_id||null,mecanico:String(c.mecanico||"").slice(0,80)});
+ }
+ if(errores.length)return{ok:false,error:errores.slice(0,4).join(" · "),errores};
+ const finales=(actuales||[]).filter(o=>cocheAbierto(o)&&o.datos?.cita).map(o=>{
+  const c=cambios.find(x=>x.id===String(o.id));
+  return c?{...o,datos:{...o.datos,cita:c.cita,elevador:c.elevador,cita_duracion_min:c.duracion_min,cita_recordatorio_min:c.recordatorio_min,cita_limite:c.limite,mecanico_id:c.mecanico_id,mecanico:c.mecanico}}:o;
+ });
+ for(let i=0;i<finales.length;i++)for(let j=i+1;j<finales.length;j++){
+  const a=finales[i],b=finales[j];
+  const mismoElevador=a.datos.elevador!=="Sin elevador"&&a.datos.elevador===b.datos.elevador;
+  const mismoMecanico=(a.datos.mecanico_id&&String(a.datos.mecanico_id)===String(b.datos.mecanico_id||""))||
+   (a.datos.mecanico&&String(a.datos.mecanico).trim().toLowerCase()===String(b.datos.mecanico||"").trim().toLowerCase());
+  if((mismoElevador||mismoMecanico)&&agenda104Solapan(Date.parse(a.datos.cita),agenda104Duracion(a),Date.parse(b.datos.cita),agenda104Duracion(b)))
+   return{ok:false,error:"La copia solapa "+(a.matricula||"un coche")+" con "+(b.matricula||"otro coche")+". No se restaura nada."};
+ }
+ const reales=cambios.filter(c=>{const o=porId.get(c.id);return o.datos?.cita!==c.cita||(o.datos?.elevador||"Sin elevador")!==c.elevador||
+  agenda104Duracion(o)!==c.duracion_min||agenda104RecordatorioMin(o.datos?.cita_recordatorio_min)!==c.recordatorio_min||
+  (o.datos?.cita_limite||null)!==c.limite||String(o.datos?.mecanico_id||"")!==String(c.mecanico_id||"")||String(o.datos?.mecanico||"")!==c.mecanico;});
+ return{ok:true,total:copia.citas.length,cambios:reales,sinCambios:cambios.length-reales.length};
+}
+// AGENDA104-FIN
+function agenda104FiltroClave(){return "asentra_agenda104_filtro_"+claveUsuario();}
+function agenda104Filtro(){
+ try{const f=localStorage.getItem(agenda104FiltroClave())||"todos";
+  return["todos","vencidas","hoy","elevador1","elevador2","sin_elevador","recordatorios","sin_pieza"].includes(f)?f:"todos";}
+ catch(e){return"todos";}
+}
+window.agenda104PonerFiltro=f=>{
+ try{localStorage.setItem(agenda104FiltroClave(),f);}catch(e){}
+ pintarAgenda();
+};
+function agenda104PasaFiltro(o,clase,filtro){
+ if(filtro==="todos")return true;
+ if(filtro==="vencidas")return clase==="vencida";
+ if(filtro==="hoy"){
+  const d=new Date(o.datos.cita),h=new Date();
+  return d.getFullYear()===h.getFullYear()&&d.getMonth()===h.getMonth()&&d.getDate()===h.getDate();
+ }
+ if(filtro==="elevador1")return o.datos?.elevador==="Elevador 1";
+ if(filtro==="elevador2")return o.datos?.elevador==="Elevador 2";
+ if(filtro==="sin_elevador")return(o.datos?.elevador||"Sin elevador")==="Sin elevador";
+ if(filtro==="recordatorios"){const r=agenda104Recordatorio(o);return!!r&&r.tipo!=="programado";}
+ if(filtro==="sin_pieza")return!!citaSinPieza95(o);
+ return true;
+}
+function agenda104HistorialLeer(){
+ try{const d=JSON.parse(localStorage.getItem("asentra_agenda104_historial")||"[]");return Array.isArray(d)?d.slice(0,100):[];}
+ catch(e){return[];}
+}
+function agenda104Registrar(que,matricula){
+ if(esMecanico())return;
+ try{
+  const h=[{cuando:new Date().toISOString(),quien:nombreUsuario(),que:String(que||"").slice(0,180),matricula:String(matricula||"").slice(0,20)},...agenda104HistorialLeer()].slice(0,100);
+  localStorage.setItem("asentra_agenda104_historial",JSON.stringify(h));
+ }catch(e){}
+}
+window.agenda104BorrarHistorial=()=>{
+ if(!esJefe())return aviso("El historial de agenda es solo del jefe.");
+ if(!confirm("¿Borrar el historial de agenda guardado en este móvil? Las citas no se tocan."))return;
+ try{localStorage.removeItem("asentra_agenda104_historial");}catch(e){}
+ pintarAgenda();aviso("Historial de agenda borrado de este móvil.",true);
+};
+window.agenda104Exportar=()=>{
+ if(!esJefe())return aviso("La copia de agenda es solo del jefe.");
+ const copia=agenda104Copia(ordenes,config.nombre);
+ descargar("asentra-agenda-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(copia,null,2),"application/json;charset=utf-8");
+ agenda104Registrar("Copia de agenda exportada · "+copia.citas.length+" citas","");
+ pintarAgenda();aviso("Copia de agenda descargada: "+copia.citas.length+" citas, sin cliente, teléfono ni precios.",true);
+};
+window.agenda104Importar=async input=>{
+ const f=input.files&&input.files[0];input.value="";
+ if(!f)return;
+ if(!esJefe())return aviso("Restaurar la agenda es solo del jefe.");
+ let copia;
+ try{copia=JSON.parse(await f.text());}
+ catch(e){return aviso("Ese archivo no es un JSON válido. Elige la copia de agenda descargada de Asentra.");}
+ const plan=agenda104PlanRestaurar(copia,ordenes);
+ if(!plan.ok)return aviso("No se ha restaurado nada. "+plan.error);
+ if(!plan.cambios.length)return aviso("La copia ya coincide con la agenda actual. No hay nada que restaurar.",true);
+ const resumen=plan.cambios.slice(0,6).map(c=>c.matricula+" · "+fecha(c.cita)+" · "+c.elevador).join("\n");
+ if(!confirm("Restaurar "+plan.cambios.length+" citas de la copia?\n\n"+resumen+(plan.cambios.length>6?"\n…":"")+
+  "\n\nSolo cambia día, elevador, duración, recordatorio, fecha límite y mecánico de coches que ya existen. No crea coches ni toca precios, clientes o estados."))return;
+ let hechas=0;
+ for(const c of plan.cambios){
+  const o=ordenes.find(x=>String(x.id)===c.id);
+  if(!o||!cocheAbierto(o))break;
+  const antes={...o.datos};
+  o.datos={...o.datos,cita:c.cita,elevador:c.elevador,cita_duracion_min:c.duracion_min,
+   cita_recordatorio_min:c.recordatorio_min,cita_limite:c.limite,mecanico_id:c.mecanico_id,mecanico:c.mecanico,
+   cita_fantasma_liberada_at:null};
+  o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),
+   que:"Agenda restaurada desde copia: "+fecha(c.cita)+" · "+c.elevador+" · "+agenda104FmtDuracion(c.duracion_min),
+   porque:"Copia de agenda del jefe, revisada antes de aplicar"}];
+  try{await guardar(o);hechas++;}
+  catch(e){
+   o.datos=antes;
+   agenda104Registrar("Restauración de agenda parada · "+hechas+" de "+plan.cambios.length,"");
+   pintarAgenda();
+   return aviso("Restauradas "+hechas+" de "+plan.cambios.length+" citas y parada por un fallo: "+e.message+" Las demás no se han tocado.");
+  }
+ }
+ agenda104Registrar("Agenda restaurada desde copia · "+hechas+" citas","");
+ pintarAgenda();aviso("Agenda restaurada: "+hechas+" citas. Hoy ya está actualizado.",true);
+};
+function agenda104PremiumHtml(citas,vencidas,dias){
+ const filtro=agenda104Filtro();
+ const recordatorios=citas.filter(o=>cocheAbierto(o)).filter(o=>{const r=agenda104Recordatorio(o);return r&&r.tipo!=="programado";}).length;
+ const filtros=esMecanico()
+  ?[["todos","Todas"],["hoy","Hoy"],["recordatorios","Recordatorios"],["sin_pieza","Sin pieza"]]
+  :[["todos","Todas"],["vencidas","Vencidas"],["hoy","Hoy"],["elevador1","Elevador 1"],["elevador2","Elevador 2"],["sin_elevador","Sin elevador"],["recordatorios","Recordatorios"],["sin_pieza","Sin pieza"]];
+ const historial=esJefe()?agenda104HistorialLeer().slice(0,12):[];
+ return `<div class="ag104-premium" aria-label="Agenda premium">
+  <div class="ag104-stats">
+   <div class="ag104-stat"><b>${dias[0].citas.length}</b><span>coches hoy</span></div>
+   <div class="ag104-stat"><b>${vencidas.length}</b><span>vencidas por mover</span></div>
+   <div class="ag104-stat"><b>${recordatorios}</b><span>recordatorios ahora</span></div>
+  </div>
+  <div class="ag104-filtros" role="group" aria-label="Filtros guardados de agenda">
+   ${filtros.map(([v,t])=>`<button type="button" aria-pressed="${filtro===v}" onclick="agenda104PonerFiltro('${v}')">${t}</button>`).join("")}
+  </div>
+  <p class="ag104-nota">Filtro guardado en este móvil. Recordatorios y fechas límite se ven aquí dentro; nada se envía solo por WhatsApp.</p>
+  ${esJefe()?`<details class="ag104-det"><summary>Historial y copia de agenda</summary>
+   <p class="ag104-nota">Historial local de este móvil, solo para el jefe. No guarda cliente, teléfono ni precios. La copia tampoco.</p>
+   ${historial.length?`<ul class="ag104-historial">${historial.map(h=>`<li>${esc(h.que)}${h.matricula?" · <b>"+esc(h.matricula)+"</b>":""}<small>${esc(fecha(h.cuando))} · ${esc(h.quien||"Taller")}</small></li>`).join("")}</ul>`:'<p class="ag104-nota">Todavía no hay movimientos de agenda en este móvil.</p>'}
+   <div class="ag104-acciones">
+    <button type="button" onclick="agenda104Exportar()">Exportar copia agenda</button>
+    <button type="button" onclick="document.getElementById('ag104-archivo').click()">Restaurar copia…</button>
+    <button type="button" class="peligro" onclick="agenda104BorrarHistorial()">Borrar historial local</button>
+   </div>
+   <input id="ag104-archivo" type="file" accept="application/json,.json" style="display:none" onchange="agenda104Importar(this)">
+  </details>`:""}
+ </div>`;
+}
 let agendaOffset=0;
 let agendaRapida103=null;
 window.agendaDia=n=>{agendaOffset=n;pintarAgenda();const el=document.getElementById("ag103-dia-"+n);if(el)el.scrollIntoView({behavior:"smooth",block:"start"});};
@@ -8280,30 +8515,38 @@ window.agendaCrear103=()=>{
  const trabajo=(document.getElementById("ag103-trabajo")?.value||"").trim();
  const hora=document.getElementById("ag103-hora")?.value||"09:00";
  const elevador=document.getElementById("ag103-elevador")?.value||"Elevador 1";
+ const duracion=agenda104Duracion({datos:{cita_duracion_min:document.getElementById("ag104-duracion")?.value}});
+ const recordatorio=agenda104RecordatorioMin(document.getElementById("ag104-recordatorio")?.value);
+ const limite=document.getElementById("ag104-limite")?.value||null;
  const base=new Date();base.setHours(0,0,0,0);
  const dia=new Date(base.getTime()+(agendaRapida103||0)*86400000);
  const pad2=n=>String(n).padStart(2,"0");
  const iso=dia.getFullYear()+"-"+pad2(dia.getMonth()+1)+"-"+pad2(dia.getDate())+"T"+hora;
- const conf=agendaConflicto103(ordenes,iso,elevador,null,null,null);
- if(conf){if(conf.libre){const hi=document.getElementById("ag103-hora");if(hi)hi.value=pad2(conf.libre.getHours())+":00";}
-  return aviso("Choque con "+conf.conflicto.matricula+" en "+elevador+". No se crea así."+(conf.libre?" Te puse la siguiente hora libre: "+pad2(conf.libre.getHours())+":00. Revisa y pulsa otra vez.":" Sin hueco libre ese día en ese elevador."));}
+ if(limite&&new Date(limite)<new Date(iso))return aviso("La fecha límite no puede ser antes de la cita.");
+ const conf=agendaConflicto103(ordenes,iso,elevador,null,null,null,duracion);
+ if(conf){if(conf.libre){const hi=document.getElementById("ag103-hora");if(hi)hi.value=pad2(conf.libre.getHours())+":"+pad2(conf.libre.getMinutes());}
+  return aviso("Choque con "+conf.conflicto.matricula+" en "+elevador+" por el bloque de "+agenda104FmtDuracion(duracion)+". No se crea así."+(conf.libre?" Te puse el siguiente hueco libre: "+pad2(conf.libre.getHours())+":"+pad2(conf.libre.getMinutes())+". Revisa y pulsa otra vez.":" Sin hueco libre ese día en ese elevador."));}
  vista="nueva";pintar();
  const c=document.getElementById("cita"),e=document.getElementById("elevador"),a=document.getElementById("averia");
  if(c)c.value=iso;if(e)e.value=elevador;if(a&&trabajo)a.value=trabajo;
+ const dEl=document.getElementById("cita-duracion"),rEl=document.getElementById("cita-recordatorio"),lEl=document.getElementById("cita-limite");
+ if(dEl)dEl.value=String(duracion);if(rEl)rEl.value=String(recordatorio);if(lEl)lEl.value=limite||"";
  const d=c&&c.closest("details");if(d)d.open=true;
  const m=document.getElementById("matricula");if(m){m.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>m.focus(),250);}
- aviso("Cita puesta el "+dia.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})+" a las "+hora+" en "+elevador+". Falta la matrícula para crear el coche.",true);
+ aviso("Cita puesta el "+dia.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})+" a las "+hora+" en "+elevador+" · "+agenda104FmtDuracion(duracion)+". Falta la matrícula para crear el coche.",true);
 };
 window.agendaReprogramar103=()=>{
  const v=document.querySelector(".ag103-vencidas .ag103-fila");
  if(v){v.scrollIntoView({behavior:"smooth",block:"center"});aviso("Abre la cita vencida y cambia su día en la ficha, o pregúntale si viene. Nada se mueve solo.",true);}
 };
-function agendaConflicto103(lista,cuando,elevador,mecanicoId,mecanicoNombre,excluirId){
+function agendaConflicto103(lista,cuando,elevador,mecanicoId,mecanicoNombre,excluirId,duracionMin=60){
  const t=new Date(cuando).getTime();if(!Number.isFinite(t))return null;
- const choca=(ms)=>lista.find(o=>String(o.id)!==String(excluirId||"")&&cocheAbierto(o)&&o.datos?.cita&&Math.abs(new Date(o.datos.cita).getTime()-ms)<3600000&&((elevador&&elevador!=="Sin elevador"&&(o.datos.elevador||"Sin elevador")===elevador)||(mecanicoId&&String(o.datos?.mecanico_id||"")===String(mecanicoId))||(mecanicoNombre&&String(o.datos?.mecanico||"").trim().toLowerCase()===String(mecanicoNombre).trim().toLowerCase())));
+ const duracion=agenda104Duracion({datos:{cita_duracion_min:duracionMin}});
+ const choca=(ms)=>lista.find(o=>String(o.id)!==String(excluirId||"")&&cocheAbierto(o)&&o.datos?.cita&&agenda104Solapan(ms,duracion,new Date(o.datos.cita).getTime(),agenda104Duracion(o))&&((elevador&&elevador!=="Sin elevador"&&(o.datos.elevador||"Sin elevador")===elevador)||(mecanicoId&&String(o.datos?.mecanico_id||"")===String(mecanicoId))||(mecanicoNombre&&String(o.datos?.mecanico||"").trim().toLowerCase()===String(mecanicoNombre).trim().toLowerCase())));
  const conflicto=choca(t);if(!conflicto)return null;
- let libre=null;const base=new Date(t);base.setMinutes(0,0,0);
- for(let h=base.getHours()+1;h<=19;h++){const cand=new Date(base);cand.setHours(h,0,0,0);if(!choca(cand.getTime())){libre=cand;break;}}
+ let libre=null;const base=new Date(t);base.setMinutes(base.getMinutes()<30?30:0,0,0);if(base.getTime()<=t)base.setMinutes(base.getMinutes()+30);
+ const finDia=new Date(t);finDia.setHours(19,30,0,0);
+ for(let cand=new Date(base);cand<=finDia;cand=new Date(cand.getTime()+1800000)){if(!choca(cand.getTime())){libre=cand;break;}}
  return{conflicto,libre};
 }
 window.agendaMover103=async(id,modo)=>{
@@ -8313,12 +8556,12 @@ window.agendaMover103=async(id,modo)=>{
  else{nueva.setDate(ahora.getDate()+(modo==="manana"?1:2));nueva.setHours(Math.max(9,vieja.getHours()||9),vieja.getMinutes()||0,0,0);}
  const pad2=n=>String(n).padStart(2,"0");
  const iso=nueva.getFullYear()+"-"+pad2(nueva.getMonth()+1)+"-"+pad2(nueva.getDate())+"T"+pad2(nueva.getHours())+":"+pad2(nueva.getMinutes());
- const conf=agendaConflicto103(ordenes,iso,o.datos?.elevador||"Sin elevador",o.datos?.mecanico_id,o.datos?.mecanico,o.id);
- if(conf)return aviso("Choque con "+conf.conflicto.matricula+" en "+(conf.conflicto.datos?.elevador||"Sin elevador")+". No se mueve."+(conf.libre?" Siguiente hora libre: "+pad2(conf.libre.getHours())+":00.":" Sin hueco libre ese día en ese elevador."));
+ const conf=agendaConflicto103(ordenes,iso,o.datos?.elevador||"Sin elevador",o.datos?.mecanico_id,o.datos?.mecanico,o.id,agenda104Duracion(o));
+ if(conf)return aviso("Choque con "+conf.conflicto.matricula+" en "+(conf.conflicto.datos?.elevador||"Sin elevador")+". No se mueve."+(conf.libre?" Siguiente hueco libre: "+pad2(conf.libre.getHours())+":"+pad2(conf.libre.getMinutes())+".":" Sin hueco libre ese día en ese elevador."));
  const antes=o.datos.cita;
  o.datos={...o.datos,cita:iso,cita_fantasma_liberada_at:null};
  o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Cita reprogramada: "+fecha(antes)+" → "+fecha(iso),porque:"Desde Agenda · Vencidas, un toque"}];
- try{await guardar(o);pintar();aviso(o.matricula+" movido a "+fecha(iso)+". Hoy ya está actualizado.",true);}
+ try{await guardar(o);agenda104Registrar("Cita reprogramada · "+fecha(antes)+" → "+fecha(iso),o.matricula);pintar();aviso(o.matricula+" movido a "+fecha(iso)+". Hoy ya está actualizado.",true);}
  catch(e){o.datos={...o.datos,cita:antes};aviso(e.message);}
 };
 function agenda103Datos(citas,ahora=new Date()){
@@ -8336,7 +8579,10 @@ function agendaFila103(o,clase=""){
  const avisoTxt=cf?("No ha llegado · "+cf.minutos+" min · pregunta o libera el elevador"):sp?("Sin pieza: "+(sp.pieza.nombre||"recambio")+" · reclamar o mover cita"):"";
  const avisoClase=cf?"rojo":"ambar";
  const quien=esMecanico()?"":(o.cliente?" · "+o.cliente:"");
- const fila=`<button type="button" class="ag103-fila ${clase}" onclick="abrir('${o.id}')"><span class="ag103-circulo" aria-hidden="true"></span><span><b>${pad2(d.getHours())}:${pad2(d.getMinutes())} · ${esc(o.matricula||"Sin matrícula")} · ${esc(trabajo)}</b><small>${esc(ESTADOS[o.estado]||o.estado||"")}${esc(quien)}</small>${avisoTxt?`<small class="${avisoClase}">${esc(avisoTxt)}</small>`:""}</span><span class="ag103-elev">${esc(o.datos?.elevador||"Sin elevador")}</span></button>`;
+ const duracion=agenda104Duracion(o),fin=new Date(d.getTime()+duracion*60000);
+ const rec=agenda104Recordatorio(o);
+ const mecanicoTxt=!esMecanico()&&o.datos?.mecanico?" · "+o.datos.mecanico:"";
+ const fila=`<button type="button" class="ag103-fila ${clase}" onclick="abrir('${o.id}')"><span class="ag103-circulo" aria-hidden="true"></span><span><b>${pad2(d.getHours())}:${pad2(d.getMinutes())}–${pad2(fin.getHours())}:${pad2(fin.getMinutes())} · ${esc(o.matricula||"Sin matrícula")} · ${esc(trabajo)}</b><small>${esc(ESTADOS[o.estado]||o.estado||"")}${esc(quien)}${esc(mecanicoTxt)} · ${agenda104FmtDuracion(duracion)}</small>${avisoTxt?`<small class="${avisoClase}">${esc(avisoTxt)}</small>`:""}${rec?`<small class="${rec.urgente?"rojo":"ambar"}">${esc(rec.texto)}</small>`:""}<span class="ag104-bloque" aria-hidden="true"><i style="width:${Math.max(8,Math.round(duracion/240*100))}%"></i></span></span><span class="ag103-elev">${esc(o.datos?.elevador||"Sin elevador")}</span></button>`;
  const reprog=clase==="vencida"&&!esMecanico()?`<div class="ag103-reprog-fila"><button type="button" onclick="agendaMover103('${o.id}','hoy')">Hoy tarde</button><button type="button" onclick="agendaMover103('${o.id}','manana')">Mañana</button><button type="button" onclick="agendaMover103('${o.id}','2dias')">En 2 días</button></div>`:"";
  const wa=!esMecanico()?urlWA(o,"Hola "+(o.cliente||"")+", soy de "+nombreTallerVisible(config.nombre)+". Te escribo por tu cita del "+fecha(o.datos.cita)+" con tu "+o.matricula+"."):"";
  const tel=!esMecanico()&&o.telefono?String(o.telefono).replace(/[^+\d]/g,""):"";
@@ -8344,20 +8590,24 @@ function agendaFila103(o,clase=""){
  return fila+reprog+contacto;
 }
 function agendaProximo103(citas){
- const {base,vencidas,dias}=agenda103Datos(citas);
+ const datosAgenda=agenda103Datos(citas),base=datosAgenda.base;
+ const filtro104=agenda104Filtro();
+ const vencidas=datosAgenda.vencidas.filter(o=>agenda104PasaFiltro(o,"vencida",filtro104));
+ const dias=datosAgenda.dias.map(d=>({...d,citas:d.citas.filter(o=>agenda104PasaFiltro(o,"",filtro104))}));
  const lunes=new Date(base);const dow=(base.getDay()+6)%7;lunes.setDate(base.getDate()-dow);
  const semana=[0,1,2,3,4,5,6].map(i=>{const d=new Date(lunes.getTime()+i*86400000);const off=Math.round((d-base)/86400000);const tiene=citas.some(o=>{const x=new Date(o.datos.cita);return x.getFullYear()===d.getFullYear()&&x.getMonth()===d.getMonth()&&x.getDate()===d.getDate()&&cocheAbierto(o);});
   return `<button type="button" class="${off===0?"hoy":""} ${off===agendaOffset?"sel":""}" ${off>=0&&off<=6?`onclick="agendaDia(${off})"`:"disabled"} aria-label="${esc(d.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"}))}">${"LMXJVSD"[i]}<b>${d.getDate()}</b>${tiene?"<i></i>":""}</button>`;}).join("");
  const nombreDia=d=>d.n===0?"Hoy":d.n===1?"Mañana":d.fecha.toLocaleDateString("es-ES",{weekday:"long"});
  const fechaDia=d=>d.fecha.toLocaleDateString("es-ES",{day:"numeric",month:"short"}).replace(".","");
- const rapida=n=>agendaRapida103===n?`<div class="ag103-rapida"><label for="ag103-trabajo">Nombre del trabajo</label><input id="ag103-trabajo" placeholder="Ej.: frenos delanteros" autocomplete="off"><div class="row"><div><label for="ag103-hora">Hora</label><input id="ag103-hora" type="time" value="09:00"></div><div><label for="ag103-elevador">Elevador</label><select id="ag103-elevador"><option>Elevador 1</option><option>Elevador 2</option><option>Sin elevador</option></select></div></div><button type="button" class="ag103-crear" onclick="agendaCrear103()">Crear recepción ese día</button></div>`:"";
+ const rapida=n=>agendaRapida103===n?`<div class="ag103-rapida"><label for="ag103-trabajo">Nombre del trabajo</label><input id="ag103-trabajo" placeholder="Ej.: frenos delanteros" autocomplete="off"><button type="button" class="ag104-voz" onclick="dictarEn('ag103-trabajo',this)">Dictar trabajo</button><p class="ag104-nota">La voz solo escribe el trabajo para que lo revises. No pone precios ni crea la cita sola.</p><div class="row"><div><label for="ag103-hora">Hora</label><input id="ag103-hora" type="time" value="09:00"></div><div><label for="ag103-elevador">Elevador</label><select id="ag103-elevador"><option>Elevador 1</option><option>Elevador 2</option><option>Sin elevador</option></select></div></div><div class="row"><div><label for="ag104-duracion">Duración</label><select id="ag104-duracion"><option value="30">30 min</option><option value="60" selected>1 hora</option><option value="90">1 h 30 min</option><option value="120">2 horas</option><option value="180">3 horas</option><option value="240">4 horas</option></select></div><div><label for="ag104-recordatorio">Recordatorio manual</label><select id="ag104-recordatorio"><option value="0">Sin recordatorio</option><option value="60">1 hora antes</option><option value="1440">1 día antes</option></select></div></div><label for="ag104-limite">Fecha límite (opcional)</label><input id="ag104-limite" type="datetime-local"><button type="button" class="ag103-crear" onclick="agendaCrear103()">Crear recepción ese día</button></div>`:"";
  return `<section class="ag103" aria-label="Agenda de coches por días">
- <div class="ag103-cab"><h2>Próximo</h2><span>${dias[0].citas.length} hoy · ${vencidas.length} vencidas</span></div>
- ${esJefe()?`<div class="ag103-resumen-jefe">${eur(deCent([...vencidas,...dias[0].citas].reduce((sum,o)=>sum+aCent(o.total),0)))} en citas vencidas y de hoy · ${Math.max(0,24-dias[0].citas.filter(o=>["Elevador 1","Elevador 2"].includes(o.datos?.elevador)).length)} huecos de elevador hoy</div>`:""}
+ <div class="ag103-cab"><h2>Próximo</h2><span>${datosAgenda.dias[0].citas.length} hoy · ${datosAgenda.vencidas.length} vencidas</span></div>
+ ${agenda104PremiumHtml(citas,datosAgenda.vencidas,datosAgenda.dias)}
+ ${esJefe()?`<div class="ag103-resumen-jefe">${eur(deCent([...datosAgenda.vencidas,...datosAgenda.dias[0].citas].reduce((sum,o)=>sum+aCent(o.total),0)))} en citas vencidas y de hoy · ${Math.max(0,24-datosAgenda.dias[0].citas.filter(o=>["Elevador 1","Elevador 2"].includes(o.datos?.elevador)).length)} huecos de elevador hoy</div>`:""}
  <div class="ag103-mes">${esc(base.toLocaleDateString("es-ES",{month:"long",year:"numeric"}))}</div>
  <div class="ag103-semana">${semana}</div>
  ${vencidas.length?`<div class="ag103-sec ag103-vencidas"><div class="ag103-sec-cab"><h3>Vencidas <span>${vencidas.length}</span></h3><button type="button" class="ag103-reprog" onclick="agendaReprogramar103()">Reprogramar</button></div>${vencidas.map(o=>agendaFila103(o,"vencida")).join("")}</div>`:""}
- ${dias.map(d=>`<div class="ag103-sec" id="ag103-dia-${d.n}"><div class="ag103-sec-cab"><h3>${esc(fechaDia(d))} · ${esc(nombreDia(d))} <span>${d.citas.length||""}</span></h3>${esMecanico()?"":`<button type="button" class="ag103-mas-dia" aria-label="Nueva cita ${esc(nombreDia(d))}" onclick="agendaNueva103(${d.n})">+</button>`}</div>${d.citas.length?d.citas.map(o=>agendaFila103(o)).join(""):'<div class="ag103-vacio">Sin coches este día.</div>'}${rapida(d.n)}</div>`).join("")}
+ ${dias.map(d=>`<div class="ag103-sec" id="ag103-dia-${d.n}"><div class="ag103-sec-cab"><h3>${esc(fechaDia(d))} · ${esc(nombreDia(d))} <span>${d.citas.length||""}</span></h3>${esMecanico()?"":`<button type="button" class="ag103-mas-dia" aria-label="Nueva cita ${esc(nombreDia(d))}" onclick="agendaNueva103(${d.n})">+</button>`}</div>${d.citas.length?d.citas.map(o=>agendaFila103(o)).join(""):'<div class="ag103-vacio">'+(filtro104==="todos"?"Sin coches este día.":"Nada con este filtro este día.")+'</div>'}${rapida(d.n)}</div>`).join("")}
  ${esMecanico()?"":'<button type="button" class="ag103-fab" aria-label="Nueva cita hoy" onclick="agendaNueva103(0)">+ Nueva cita</button>'}
  </section>`;
 }
@@ -8425,7 +8675,7 @@ function pintarAgenda(){
  <button class="small" id="cita-qr" type="button">QR de cita</button>
  <button class="small" id="cita-wa" type="button">WhatsApp con el enlace</button></div>
  <div id="cita-qr-zona"></div>`:'<p class="sub">Primero crea un coche en Recepción: su enlace personal servirá también para pedir cita.</p>'}
- <details class="ayuda"><summary>Lista completa de citas por elevador</summary>${["Elevador 1","Elevador 2","Sin elevador"].map(e=>`<h3>${e}</h3>${citas.filter(o=>(o.datos.elevador||"Sin elevador")===e).map(o=>`<div class="orden"><b>${fecha(o.datos.cita)}</b> · ${esc(o.matricula)} · ${esc(o.cliente||"")}${o.datos.mecanico?" · "+esc(o.datos.mecanico):""}${o.datos.cita_solicitud?.estado==="confirmada"&&o.datos.cita===o.datos.cita_solicitud.cuando?' <span class="badge blue">Pedida por el cliente</span>':""}${citas.some(x=>x.id!==o.id&&(x.datos.elevador||"Sin elevador")===e&&Math.abs(new Date(x.datos.cita)-new Date(o.datos.cita))<3600000)?' <span class="badge bad">Solapa con otro coche</span>':""}<div class="acciones"><button class="small" onclick="abrir('${o.id}')">Abrir</button></div></div>`).join("")||'<p class="sub">Libre.</p>'}`).join("")}
+ <details class="ayuda"><summary>Lista completa de citas por elevador</summary>${["Elevador 1","Elevador 2","Sin elevador"].map(e=>`<h3>${e}</h3>${citas.filter(o=>(o.datos.elevador||"Sin elevador")===e).map(o=>`<div class="orden"><b>${fecha(o.datos.cita)}</b> · ${esc(o.matricula)} · ${esc(o.cliente||"")}${o.datos.mecanico?" · "+esc(o.datos.mecanico):""}${o.datos.cita_solicitud?.estado==="confirmada"&&o.datos.cita===o.datos.cita_solicitud.cuando?' <span class="badge blue">Pedida por el cliente</span>':""}${citas.some(x=>x.id!==o.id&&e!=="Sin elevador"&&(x.datos.elevador||"Sin elevador")===e&&agenda104Solapan(new Date(o.datos.cita).getTime(),agenda104Duracion(o),new Date(x.datos.cita).getTime(),agenda104Duracion(x)))?' <span class="badge bad">Solapa con otro coche</span>':""}<div class="acciones"><button class="small" onclick="abrir('${o.id}')">Abrir</button></div></div>`).join("")||'<p class="sub">Libre.</p>'}`).join("")}
  <p class="sub">Las citas también se pueden poner al crear la recepción.</p></details></section>`;
  document.querySelectorAll("[data-wa-cita-confirmada]").forEach(b=>b.onclick=()=>{
   const o=ordenes.find(x=>String(x.id)===String(b.dataset.waCitaConfirmada)),sol=o?.datos?.cita_solicitud;

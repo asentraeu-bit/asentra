@@ -13,7 +13,10 @@
 --   - Recepción no puede cambiar precios de un coche ya creado.
 --   - El coste/hora y el margen mínimo no salen en taller_estado público.
 --     Solo el jefe los recibe al abrir su sesión.
---   - Historial por matrícula: recepción ve fecha, km y trabajo, sin importes.
+--   - Historial por matrícula: solo visitas cerradas o entregadas, nunca la
+--     visita abierta actual. Recepción ve fecha, km y trabajo, sin importes.
+--   - Coste de pieza a base: si incluye IVA se quita el 21 % (u otro % de la pieza).
+--     Coste 0, vacío o negativo cuenta como coste que falta.
 --   - Ajustar presupuesto: solo jefe. Deja auditoría y el coche
 --     vuelve a esperar la aprobación del cliente.
 -- ============================================================
@@ -167,7 +170,7 @@ begin
    p_orden := jsonb_set(p_orden, '{piezas}', coalesce((
      select jsonb_agg(
        case when a.p is null then n.p - 'coste'
-            else n.p || jsonb_build_object('coste', a.p->'coste') end
+            else n.p || jsonb_build_object('coste', a.p->'coste', 'coste_con_iva', a.p->'coste_con_iva', 'iva_pct', a.p->'iva_pct') end
        order by n.ord)
      from jsonb_array_elements(coalesce(p_orden->'piezas','[]'::jsonb)) with ordinality as n(p,ord)
      left join jsonb_array_elements(coalesce(v_antes.piezas,'[]'::jsonb)) with ordinality as a(p,ord) using (ord)
@@ -256,7 +259,23 @@ begin
  return v;
 end $$;
 
-create or replace function public.panel_historial_matricula(p_sesion text, p_matricula text) returns jsonb
+-- Coste de pieza pasado a base. 0, vacío o negativo = coste que falta (null).
+-- Si coste_con_iva es falso, el importe ya es base. Si es verdadero o no viene
+-- marcado, se trata como con IVA (así se apuntan hoy los precios de proveedor)
+-- y se quita el IVA de la pieza, 21 % si no hay otro porcentaje.
+create or replace function public.coste_pieza_base(p jsonb) returns numeric
+language plpgsql immutable as $$
+declare v numeric; v_iva numeric;
+begin
+ v := nullif(p->>'coste','')::numeric;
+ if v is null or v <= 0 then return null; end if;
+ if coalesce((p->>'coste_con_iva')::boolean, true) is not true then return round(v, 2); end if;
+ v_iva := coalesce(nullif(p->>'iva_pct','')::numeric, 21);
+ if v_iva < 0 then v_iva := 21; end if;
+ return round(v / (1 + v_iva/100), 2);
+end $$;
+
+create or replace function public.panel_historial_matricula(p_sesion text, p_matricula text, p_orden_id uuid default null) returns jsonb
 language plpgsql security definer set search_path=public,extensions as $$
 declare u record; v_mat text;
 begin
@@ -267,6 +286,8 @@ begin
  return coalesce((
    select jsonb_agg(jsonb_build_object(
      'id', o.id,
+     'estado', o.estado,
+     'cerrada', true,
      'cuando', coalesce(o.datos->>'cerrado_at', o.created_at),
      'km', o.datos->>'km',
      'trabajo', coalesce(o.averia, ''),
@@ -276,6 +297,8 @@ begin
    ) order by o.created_at desc)
    from ordenes o
    where upper(regexp_replace(coalesce(o.matricula,''), '[^A-Za-z0-9]', '', 'g')) = v_mat
+     and (p_orden_id is null or o.id <> p_orden_id)
+     and (o.estado = 'entregado' or coalesce(o.datos->>'cerrado_at','') <> '')
  ), '[]'::jsonb);
 end $$;
 
@@ -329,7 +352,8 @@ grant execute on function public.taller_estado() to anon, authenticated;
 grant execute on function public.panel_sesion(text) to anon, authenticated;
 grant execute on function public.panel_listar(text) to anon, authenticated;
 grant execute on function public.panel_guardar_orden(text, jsonb) to anon, authenticated;
-grant execute on function public.panel_historial_matricula(text, text) to anon, authenticated;
+grant execute on function public.panel_historial_matricula(text, text, uuid) to anon, authenticated;
+grant execute on function public.coste_pieza_base(jsonb) to anon, authenticated;
 grant execute on function public.panel_ajustar_presupuesto(text, uuid, numeric) to anon, authenticated;
 revoke all on function public.orden_sin_costes(public.ordenes) from public, anon, authenticated;
 

@@ -2382,6 +2382,12 @@ body.modo-taller .toast-deshacer button,body.en-mecanico .toast-deshacer button{
 .cliente96-tarea{flex-wrap:wrap}
 .cliente96-tarea .precio{white-space:normal;max-width:100%;text-align:left}
 .cliente96-tarea .precio small{display:block;margin-top:2px}
+.margen111{display:block;margin-top:4px;font-size:12.5px;font-weight:700}
+.margen111.rojo{color:var(--red,#B42318)}
+.margen111.ambar{color:var(--orange,#B54708)}
+.margen111-linea{margin:8px 0;font-size:14px;font-weight:650}
+.margen111-falta{margin:8px 0 0;font-size:13px;color:var(--text-2,#4B5563)}
+.margen111-falta button{margin-left:6px}
 
 </style></head><body><div class="wrap">
 <header><div class="logo"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
@@ -3148,6 +3154,7 @@ window.abrirAlbaran=(cocheId)=>{
    <div><label>Referencia</label><input data-c="referencia" value="${esc(x.referencia||"")}"></div>
    <div><label>Cantidad</label><input data-c="cantidad" inputmode="decimal" value="${esc(x.cantidad??1)}"></div>
    <div><label>Coste total línea €</label><input data-c="precio" inputmode="decimal" value="${esc(String(x.precio??"").replace(".",","))}"></div>
+   <label class="check"><input data-c="coniva" type="checkbox" checked><span>Este coste incluye IVA</span></label>
    <button class="small" type="button" onclick="this.closest('[data-alb]').remove()">Quitar</button></div></div>`).join("")}</div>
   <p><button class="primary" id="alb-confirmar" type="button">✓ Confirmar: entra en Piezas</button></p>`;
   sal.querySelector("#alb-confirmar").onclick=async(ev)=>{
@@ -3158,11 +3165,12 @@ window.abrirAlbaran=(cocheId)=>{
     nombre:el.querySelector('[data-c="nombre"]').value.trim(),
     referencia:el.querySelector('[data-c="referencia"]').value.trim().toUpperCase(),
     cantidad:Number(String(el.querySelector('[data-c="cantidad"]').value).replace(",","."))||1,
-    precio:importe(el.querySelector('[data-c="precio"]').value)})).filter(x=>x.nombre);
+    precio:importe(el.querySelector('[data-c="precio"]').value),
+    conIva:!!el.querySelector('[data-c="coniva"]')?.checked})).filter(x=>x.nombre);
    if(!items.length)return aviso("No hay piezas que guardar.");
    ev.currentTarget.disabled=true;
    o.piezas=[...(o.piezas||[]),...items.map(x=>({id:crypto.randomUUID(),nombre:x.nombre,referencia:x.referencia,cantidad:x.cantidad,
-    zona:zonaSugerida(x.nombre),lado:"",ubicacion:"",foto:"",condicion:"nueva",coste:x.precio,proveedor:prov,
+    zona:zonaSugerida(x.nombre),lado:"",ubicacion:"",foto:"",condicion:"nueva",coste:x.precio,coste_con_iva:x.conIva!==false,iva_pct:21,proveedor:prov,
     fecha_pedida:null,fecha_prometida:null,fecha_llegada:new Date().toISOString().slice(0,10),estado:"recibida",tarea:null,
     creada_at:new Date().toISOString(),origen:"albaran"}))];
    o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Albarán confirmado: "+items.length+" pieza(s) recibida(s)",porque:prov||"sin proveedor"}];
@@ -3599,7 +3607,7 @@ if(tokenCliente){document.body.classList.add("vista-cliente","sin-nav");vistaCli
 
 async function arranque(){
  try{await cargarColaIDB();}catch(e){}
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=110",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=111",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -3655,6 +3663,9 @@ async function guardar(o,opciones={}){
  pintarCambioLocal();
  if(typeof modoDemo!=="undefined"&&modoDemo){if(window.__demoEstado)window.__demoEstado.ordenes=ordenes;recordarOrdenesEstables();if(!sensible&&!opciones.sinDeshacer&&antes)ofrecerDeshacer(o,antes);return o;}
  if(esMecanico())throw new Error("El mecánico actúa desde su pantalla de tareas. Vuelve a Mis tareas y pulsa el botón de la tarea.");
+ if(esRecepcion()&&o.id){const previa=ordenesEstables.find(x=>String(x.id)===String(o.id));
+  if(previa&&(previa.lineas||[]).some((l,i)=>aCent(l.precio)!==aCent(o.lineas?.[i]?.precio))||(previa&&(o.lineas||[]).length!==(previa.lineas||[]).length))
+   throw new Error("Recepción no puede cambiar precios. Pídeselo al jefe.");}
  if(!o.id&&o.token){const ya=ordenes.find(x=>x.token===o.token&&x!==o&&!String(x.id||"").startsWith("offline-"));if(ya&&ya.id)return ya;}
  if(!navigator.onLine){const c=encolarOrden(o);if(!sensible&&!opciones.sinDeshacer&&antes)ofrecerDeshacer(c,antes);return c;}
  try{const envio={...o};delete envio._base_updated_at;if(String(envio.id||"").startsWith("offline-"))delete envio.id;
@@ -3812,7 +3823,7 @@ function configComercial(configuracion){
   plan_plus_llamadas:!!c.plan_plus_llamadas,
   resena_google_url:urlResenaValida(c.resena_google_url),enlace_dias:Math.min(365,Math.max(0,Math.round(Number(c.enlace_dias)||0))),
   correo_jefe:emailValido(c.correo_jefe)?String(c.correo_jefe).trim():"",
-  bizum_taller:bizumTaller91(c.bizum_taller),proveedor_llamadas:String(c.proveedor_llamadas||"Sinfonai").trim()||"Sinfonai",coste_dia_parado:Math.max(0,Number(String(c.coste_dia_parado??0).replace(",","."))||0),horas_enfriamiento:Math.min(168,Math.max(1,Number(c.horas_enfriamiento)||4)),feed_activo:c.feed_activo!==false};
+  bizum_taller:bizumTaller91(c.bizum_taller),proveedor_llamadas:String(c.proveedor_llamadas||"Sinfonai").trim()||"Sinfonai",coste_dia_parado:Math.max(0,Number(String(c.coste_dia_parado??0).replace(",","."))||0),horas_enfriamiento:Math.min(168,Math.max(1,Number(c.horas_enfriamiento)||4)),feed_activo:c.feed_activo!==false,coste_hora_interno:c.coste_hora_interno==null||c.coste_hora_interno===""?"":Math.max(0,Number(String(c.coste_hora_interno).replace(",","."))||0),margen_minimo_pct:c.margen_minimo_pct==null||c.margen_minimo_pct===""?15:Math.min(90,Math.max(0,Number(String(c.margen_minimo_pct).replace(",","."))||0))};
 }
 const PROVEEDORES_PIEZAS=[
  {id:"adparts",nombre:"AD Parts",zona:"espana",pais:"España",tipo:"Grupo distribuidor oficial",url:"https://www.adparts.com/",nota:"España · grupo distribuidor oficial. Precio y stock con tu cuenta local AD."},
@@ -5093,7 +5104,7 @@ window.elegirPrecioPublico=async(id,i,j)=>{
   stock:x.stock||"",url:urlCompraValida(x.url),actualizada_at:x.consultada_at||new Date().toISOString(),
   fuente:x.fuente||x.proveedor,publico:true,exacta:!!x.exacta};
  p.ofertas=[...(p.ofertas||[]).filter(y=>String(y.proveedor||"").toLowerCase()!==x.proveedor.toLowerCase()),oferta];
- p.proveedor=x.proveedor;p.coste=deCent(totalOfertaCent(oferta));
+ p.proveedor=x.proveedor;p.coste=deCent(totalOfertaCent(oferta));p.coste_con_iva=true;p.iva_pct=21;
  const sugerido=precioSugeridoCliente(p.coste);
  p.oferta_elegida={proveedor:x.proveedor,total:p.coste,url:oferta.url,cuando:new Date().toISOString(),publico:true,
   exacta:!!x.exacta,margen_pct:margenPiezas(),precio_sugerido_cliente:sugerido};
@@ -5299,7 +5310,7 @@ window.elegirOfertaPieza=async(id,i,j)=>{
  const o=ordenes.find(x=>x.id===id),p=o?.piezas?.[i],x=ofertasOrdenadas(p)[j];if(!o||!p||!x)return;
  if(x.exacta===false&&!confirmarEquivalente(x,p.referencia||""))return;
  if(!confirmarEnvioNoPublicado(x))return;
- p.proveedor=x.proveedor;p.coste=deCent(x.totalCent);p.oferta_elegida={proveedor:x.proveedor,total:p.coste,url:x.url,cuando:new Date().toISOString()};
+ p.proveedor=x.proveedor;p.coste=deCent(x.totalCent);p.coste_con_iva=true;p.iva_pct=21;p.oferta_elegida={proveedor:x.proveedor,total:p.coste,url:x.url,cuando:new Date().toISOString()};
  if(x.plazo_dias&&piezaBloquea(p)){const f=new Date();f.setDate(f.getDate()+Number(x.plazo_dias));p.fecha_prometida=f.toISOString().slice(0,10);}
  o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Proveedor elegido para "+p.nombre+": "+x.proveedor, porque:eur(p.coste)+(x.envio==null?" sin envío publicado":" con envío")+"; compra manual"}];
  try{await guardar(o);pintar();aviso("Elegida "+x.proveedor+". Abre el enlace para comprar; Asentra no compra sola.",true);}catch(e){aviso(e.message);}
@@ -5390,7 +5401,7 @@ function tarjetaPieza(o,p,i,enGlobal=true){
    ${datoPieza("Prometida",p.fecha_prometida?fechaCorta(p.fecha_prometida)+(piezaRetrasada(p)?" · retraso":piezaLlegaHoy(p)?" · hoy":""):"Sin fecha",piezaBloquea(p)&&!p.fecha_prometida)}
    ${datoPieza("Llegada",p.fecha_llegada?fechaCorta(p.fecha_llegada):"—")}
    ${datoPieza("Cantidad",String(Number(p.cantidad)||1))}
-   ${datoPieza("Coste",p.coste?eur(p.coste):"—")}
+   ${esJefe()?datoPieza("Coste",p.coste?eur(p.coste)+(costeIncluyeIva(p)?" con IVA":" sin IVA"):"—"):""}
    ${p.precio_cliente_sin_iva?datoPieza("Precio al cliente",eur(p.precio_cliente_sin_iva)+" sin IVA · "+eur(deCent(Math.round(aCent(p.precio_cliente_sin_iva)*1.21)))+" con IVA"):""}
    ${esDevolucion(p)?datoPieza("Abono proveedor",p.abono_importe?eur(p.abono_importe)+" · sin confirmar":"Sin importe · sin confirmar",!p.abono_importe):""}
    ${esDevolucion(p)?datoPieza("Límite devolución",p.devolucion_limite?fechaCorta(p.devolucion_limite):"Sin fecha límite",avisoDevolucion(p)):""}
@@ -6276,6 +6287,8 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
  const bandeja=[...activos].sort((a,b)=>{
   const pa=siguienteAccion(a).prioridad,pb=siguienteAccion(b).prioridad;
   if(pa!==pb)return pa-pb;
+  const pm=typeof ordenMargenSecundario==="function"?ordenMargenSecundario(a,b):0;
+  if(pm)return pm;
   const ia=impactoParado89(a),ib=impactoParado89(b);
   if(ib!==ia)return ib-ia;
   return new Date(a.created_at||a.updated_at||0)-new Date(b.created_at||b.updated_at||0);
@@ -7765,7 +7778,7 @@ function pintarDetalle(){
  ${esCochePruebaInfoCoche(o)?'<div class="banner-prueba on" role="alert"><b>InfoCoche en pruebas: coche de ejemplo</b>El VIN de ejemplo no es real: no se guarda ni se usa para pedir piezas. Para un coche real, crea su ficha con su matrícula y escanea su VIN.</div>':""}
  ${flujo.cerrado?`<div class="cierre-ok"><div class="check-grande">✓</div><div><b>Coche entregado</b><span>Cobrado, resumen emitido (documento interno) y datos listos para tu gestor. Buen trabajo.</span></div></div>`:""}
  <button type="button" id="accion-principal" class="ficha-principal ${clasePrincipal}">${esc(textoPrincipal)}</button>
- ${cocheEnMarcha90(o)?`<button type="button" class="imprevisto90-btn" onclick="abrirImprevisto90('${o.id}')">Añadir imprevisto · foto y precio</button>`:""}
+ ${esJefe()&&cocheEnMarcha90(o)?`<button type="button" class="imprevisto90-btn" onclick="abrirImprevisto90('${o.id}')">Añadir imprevisto · foto y precio</button>`:""}
  ${bloqueBizum91(o,faltaCobro,tel)}
  ${bloqueDineroCoche(o)}
  <p class="ficha-ayuda">${esc(ayudaPaso)}${o.factura_numero?" Resumen "+esc(o.factura_numero)+" (no es una factura fiscal).":""}</p>
@@ -7935,7 +7948,10 @@ function pintarDetalle(){
  <div><label>Lado</label><select id="piezalado"><option value="">Sin lado</option>
   ${LADOS_PIEZA.filter(Boolean).map(z=>`<option value="${z}">${z}</option>`).join("")}</select></div></div>
  <div class="row"><div><label>Proveedor</label><input id="proveedor" placeholder="Ej.: Recambios Martín"></div>
- <div><label>Coste €</label><input id="piezacoste" inputmode="decimal" placeholder="0"></div></div>
+ ${esJefe()?`<div><label>Coste €</label><input id="piezacoste" inputmode="decimal" placeholder="0"></div>`:"<div></div>"}</div>
+ ${esJefe()?`<label class="check"><input type="checkbox" id="piezacosteiva" checked><span>Coste con IVA</span></label>
+ <div><label>IVA del coste (%)</label><input id="piezaivapct" inputmode="decimal" value="21"></div>
+ <p class="sub">Si el coste incluye IVA, el margen lo pasa a base con este porcentaje. Por defecto 21 %, como los precios de proveedor. Si el albarán ya venía sin IVA, desmarca la casilla.</p>`:""}
  <div class="row"><div><label>Fecha prometida</label><input id="fechapieza" type="date"></div>
  <div><label>Fecha de llegada</label><input id="fechallegadapieza" type="date"></div></div>
  <label>Dónde está guardada en el taller</label>
@@ -8740,6 +8756,8 @@ function pintarDetalle(){
   campoPieza("piezacondicion").value=p.condicion||"nueva";campoPieza("piezaestado").value=p.estado||"pendiente";
   campoPieza("piezazona").value=p.zona||"";campoPieza("piezalado").value=p.lado||"";
   campoPieza("proveedor").value=p.proveedor||"";campoPieza("piezacoste").value=p.coste||"";
+  if(campoPieza("piezacosteiva"))campoPieza("piezacosteiva").checked=costeIncluyeIva(p);
+  if(campoPieza("piezaivapct"))campoPieza("piezaivapct").value=String(p.iva_pct??21);
   campoPieza("fechapieza").value=p.fecha_prometida||"";campoPieza("fechallegadapieza").value=p.fecha_llegada||"";
   campoPieza("piezaubicacion").value=p.ubicacion||"";
   campoPieza("piezadevolver").checked=esDevolucion(p);campoPieza("piezaabono").value=p.abono_importe||"";
@@ -8781,7 +8799,9 @@ function pintarDetalle(){
   const pieza={...(anterior||{}),id:anterior?.id||crypto.randomUUID(),nombre,
    referencia:campoPieza("piezaref").value.trim().toUpperCase(),condicion,estado,
    zona:campoPieza("piezazona").value||zonaSugerida(nombre),lado:campoPieza("piezalado").value,
-   proveedor:campoPieza("proveedor").value.trim(),coste:importe(campoPieza("piezacoste").value),
+   proveedor:campoPieza("proveedor").value.trim(),coste:importe(campoPieza("piezacoste")?.value),
+   coste_con_iva:campoPieza("piezacosteiva")?campoPieza("piezacosteiva").checked:true,
+   iva_pct:campoPieza("piezaivapct")?Math.max(0,Number(String(campoPieza("piezaivapct").value).replace(",","."))||0):21,
    fecha_pedida:anterior?.fecha_pedida||(["pedida","en_camino","recibida","instalada"].includes(estado)?hoyISO():null),
    fecha_prometida:campoPieza("fechapieza").value||null,fecha_llegada:fechaLlegada,
    ubicacion:campoPieza("piezaubicacion").value.trim()||(estado==="instalada"?"En el coche":""),
@@ -9458,6 +9478,11 @@ function pintarAjustes(){
  <label class="check"><input type="checkbox" id="plan-plus-llamadas" ${configComercial(config).plan_plus_llamadas?"checked":""}><span>Plan Plus de llamadas activado manualmente por el jefe</span></label>
  <p class="sub">Proveedor: Sinfonai. <span id="estado-sinfonai">Comprobando servidor…</span> Activación manual: Asentra no cobra ni comprueba ningún pago en el servidor; encenderlo solo permite pedir llamadas, que consumen el saldo/minutos de Sinfonai. La clave vive solo en el servidor, nunca aquí. Cada coche necesita permiso del cliente.</p>
  <h3>Dinero: coche parado y presupuestos fríos</h3>
+ <div class="row"><div><label>Coste interno por hora (€, sin IVA)</label>
+ <input id="coste-hora-interno" inputmode="decimal" value="${esc(configComercial(config).coste_hora_interno||"")}" placeholder="Ej.: 22"></div>
+ <div><label>Margen mínimo (%)</label>
+ <input id="margen-minimo" inputmode="decimal" value="${esc(configComercial(config).margen_minimo_pct)}" placeholder="15"></div></div>
+ <p class="sub">El margen usa el presupuesto sin IVA menos el coste de piezas y las horas de la ficha por este coste/hora. Si falta un dato, no se inventa el margen. Por debajo del mínimo sale en ámbar; si es negativo, en rojo.</p>
  <div class="row"><div><label>Coste de un coche parado (€/día)</label>
  <input id="coste-dia-parado" inputmode="decimal" value="${configComercial(config).coste_dia_parado||""}" placeholder="Ej.: 60"></div>
  <div><label>Avisar presupuesto sin respuesta tras (horas)</label>
@@ -9569,7 +9594,9 @@ function pintarAjustes(){
    plan_plus_llamadas:planPlusNuevo,
    resena_google_url:resenaUrl,enlace_dias:Math.min(365,Math.max(0,Math.round(Number(document.getElementById("enlace-dias").value)||0))),
    correo_jefe:"",bizum_taller:bizumTaller,
-   proveedor_llamadas:"Sinfonai",feed_activo:document.getElementById("feed-activo").checked,coste_dia_parado:Math.max(0,Number(document.getElementById("coste-dia-parado").value.replace(",","."))||0),horas_enfriamiento:Math.min(168,Math.max(1,Number(document.getElementById("horas-enfriamiento").value)||4))};
+   proveedor_llamadas:"Sinfonai",feed_activo:document.getElementById("feed-activo").checked,coste_dia_parado:Math.max(0,Number(document.getElementById("coste-dia-parado").value.replace(",","."))||0),horas_enfriamiento:Math.min(168,Math.max(1,Number(document.getElementById("horas-enfriamiento").value)||4)),
+   coste_hora_interno:document.getElementById("coste-hora-interno")?.value.trim()===""?"":Math.max(0,Number(String(document.getElementById("coste-hora-interno").value).replace(",","."))||0),
+   margen_minimo_pct:Math.min(90,Math.max(0,Number(String(document.getElementById("margen-minimo")?.value||"15").replace(",","."))||0))};
   const nombreTaller=validarNombreTaller(document.getElementById("nombre").value);
   config=await rpc("panel_guardar_config",{p_sesion:sesion,p_nombre:nombreTaller,p_modulos:modulos});
   document.getElementById("subtitulo").textContent=nombreTallerVisible(config.nombre)+" · fácil y rápido";pintar();aviso("Ajustes guardados.",true);
@@ -9794,27 +9821,70 @@ function usuarioDemo(rol){
  if(rol==="recepcion")return{id:"demo-r1",nombre:"Laura",rol:"recepcion"};
  return{id:"demo-j1",nombre:"Demo",rol:"jefe",es_pin_jefe:true};
 }
+function configDemoPublica(cfg){
+ const c=JSON.parse(JSON.stringify(cfg||{}));
+ if(c.modulos?.comercial){delete c.modulos.comercial.coste_hora_interno;delete c.modulos.comercial.margen_minimo_pct;}
+ return c;
+}
+function filtrarOrdenesDemo(est){
+ const rol=est.rol||"jefe";
+ if(rol==="jefe")return est.ordenes;
+ if(rol==="recepcion")return est.ordenes.map(o=>{
+  const c=JSON.parse(JSON.stringify(o));
+  if(c.datos){delete c.datos.horas;delete c.datos.coste_hora;}
+  c.piezas=(c.piezas||[]).map(p=>{const q={...p};delete q.coste;delete q.ofertas;delete q.oferta_elegida;return q;});
+  return c;
+ });
+ return est.ordenes.filter(o=>(o.lineas||[]).some(l=>String(l.asignado_id||"")=== "demo-m1"||o.datos?.mecanico_id==="demo-m1")).map(o=>({
+  id:o.id,token:"",taller:o.taller,matricula:o.matricula,cliente:o.cliente,telefono:"",averia:o.averia,
+  lineas:(o.lineas||[]).map(l=>({concepto:l.concepto,precio:0,aprobada:!!l.aprobada,estado_tarea:l.estado_tarea||"pendiente",asignado_id:l.asignado_id,asignado_nombre:l.asignado_nombre})),
+  base:0,iva:0,total:0,estado:o.estado,pagos:[],historial:[],piezas:(o.piezas||[]).map(p=>({nombre:p.nombre,estado:p.estado,referencia:p.referencia,tarea:p.tarea})),
+  datos:{vehiculo:o.datos?.vehiculo,km:o.datos?.km,mecanico:o.datos?.mecanico,mecanico_id:o.datos?.mecanico_id,elevador:o.datos?.elevador},
+  created_at:o.created_at,updated_at:o.updated_at
+ }));
+}
 function datosDemo(){
  const hoy=new Date().toISOString();
  return {
   rol:"jefe",
-  config:{nombre:"Talleres Ribera",pin_creado:true,modulos:{agenda:true,fichaje:true,rentabilidad:true,seguros:true,comercial:{feed_activo:true,coste_dia_parado:55}}},
+  config:{nombre:"Talleres Ribera",pin_creado:true,modulos:{agenda:true,fichaje:true,rentabilidad:true,seguros:true,comercial:{feed_activo:true,coste_dia_parado:55,coste_hora_interno:22,margen_minimo_pct:15}}},
   ordenes:[
    demoOrden({id:"demo-1",matricula:"4821KLM",cliente:"María García",averia:"Ruido al frenar",estado:"recepcion",base:0,iva:0,total:0,lineas:[{concepto:"Diagnosis de frenos",precio:0,aprobada:false,requiere_aprobacion:true,estado_tarea:"pendiente"}],piezas:[],datos:{vehiculo:{marca:"Seat",modelo:"León",ano:"2018"}}}),
    demoOrden({id:"demo-2",matricula:"7390BDF",cliente:"Javier Ortega",averia:"Embrague",estado:"presupuesto_listo",base:640,iva:134.4,total:774.4,lineas:[{concepto:"Kit de embrague",precio:640,aprobada:false,requiere_aprobacion:true,estado_tarea:"pendiente"}],datos:{presupuesto_enviado_at:"2026-12-30T10:00:00.000Z",vehiculo:{marca:"Volkswagen",modelo:"Golf",ano:"2016"}}}),
    demoOrden({id:"demo-3",matricula:"2156NPR",cliente:"Lucía Méndez",averia:"Pastillas",estado:"esperando_pieza",base:186,iva:39.06,total:225.06,lineas:[{concepto:"Pastillas delanteras",precio:186,aprobada:true,estado_tarea:"pendiente",asignado_id:"demo-m1",asignado_nombre:"Raúl"}],piezas:[{nombre:"Pastillas delanteras",estado:"pedida",referencia:"GDB1330",proveedor:"AD Parts",cantidad:1,fecha_prometida:"2027-01-03",tarea:0}],datos:{vehiculo:{marca:"Renault",modelo:"Clio",ano:"2019"},mecanico_id:"demo-m1",mecanico:"Raúl"}}),
    demoOrden({id:"demo-4",matricula:"9044HKT",cliente:"Andrés Vidal",averia:"Distribución",estado:"en_reparacion",base:520,iva:109.2,total:629.2,lineas:[{concepto:"Kit de distribución",precio:520,aprobada:true,estado_tarea:"en_curso",asignado_id:"demo-m1",asignado_nombre:"Raúl"}],datos:{vehiculo:{marca:"Peugeot",modelo:"308",ano:"2017"},mecanico_id:"demo-m1",mecanico:"Raúl",elevador:"Elevador 1"}}),
    demoOrden({id:"demo-5",matricula:"1688SWZ",cliente:"Carmen Ruiz",averia:"Aceite y filtros",estado:"listo",base:98,iva:20.58,total:118.58,pagado:0,lineas:[{concepto:"Aceite y filtros",precio:98,aprobada:true,estado_tarea:"hecha",terminada_at:hoy,asignado_id:"demo-m1",asignado_nombre:"Raúl"}],datos:{vehiculo:{marca:"Toyota",modelo:"Yaris",ano:"2020"}}}),
-   demoOrden({id:"demo-6",matricula:"5510CJM",cliente:"Pablo Serrano",averia:"Revisión",estado:"entregado",base:75,iva:15.75,total:90.75,pagado:90.75,pagos:[{importe:90.75,cuando:hoy,metodo:"tarjeta"}],lineas:[{concepto:"Revisión",precio:75,aprobada:true,estado_tarea:"hecha"}],datos:{cerrado_at:hoy,vehiculo:{marca:"Ford",modelo:"Focus",ano:"2015"}}})
+   demoOrden({id:"demo-6",matricula:"5510CJM",cliente:"Pablo Serrano",averia:"Revisión",estado:"entregado",base:75,iva:15.75,total:90.75,pagado:90.75,pagos:[{importe:90.75,cuando:hoy,metodo:"tarjeta"}],lineas:[{concepto:"Revisión",precio:75,aprobada:true,estado_tarea:"hecha"}],datos:{cerrado_at:hoy,km:"142000",vehiculo:{marca:"Ford",modelo:"Focus",ano:"2015"}}}),
+   demoOrden({id:"demo-rojo",matricula:"3044LKS",cliente:"Nuria Campos",telefono:"600111222",averia:"Caja de cambios",estado:"en_reparacion",base:380,iva:79.8,total:459.8,lineas:[{concepto:"Reparación de caja de cambios",precio:380,aprobada:true,estado_tarea:"en_curso",asignado_id:"demo-m1",asignado_nombre:"Raúl"}],piezas:[{nombre:"Kit caja de cambios",estado:"instalada",coste:290,coste_con_iva:false,iva_pct:21,cantidad:1,tarea:0}],datos:{horas:5,km:"98000",vehiculo:{marca:"Seat",modelo:"Ibiza",ano:"2014"},mecanico_id:"demo-m1",mecanico:"Raúl"}}),
+   demoOrden({id:"demo-ambar",matricula:"7712MNB",cliente:"Hugo Prieto",averia:"Embrague",estado:"en_reparacion",base:400,iva:84,total:484,lineas:[{concepto:"Embrague",precio:400,aprobada:true,estado_tarea:"en_curso",asignado_id:"demo-m1",asignado_nombre:"Raúl"}],piezas:[{nombre:"Kit de embrague",estado:"instalada",coste:300,coste_con_iva:false,iva_pct:21,cantidad:1,tarea:0}],datos:{horas:2,km:"121000",vehiculo:{marca:"Opel",modelo:"Corsa",ano:"2016"},mecanico_id:"demo-m1",mecanico:"Raúl"}}),
+   demoOrden({id:"demo-sano",matricula:"2290KPT",cliente:"Elena Soto",averia:"Distribución",estado:"en_reparacion",base:500,iva:105,total:605,lineas:[{concepto:"Distribución",precio:500,aprobada:true,estado_tarea:"en_curso",asignado_id:"demo-m1",asignado_nombre:"Raúl"}],piezas:[{nombre:"Kit distribución",estado:"instalada",coste:180,coste_con_iva:false,iva_pct:21,cantidad:1,tarea:0}],datos:{horas:5,km:"87000",vehiculo:{marca:"Kia",modelo:"Ceed",ano:"2018"},mecanico_id:"demo-m1",mecanico:"Raúl"}}),
+   demoOrden({id:"demo-falta",matricula:"6401RVT",cliente:"Mario León",averia:"Turbo",estado:"en_reparacion",base:620,iva:130.2,total:750.2,lineas:[{concepto:"Turbo",precio:620,aprobada:true,estado_tarea:"en_curso",asignado_id:"demo-m1",asignado_nombre:"Raúl"}],piezas:[{nombre:"Turbo",estado:"recibida",cantidad:1,tarea:0}],datos:{horas:3,km:"156000",vehiculo:{marca:"Audi",modelo:"A3",ano:"2013"},mecanico_id:"demo-m1",mecanico:"Raúl"}}),
+   demoOrden({id:"demo-iva",matricula:"1188CVP",cliente:"Sofía Navarro",averia:"Alternador",estado:"en_reparacion",base:250,iva:52.5,total:302.5,lineas:[{concepto:"Alternador",precio:250,aprobada:true,estado_tarea:"en_curso",asignado_id:"demo-m1",asignado_nombre:"Raúl"}],piezas:[{nombre:"Alternador",estado:"instalada",coste:121,coste_con_iva:true,iva_pct:21,cantidad:1,tarea:0}],datos:{horas:5,km:"99000",vehiculo:{marca:"Seat",modelo:"León",ano:"2015"},mecanico_id:"demo-m1",mecanico:"Raúl"}}),
+   demoOrden({id:"demo-cero",matricula:"5520DHJ",cliente:"Iván Mora",averia:"Radiador",estado:"en_reparacion",base:300,iva:63,total:363,lineas:[{concepto:"Radiador",precio:300,aprobada:true,estado_tarea:"en_curso",asignado_id:"demo-m1",asignado_nombre:"Raúl"}],piezas:[{nombre:"Radiador",estado:"recibida",coste:0,coste_con_iva:true,cantidad:1,tarea:0}],datos:{horas:2,km:"110000",vehiculo:{marca:"Renault",modelo:"Megane",ano:"2012"},mecanico_id:"demo-m1",mecanico:"Raúl"}}),
+   demoOrden({id:"demo-hist",matricula:"5510CJM",cliente:"Pablo Serrano",telefono:"600123123",averia:"Frenos",estado:"en_reparacion",base:210,iva:44.1,total:254.1,lineas:[{concepto:"Pastillas y discos",precio:210,aprobada:true,estado_tarea:"en_curso",asignado_id:"demo-m1",asignado_nombre:"Raúl"}],piezas:[{nombre:"Discos",estado:"instalada",coste:80,coste_con_iva:false,cantidad:1,tarea:0}],datos:{horas:2,km:"148500",vehiculo:{marca:"Ford",modelo:"Focus",ano:"2015"},mecanico_id:"demo-m1",mecanico:"Raúl"},created_at:"2027-01-02T08:00:00.000Z"}),
+   demoOrden({id:"demo-hist-abierta",matricula:"5510CJM",cliente:"Pablo Serrano",averia:"Diagnosis abierta",estado:"recepcion",base:0,iva:0,total:0,lineas:[{concepto:"Diagnosis",precio:0,aprobada:false,requiere_aprobacion:true,estado_tarea:"pendiente"}],datos:{km:"148800",vehiculo:{marca:"Ford",modelo:"Focus",ano:"2015"}},created_at:"2027-01-01T08:00:00.000Z"}),
+   demoOrden({id:"demo-hist-1",matricula:"5510CJM",cliente:"Pablo Serrano",averia:"Aceite",estado:"entregado",base:90,iva:18.9,total:108.9,pagado:108.9,pagos:[{importe:108.9,cuando:"2026-06-12T10:00:00.000Z",metodo:"tarjeta"}],lineas:[{concepto:"Aceite y filtro",precio:90,aprobada:true,estado_tarea:"hecha"}],datos:{cerrado_at:"2026-06-12T10:00:00.000Z",km:"131200",vehiculo:{marca:"Ford",modelo:"Focus",ano:"2015"}},created_at:"2026-06-12T08:00:00.000Z"})
   ]
  };
 }
 function rpcDemo(nombre,args){
  if(!window.__demoEstado)window.__demoEstado=datosDemo();
  const est=window.__demoEstado;
- if(nombre==="taller_estado")return est.config;
- if(nombre==="panel_sesion")return{usuario:usuarioDemo(est.rol||"jefe"),taller:est.config};
- if(nombre==="panel_listar")return est.ordenes;
+ if(nombre==="taller_estado")return configDemoPublica(est.config);
+ if(nombre==="panel_sesion")return{usuario:usuarioDemo(est.rol||"jefe"),taller:(est.rol||"jefe")==="jefe"?est.config:configDemoPublica(est.config)};
+ if(nombre==="panel_listar")return filtrarOrdenesDemo(est);
+ if(nombre==="panel_historial_matricula"){
+  const mat=normMatricula(args.p_matricula);
+  const rol=est.rol||"jefe";
+  if(rol==="mecanico")return[];
+  return est.ordenes.filter(o=>normMatricula(o.matricula)===mat&&(o.estado==="entregado"||o.datos?.cerrado_at)).map(o=>({id:o.id,estado:o.estado,cerrada:true,cuando:o.datos?.cerrado_at||o.created_at,km:o.datos?.km||"",trabajo:o.averia||"",lineas:(o.lineas||[]).map(l=>l.concepto),base:rol==="jefe"?o.base:null,total:rol==="jefe"?o.total:null}));
+ }
+ if(nombre==="panel_ajustar_presupuesto"){
+  if((est.rol||"jefe")!=="jefe")throw new Error("Solo el jefe puede ajustar el presupuesto");
+  const o=est.ordenes.find(x=>String(x.id)===String(args.p_orden_id));
+  if(!o)throw new Error("Coche no encontrado");
+  return o;
+ }
  if(nombre==="mecanicos_listar")return[{id:"demo-m1",nombre:"Raúl"}];
  if(nombre==="empleados_listar")return[
   {id:"demo-j1",nombre:"Demo",rol:"jefe",activo:true},
@@ -9874,7 +9944,11 @@ function pintarBadgeDemo(){
 function cambiarRolDemo(rol){
  if(!modoDemo||!window.__demoEstado)return;
  window.__demoEstado.rol=rol;
+ document.getElementById("msg")?.classList.remove("ok","err");
+ document.querySelectorAll('a.btn[href*="wa.me"]').forEach(a=>{if(a.textContent.includes("nuevo importe"))a.remove();});
  usuarioActual=usuarioDemo(rol);
+ ordenes=filtrarOrdenesDemo(window.__demoEstado);
+ config=rol==="jefe"?window.__demoEstado.config:configDemoPublica(window.__demoEstado.config);
  detalleId=null;
  vista=rol==="mecanico"?"mecanico":"hoy";
  pintar();
@@ -10130,5 +10204,168 @@ const loginBase110=login;
 login=function(){loginBase110();mejorarCampos();setTimeout(enfocarPrimero,40);};
 const entrarDemoBase110=entrarDemo;
 entrarDemo=function(){entrarDemoBase110();recordarOrdenesEstables();restaurarMemoriaUI();pintar();};
+
+// ===== v111: margen por coche e historial por matrícula =====
+function costeHoraTallerCent(){const v=configComercial(config).coste_hora_interno;if(v==null||v==="")return null;const c=aCent(v);return c>0?c:null;}
+function costeIncluyeIva(p){
+ if(p&&typeof p.coste_con_iva==="boolean")return p.coste_con_iva;
+ // Precio de proveedor: la app ya lo trata como importe con IVA.
+ if(p&&(p.oferta_elegida||p.origen==="oferta"))return true;
+ // Sin marca: el coste se apunta como en el resto de la app, con IVA, y la casilla lo enseña.
+ return true;
+}
+function costePiezaBaseCent(p){
+ const n=Number(p?.coste);
+ if(!Number.isFinite(n)||n<=0)return null;
+ const bruto=aCent(n);
+ if(!costeIncluyeIva(p))return bruto;
+ const pct=Number(p?.iva_pct);
+ const iva=Number.isFinite(pct)&&pct>=0?pct:21;
+ return Math.round(bruto/(1+iva/100));
+}
+function visitaCerrada(o){return !!o&&(o.estado==="entregado"||!!o.datos?.cerrado_at);}
+function margenMinimoPct(){const v=Number(configComercial(config).margen_minimo_pct);return Number.isFinite(v)&&v>=0?v:15;}
+function margenCoche(o){
+ if(!esJefe()||!o)return{visible:false,falta:[]};
+ const falta=[];
+ const piezas=(o.piezas||[]).filter(p=>p.condicion!=="rota");
+ if(piezas.some(p=>costePiezaBaseCent(p)==null))falta.push("coste de piezas");
+ const horas=Number(o.datos?.horas);
+ if(!Number.isFinite(horas)||horas<=0)falta.push("horas");
+ const hora=costeHoraTallerCent();
+ if(hora==null)falta.push("coste/hora");
+ if(!(aCent(o.base)>0))falta.push("presupuesto");
+ if(falta.length)return{visible:false,falta,calculable:false};
+ const piezasCent=piezas.reduce((s,p)=>s+costePiezaBaseCent(p),0);
+ const obraCent=Math.round(horas*hora);
+ const baseCent=aCent(o.base);
+ const margenCent=baseCent-piezasCent-obraCent;
+ const pct=baseCent?margenCent/baseCent*100:0;
+ const tono=margenCent<0?"rojo":pct<margenMinimoPct()?"ambar":"ok";
+ return{visible:tono!=="ok",falta:[],calculable:true,baseCent,piezasCent,obraCent,margenCent,pct,tono,horas};
+}
+function textoMargenHoy(o){
+ const m=margenCoche(o);if(!m.calculable||!m.visible)return"";
+ const dias=diasParado84(o);
+ const euros=(m.margenCent<0?"−":"")+eur(deCent(Math.abs(m.margenCent))).replace(/\s/g," ");
+ return `<span class="margen111 ${m.tono}">Margen ${m.margenCent<0?"−":""}${eur(deCent(Math.abs(m.margenCent)))}${dias?" · "+dias+(dias===1?" día parado":" días parado"):""}</span>`;
+}
+function textoMargenFicha(o){
+ const m=margenCoche(o);
+ if(!m.calculable)return"";
+ const signo=m.margenCent<0?"−":"";
+ return `<p class="margen111-linea ${m.tono==="ok"?"":"margen111 "+m.tono}">Presupuesto ${eur(deCent(m.baseCent))} − Piezas ${eur(deCent(m.piezasCent))} sin IVA − Mano de obra ${eur(deCent(m.obraCent))} = ${signo}${eur(deCent(Math.abs(m.margenCent)))}</p>`;
+}
+function cochesSinCoste(){return esJefe()?ordenes.filter(o=>cocheAbierto(o)&&margenCoche(o).falta.length):[];}
+function htmlFaltaCoste(){
+ const faltan=cochesSinCoste();if(!faltan.length)return"";
+ const n=faltan.length;
+ return `<p class="margen111-falta">Falta coste en ${n} ${n===1?"coche":"coches"} · <button type="button" class="small" id="completar-coste">Completar</button></p>`;
+}
+function ordenMargenSecundario(a,b){
+ if(!esJefe())return 0;
+ const ma=margenCoche(a),mb=margenCoche(b);
+ const pa=ma.calculable&&ma.tono==="rojo"?0:ma.calculable&&ma.tono==="ambar"?1:2;
+ const pb=mb.calculable&&mb.tono==="rojo"?0:mb.calculable&&mb.tono==="ambar"?1:2;
+ return pa-pb;
+}
+function puedeEditarPrecio(){return esJefe();}
+function pedirPrecioAlJefe(){aviso("Recepción no cambia precios. Pídeselo al jefe.");}
+async function cargarHistorialMatricula(matricula){
+ if(esMecanico())return[];
+ if(modoDemo){
+  const mat=normMatricula(matricula);
+  return (window.__demoEstado?.ordenes||[]).filter(o=>normMatricula(o.matricula)===mat&&visitaCerrada(o)).map(o=>({
+   id:o.id,estado:o.estado,cerrada:true,cuando:o.datos?.cerrado_at||o.created_at,km:o.datos?.km||"",trabajo:o.averia||"",
+   lineas:(o.lineas||[]).map(l=>l.concepto),base:esJefe()?o.base:null,total:esJefe()?o.total:null
+  }));
+ }
+ try{return await rpc("panel_historial_matricula",{p_sesion:sesion,p_matricula:matricula,p_orden_id:detalleId})||[];}
+ catch(e){return[];}
+}
+function htmlHistorial(visitas,actualId){
+ const otras=(visitas||[]).filter(v=>String(v.id)!==String(actualId)&&(v.estado==="entregado"||v.cerrada||v.datos?.cerrado_at));
+ if(!otras.length)return"";
+ return `<details class="ficha-det"><summary>Historial · ${otras.length} ${otras.length===1?"visita":"visitas"}</summary><div class="ficha-det-cuerpo">${otras.map(v=>`<div class="sub"><b>${esc(fechaCorta(String(v.cuando||"").slice(0,10))||fecha(v.cuando))}</b>${v.km?" · "+esc(v.km)+" km":""} · ${esc(v.trabajo||"Trabajo")}${(v.lineas||[]).length?" · "+esc(v.lineas.join(", ")):""}${esJefe()&&v.base!=null?" · "+eur(v.base)+" sin IVA":""}</div>`).join("")}</div></details>`;
+}
+window.ajustarPresupuesto=async id=>{
+ if(!esJefe())return pedirPrecioAlJefe();
+ const o=ordenes.find(x=>String(x.id)===String(id));if(!o)return;
+ if(o.factura_numero)return aviso("Ya hay resumen emitido: el presupuesto no se cambia.");
+ const actual=deCent(aCent(o.base));
+ const txt=prompt("Nuevo presupuesto sin IVA €. Ahora: "+String(actual).replace(".",","),String(actual).replace(".",","));
+ if(txt===null)return;
+ const nuevo=importe(txt);
+ if(!(nuevo>=0))return aviso("Pon el nuevo presupuesto sin IVA.");
+ try{
+  let guardada;
+  if(modoDemo){
+   const antes=aCent(o.base);const delta=aCent(nuevo)-antes;
+   const lineas=(o.lineas||[]).map(l=>({...l}));
+   if(!lineas.length)lineas.push({concepto:o.averia||"Trabajo",precio:nuevo,aprobada:false,requiere_aprobacion:true,estado_tarea:"pendiente"});
+   else{const i=lineas.length-1;lineas[i].precio=deCent(aCent(lineas[i].precio)+delta);}
+   lineas.forEach(l=>{l.aprobada=false;l.requiere_aprobacion=true;});
+   o.lineas=lineas;recalcularTotalesOrden(o);o.estado="presupuesto_listo";o.aprobado_cliente=false;o.aprobado_at=null;
+   o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Presupuesto ajustado: "+eur(deCent(antes))+" → "+eur(nuevo)+" sin IVA",porque:"Vuelve a esperar la aprobación del cliente"}];
+   await guardar(o,{sinDeshacer:true,sensible:true});guardada=o;
+  }else{
+   guardada=await rpc("panel_ajustar_presupuesto",{p_sesion:sesion,p_orden_id:o.id,p_base:nuevo});
+   await cargar();
+  }
+  pintar();
+  const actualizada=ordenes.find(x=>String(x.id)===String(id))||guardada||o;
+  const msg="Hola "+(actualizada.cliente||"")+", el presupuesto de tu "+fmtMatricula(actualizada.matricula)+" queda en "+eur(actualizada.base)+" sin IVA ("+eur(actualizada.total)+" con IVA). Puedes aprobarlo aquí: "+linkCliente(actualizada);
+  const wa=urlWA(actualizada,msg);
+  aviso("Presupuesto guardado. El coche vuelve a esperar la aprobación del cliente.",true);
+  if(wa){window.__waAjuste=wa;const a=document.createElement("a");a.id="wa-ajuste";a.href=wa;a.target="_blank";a.rel="noopener";a.className="btn";a.textContent="Abrir WhatsApp con el nuevo importe";document.querySelector(".ficha")?.prepend(a);}
+  else aviso("Sin teléfono: copia el enlace del cliente y envíaselo tú.");
+ }catch(e){aviso(e.message);}
+};
+const pintarHoyBase111=pintarHoy;
+pintarHoy=function(){
+ pintarHoyBase111();
+ if(!esJefe())return;
+ const falta=htmlFaltaCoste();
+ if(falta){const cab=document.querySelector(".hoy109-cifras");if(cab)cab.insertAdjacentHTML("afterend",falta);}
+ document.querySelectorAll(".hoy109-accion, .bandeja, .coche-fila").forEach(card=>{
+  const btn=card.querySelector("[onclick*='abrir'], [onclick*='Tarea'], [onclick*='Precio']");
+  const m=String(btn?.getAttribute("onclick")||card.querySelector("[onclick]")?.getAttribute("onclick")||"").match(/'([^']+)'/);
+  const o=m&&ordenes.find(x=>String(x.id)===m[1]);
+  const html=o?textoMargenHoy(o):"";
+  if(html&&!card.querySelector(".margen111"))card.insertAdjacentHTML("beforeend",html);
+ });
+ const completar=document.getElementById("completar-coste");
+ if(completar)completar.onclick=()=>{const o=cochesSinCoste()[0];if(o)abrir(o.id);};
+};
+const pintarDetalleBase111=pintarDetalle;
+pintarDetalle=function(){
+ pintarDetalleBase111();
+ if(esMecanico())return;
+ const o=ordenes.find(x=>String(x.id)===String(detalleId));if(!o)return;
+ const ficha=document.querySelector(".ficha");if(!ficha)return;
+ if(esJefe()){
+  const linea=textoMargenFicha(o);
+  const m=margenCoche(o);
+  let extra=linea;
+  if(!m.calculable&&m.falta.length)extra=`<p class="margen111-falta">Falta ${esc(m.falta.join(", "))}. Sin eso no se calcula el margen.</p>`;
+  if(m.calculable&&m.margenCent<0)extra+=`<p><button type="button" class="small" id="ajustar-presupuesto">Ajustar presupuesto</button></p>`;
+  if(extra)ficha.querySelector(".ficha-top")?.insertAdjacentHTML("afterend",extra);
+  const btn=document.getElementById("ajustar-presupuesto");if(btn)btn.onclick=()=>ajustarPresupuesto(o.id);
+  if(!puedeEditarPrecio()){}
+ }
+ if(!esJefe()){
+  document.querySelectorAll("button").forEach(b=>{if(/Editar precio|Añadir trabajo sin aprobar/.test(b.textContent))b.remove();});
+  const precio=document.getElementById("nueva-linea-precio");if(precio){precio.closest(".row")?.remove();}
+ }
+ cargarHistorialMatricula(o.matricula).then(visitas=>{
+  if(String(detalleId)!==String(o.id))return;
+  const html=htmlHistorial(visitas,o.id);
+  if(html&&!document.getElementById("historial-matricula")){const box=document.createElement("div");box.id="historial-matricula";box.innerHTML=html;document.querySelector(".ficha")?.appendChild(box);}
+ });
+};
+const anadirBase111=window.anadirLineaPresupuesto;
+window.anadirLineaPresupuesto=async id=>{if(!puedeEditarPrecio())return pedirPrecioAlJefe();return anadirBase111(id);};
+const editarBase111=window.editarLineaPresupuesto;
+window.editarLineaPresupuesto=async(id,i)=>{if(!puedeEditarPrecio())return pedirPrecioAlJefe();return editarBase111(id,i);};
 
 </script></body></html>

@@ -1,7 +1,7 @@
 // Asentra sin cobertura básico: guarda la pantalla para abrirla sin red.
 // Los datos viven en Supabase; los cambios sin red se encolan en la propia app.
-const CACHE = "asentra-v107";
-const ARCHIVOS = ["./", "./index.html"];
+const CACHE = "asentra-v108";
+const ARCHIVOS = ["./", "./index.html", "./favicon.ico", "./favicon.svg", "./apple-touch-icon.png", "./fonts/inter-400.woff2", "./fonts/inter-500.woff2", "./fonts/inter-600.woff2", "./fonts/inter-700.woff2"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ARCHIVOS)).then(() => self.skipWaiting()));

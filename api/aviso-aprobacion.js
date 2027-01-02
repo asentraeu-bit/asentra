@@ -30,12 +30,12 @@ export default async function handler(req, res) {
   const destino = process.env.AVISO_CORREO_JEFE;
   const key = process.env.RESEND_API_KEY;
   if (!SUPABASE_URL || !SUPABASE_ANON || !destino || !key)
-    return res.status(501).json({ enviado: false, motivo: "Correo de aviso sin configurar en el servidor (faltan RESEND_API_KEY, AVISO_CORREO_JEFE o SUPABASE_SERVICE_ROLE_KEY)" });
+    return res.status(501).json({ enviado: false, motivo: "El aviso por correo aún no está listo" });
   let datos;
   try {
     datos = await rpc("aviso_aprobacion_reclamar", { p_token: token });
   } catch {
-    return res.status(501).json({ enviado: false, motivo: "SQL v60 sin aplicar" });
+    return res.status(501).json({ enviado: false, motivo: "El aviso por correo aún no está listo" });
   }
   if (!datos?.reclamado)
     return res.status(200).json({ enviado: false, motivo: "Aviso ya enviado o sin aprobación" });

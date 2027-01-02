@@ -1,6 +1,6 @@
 // Asentra sin cobertura: guarda la pantalla para abrirla sin red.
 // Los cambios se encolan en la app (IndexedDB) y se envían al volver la cobertura.
-const CACHE = "asentra-v110";
+const CACHE = "asentra-v111";
 const ARCHIVOS = ["./", "./index.html", "./manifest.webmanifest", "./favicon.ico", "./favicon.svg", "./apple-touch-icon.png", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./fonts/inter-400.woff2", "./fonts/inter-500.woff2", "./fonts/inter-600.woff2", "./fonts/inter-700.woff2"];
 
 self.addEventListener("install", (event) => {

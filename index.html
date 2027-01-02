@@ -1247,6 +1247,44 @@ nav button{min-height:56px}
 .agenda77-vacio{padding:24px 16px;border-radius:24px;background:rgba(10,28,52,.48);border:1px solid rgba(255,255,255,.30);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
 .agenda77-vacio .agenda77-label{margin-top:0}
 @media(max-width:430px){.agenda77-escena{border-radius:28px;padding:24px 16px 16px}.agenda77-numero{font-size:56px}}
+
+/* ===== v103 Agenda Próximo: lista por días, superficie sólida ===== */
+.ag103{--a103-azul:#0066cc;--a103-texto:#1d1d1f;--a103-sec:#48484a;--a103-linea:#d2d2d7;--a103-rojo:#c40012;--a103-ambar:#9a4200;background:#fff;border:1px solid var(--a103-linea);border-radius:20px;padding:20px;margin:0 0 16px;color:var(--a103-texto);font-variant-numeric:tabular-nums}
+.ag103-cab{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.ag103-cab h2{margin:0;font-size:28px;font-weight:800;letter-spacing:-.03em}
+.ag103-cab span{font-size:14px;font-weight:700;color:var(--a103-sec);text-align:right}
+.ag103-mes{margin:16px 0 8px;font-size:20px;font-weight:800;text-transform:capitalize}
+.ag103-semana{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;border-bottom:1px solid var(--a103-linea);padding-bottom:12px}
+.ag103-semana button{min-height:64px;margin:0;padding:6px 2px;border:0;background:none;color:var(--a103-sec);font-size:13px;font-weight:750;border-radius:14px}
+.ag103-semana button b{display:flex;align-items:center;justify-content:center;width:40px;height:40px;margin:4px auto 0;border-radius:50%;font-size:17px;color:var(--a103-texto)}
+.ag103-semana button.hoy b{background:var(--a103-azul);color:#fff}
+.ag103-semana button.sel{outline:2px solid var(--a103-azul);outline-offset:-2px}
+.ag103-semana button i{display:block;width:6px;height:6px;border-radius:50%;background:var(--a103-rojo);margin:2px auto 0}
+.ag103-sec{margin:24px 0 0}
+.ag103-sec-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.ag103-sec-cab h3{margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em}
+.ag103-sec-cab h3 span{color:var(--a103-sec);font-size:14px;font-weight:700}
+.ag103-mas-dia{width:48px;height:48px;min-height:48px;margin:0;padding:0;border-radius:50%;border:1px solid var(--a103-linea);background:#fff;color:var(--a103-azul);font-size:28px;font-weight:500;line-height:1}
+.ag103-vencidas .ag103-sec-cab h3{color:var(--a103-rojo)}
+.ag103-reprog{min-height:48px;margin:0;padding:8px 4px;border:0;background:none;color:var(--a103-rojo);font-size:16px;font-weight:800}
+.ag103-fila{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:start;width:100%;min-height:72px;margin:0;padding:14px 2px;border:0;border-bottom:1px solid var(--a103-linea);background:none;text-align:left;color:var(--a103-texto);border-radius:0}
+.ag103-circulo{width:24px;height:24px;border:2px solid var(--a103-ambar);border-radius:50%;margin-top:2px}
+.ag103-fila.vencida .ag103-circulo{border-color:var(--a103-rojo)}
+.ag103-fila b{display:block;font-size:17px;line-height:1.35;font-weight:750}
+.ag103-fila small{display:block;margin-top:3px;font-size:14px;line-height:1.4;color:var(--a103-sec);font-weight:600}
+.ag103-fila small.rojo{color:var(--a103-rojo);font-weight:800}
+.ag103-fila small.ambar{color:var(--a103-ambar);font-weight:800}
+.ag103-elev{font-size:13px;font-weight:800;color:var(--a103-sec);white-space:nowrap;padding-top:4px}
+.ag103-vacio{padding:10px 2px 14px;border-bottom:1px solid var(--a103-linea);color:var(--a103-sec);font-size:15px;font-weight:600}
+.ag103-rapida{margin:16px 0 4px;padding:16px;border:1px solid var(--a103-linea);border-radius:16px;background:#f5f5f7}
+.ag103-rapida label{font-size:14px;font-weight:800;color:var(--a103-sec)}
+.ag103-rapida input,.ag103-rapida select{width:100%;min-height:56px;margin:6px 0 12px;font-size:17px}
+.ag103-rapida .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ag103-crear{width:100%;min-height:64px;border:0;border-radius:14px;background:var(--a103-azul);color:#fff;font-size:18px;font-weight:800}
+.ag103-fab{position:fixed;right:20px;bottom:calc(104px + env(safe-area-inset-bottom));z-index:40;width:72px;height:72px;min-height:72px;margin:0;padding:0;border:0;border-radius:50%;background:var(--a103-azul);color:#fff;font-size:40px;font-weight:400;line-height:1;box-shadow:0 14px 34px rgba(0,102,204,.38)}
+.ag103-det{margin:0 0 16px}
+.ag103-det>summary{min-height:56px;display:flex;align-items:center;font-size:17px;font-weight:800;cursor:pointer}
+@media(max-width:430px){.ag103{padding:16px;border-radius:18px}.ag103-semana button b{width:36px;height:36px}.ag103-fila{grid-template-columns:26px 1fr}.ag103-elev{grid-column:2;padding-top:0}}
 @media(prefers-reduced-transparency:reduce){.agenda77-scroll,.agenda77-vacio,.agenda77-dias button{background:rgba(4,18,38,.94);-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 /* ===== v78 Parte por voz + quién tiene cada coche ===== */
@@ -2969,7 +3007,7 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=102",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=103",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -4898,7 +4936,7 @@ function pintarMecanico(){
   .sort((a,b)=>(b.t.estado==="en_curso")-(a.t.estado==="en_curso")||b.t.puede-a.t.puede);
  document.getElementById("app").innerHTML=`<section class="card"><h2>Mecánico</h2>
  <p class="sub">${esMecanico()?"Hola "+esc(nombreUsuario())+": solo tus tareas asignadas. Sin precios. Botones grandes, con guantes.":"Todas las tareas del taller, con su mecánico asignado."}</p>
- ${esMecanico()?(configComercial(config).feed_activo?'<button type="button" class="mec-feed100" onclick="irVista(\'feed\')">Feed</button>':"")+'<div class="acciones"><button class="small" onclick="abrirCambioUsuario()">Cambiar usuario</button><button class="small" onclick="cerrarSesion()">Salir</button></div>':'<button class="small" onclick="vista=\'hoy\';pintar()">← Salir a Hoy</button>'}</section>
+ ${esMecanico()?(configComercial(config).feed_activo?'<button type="button" class="mec-feed100" onclick="irVista(\'feed\')">Feed</button>':"")+(config.modulos?.agenda?'<button type="button" class="mec-feed100" onclick="irVista(\'agenda\')">Agenda</button>':"")+'<div class="acciones"><button class="small" onclick="abrirCambioUsuario()">Cambiar usuario</button><button class="small" onclick="cerrarSesion()">Salir</button></div>':'<button class="small" onclick="vista=\'hoy\';pintar()">← Salir a Hoy</button>'}</section>
  ${tarjetas.map(({o,t})=>`<section class="card ${t.puede?"":"mec-bloqueada"}">
   <div class="mec-matricula">${placaES(o.matricula,"grande")}</div>
   ${infoCocheMecanico(o)}
@@ -8225,8 +8263,63 @@ window.rechazarSolicitudCita=async id=>{
 };
 
 let agendaOffset=0;
-window.agendaDia=n=>{agendaOffset=n;pintarAgenda();};
+let agendaRapida103=null;
+window.agendaDia=n=>{agendaOffset=n;pintarAgenda();const el=document.getElementById("ag103-dia-"+n);if(el)el.scrollIntoView({behavior:"smooth",block:"start"});};
 window.crearCitaHueco=(elevador,iso)=>{vista="nueva";pintar();const c=document.getElementById("cita"),e=document.getElementById("elevador");if(c)c.value=iso;if(e)e.value=elevador;const d=c&&c.closest("details");if(d)d.open=true;if(c)c.scrollIntoView({behavior:"smooth",block:"center"});aviso("Hueco en "+elevador+" a las "+iso.slice(11,16)+". Rellena la matrícula y crea el coche: la cita queda puesta en ese elevador.",true);};
+window.agendaNueva103=n=>{agendaRapida103=n;pintarAgenda();const el=document.getElementById("ag103-trabajo");if(el){el.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>el.focus(),250);}};
+window.agendaCrear103=()=>{
+ const trabajo=(document.getElementById("ag103-trabajo")?.value||"").trim();
+ const hora=document.getElementById("ag103-hora")?.value||"09:00";
+ const elevador=document.getElementById("ag103-elevador")?.value||"Elevador 1";
+ const base=new Date();base.setHours(0,0,0,0);
+ const dia=new Date(base.getTime()+(agendaRapida103||0)*86400000);
+ const pad2=n=>String(n).padStart(2,"0");
+ const iso=dia.getFullYear()+"-"+pad2(dia.getMonth()+1)+"-"+pad2(dia.getDate())+"T"+hora;
+ vista="nueva";pintar();
+ const c=document.getElementById("cita"),e=document.getElementById("elevador"),a=document.getElementById("averia");
+ if(c)c.value=iso;if(e)e.value=elevador;if(a&&trabajo)a.value=trabajo;
+ const d=c&&c.closest("details");if(d)d.open=true;
+ const m=document.getElementById("matricula");if(m){m.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>m.focus(),250);}
+ aviso("Cita puesta el "+dia.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})+" a las "+hora+" en "+elevador+". Falta la matrícula para crear el coche.",true);
+};
+window.agendaReprogramar103=()=>{
+ const v=document.querySelector(".ag103-vencidas .ag103-fila");
+ if(v){v.scrollIntoView({behavior:"smooth",block:"center"});aviso("Abre la cita vencida y cambia su día en la ficha, o pregúntale si viene. Nada se mueve solo.",true);}
+};
+function agenda103Datos(citas,ahora=new Date()){
+ const base=new Date(ahora);base.setHours(0,0,0,0);
+ const diaDe=o=>{const d=new Date(o.datos.cita);d.setHours(0,0,0,0);return Math.round((d-base)/86400000);};
+ const abiertas=citas.filter(o=>cocheAbierto(o));
+ const vencidas=abiertas.filter(o=>diaDe(o)<0||citaFantasma97(o,ahora.getTime()));
+ const dias=[0,1,2,3,4,5,6].map(n=>({n,fecha:new Date(base.getTime()+n*86400000),citas:abiertas.filter(o=>diaDe(o)===n)}));
+ return{base,vencidas,dias};
+}
+function agendaFila103(o,clase=""){
+ const d=new Date(o.datos.cita),pad2=n=>String(n).padStart(2,"0");
+ const cf=citaFantasma97(o),sp=citaSinPieza95(o);
+ const trabajo=(o.lineas||[]).map(l=>l.concepto).filter(Boolean).join(", ")||o.averia||"Trabajo por definir";
+ const avisoTxt=cf?("No ha llegado · "+cf.minutos+" min · pregunta o libera el elevador"):sp?("Sin pieza: "+(sp.pieza.nombre||"recambio")+" · reclamar o mover cita"):"";
+ const avisoClase=cf?"rojo":"ambar";
+ const quien=esMecanico()?"":(o.cliente?" · "+o.cliente:"");
+ return `<button type="button" class="ag103-fila ${clase}" onclick="abrir('${o.id}')"><span class="ag103-circulo" aria-hidden="true"></span><span><b>${pad2(d.getHours())}:${pad2(d.getMinutes())} · ${esc(o.matricula||"Sin matrícula")} · ${esc(trabajo)}</b><small>${esc(ESTADOS[o.estado]||o.estado||"")}${esc(quien)}</small>${avisoTxt?`<small class="${avisoClase}">${esc(avisoTxt)}</small>`:""}</span><span class="ag103-elev">${esc(o.datos?.elevador||"Sin elevador")}</span></button>`;
+}
+function agendaProximo103(citas){
+ const {base,vencidas,dias}=agenda103Datos(citas);
+ const lunes=new Date(base);const dow=(base.getDay()+6)%7;lunes.setDate(base.getDate()-dow);
+ const semana=[0,1,2,3,4,5,6].map(i=>{const d=new Date(lunes.getTime()+i*86400000);const off=Math.round((d-base)/86400000);const tiene=citas.some(o=>{const x=new Date(o.datos.cita);return x.getFullYear()===d.getFullYear()&&x.getMonth()===d.getMonth()&&x.getDate()===d.getDate()&&cocheAbierto(o);});
+  return `<button type="button" class="${off===0?"hoy":""} ${off===agendaOffset?"sel":""}" ${off>=0&&off<=6?`onclick="agendaDia(${off})"`:"disabled"} aria-label="${esc(d.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"}))}">${"LMXJVSD"[i]}<b>${d.getDate()}</b>${tiene?"<i></i>":""}</button>`;}).join("");
+ const nombreDia=d=>d.n===0?"Hoy":d.n===1?"Mañana":d.fecha.toLocaleDateString("es-ES",{weekday:"long"});
+ const fechaDia=d=>d.fecha.toLocaleDateString("es-ES",{day:"numeric",month:"short"}).replace(".","");
+ const rapida=n=>agendaRapida103===n?`<div class="ag103-rapida"><label for="ag103-trabajo">Nombre del trabajo</label><input id="ag103-trabajo" placeholder="Ej.: frenos delanteros" autocomplete="off"><div class="row"><div><label for="ag103-hora">Hora</label><input id="ag103-hora" type="time" value="09:00"></div><div><label for="ag103-elevador">Elevador</label><select id="ag103-elevador"><option>Elevador 1</option><option>Elevador 2</option><option>Sin elevador</option></select></div></div><button type="button" class="ag103-crear" onclick="agendaCrear103()">Crear recepción ese día</button></div>`:"";
+ return `<section class="ag103" aria-label="Agenda de coches por días">
+ <div class="ag103-cab"><h2>Próximo</h2><span>${dias[0].citas.length} hoy · ${vencidas.length} vencidas</span></div>
+ <div class="ag103-mes">${esc(base.toLocaleDateString("es-ES",{month:"long",year:"numeric"}))}</div>
+ <div class="ag103-semana">${semana}</div>
+ ${vencidas.length?`<div class="ag103-sec ag103-vencidas"><div class="ag103-sec-cab"><h3>Vencidas <span>${vencidas.length}</span></h3><button type="button" class="ag103-reprog" onclick="agendaReprogramar103()">Reprogramar</button></div>${vencidas.map(o=>agendaFila103(o,"vencida")).join("")}</div>`:""}
+ ${dias.map(d=>`<div class="ag103-sec" id="ag103-dia-${d.n}"><div class="ag103-sec-cab"><h3>${esc(fechaDia(d))} · ${esc(nombreDia(d))} <span>${d.citas.length||""}</span></h3>${esMecanico()?"":`<button type="button" class="ag103-mas-dia" aria-label="Nueva cita ${esc(nombreDia(d))}" onclick="agendaNueva103(${d.n})">+</button>`}</div>${d.citas.length?d.citas.map(o=>agendaFila103(o)).join(""):'<div class="ag103-vacio">Sin coches este día.</div>'}${rapida(d.n)}</div>`).join("")}
+ ${esMecanico()?"":'<button type="button" class="ag103-fab" aria-label="Nueva cita hoy" onclick="agendaNueva103(0)">+</button>'}
+ </section>`;
+}
 function agendaVisual77(citas){
  const base=new Date();base.setHours(0,0,0,0);
  const dia=new Date(base.getTime()+agendaOffset*86400000);
@@ -8246,7 +8339,7 @@ function agendaVisual77(citas){
   return `<div class="agenda77-celda">${enHora.map(o=>{const d=new Date(o.datos.cita);const solapa=citas.some(x=>x.id!==o.id&&(x.datos.elevador||"Sin elevador")===e&&Math.abs(new Date(x.datos.cita)-d)<3600000);return `<button type="button" class="agenda77-bloque${solapa?" solapa":""}" onclick="abrir('${o.id}')"><span class="mat">${placaES(o.matricula,"mini")}</span><span class="det">${pad2(d.getHours())}:${pad2(d.getMinutes())} · ${esc(ESTADOS[o.estado]||o.estado||"")}${solapa?" · SOLAPA":""}</span><span class="det">${esc(o.cliente||o.averia||"")}</span></button>`;}).join("")}</div>`;
  };
  return `<div class="agenda77"><div class="agenda77-escena"><div class="agenda77-fondo"></div>
- <div class="agenda77-eyebrow">Agenda · ${esc(nombreDia)}</div>
+ <div class="agenda77-eyebrow">Elevadores · ${esc(nombreDia)}</div>
  <div class="agenda77-numero">${delDia.length}</div>
  <div class="agenda77-label">${delDia.length===1?"coche en elevador":"coches en elevador"}</div>
  <p class="agenda77-frase">${libres>0?libres+" huecos libres de una hora. Toca un hueco y la cita se crea en ese elevador.":"Sin huecos libres en los elevadores este día."}</p>
@@ -8255,18 +8348,19 @@ function agendaVisual77(citas){
  <div class="agenda77-cab"></div>${carriles.map(e=>`<div class="agenda77-cab"><b>${esc(e.replace("Elevador ",""))}</b>${e==="Sin elevador"?"sin elevador":"elevador"}</div>`).join("")}
  ${horas.map(h=>`<div class="agenda77-hora">${pad2(h)}:00</div>${carriles.map(e=>celda(e,h)).join("")}`).join("")}
  </div></div>
- ${citas.length?"":'<div class="agenda77-vacio" style="margin-top:16px"><div class="agenda77-label">Todavía no hay citas</div><p class="agenda77-frase">Los elevadores ya están listos: toca cualquier hueco libre y crea el coche con su cita puesta. También puedes poner la cita al crear la recepción.</p></div>'}
  </div></div>`;
 }
 function pintarAgenda(){
- const citas=ordenes.filter(o=>o.datos?.cita).sort((a,b)=>new Date(a.datos.cita)-new Date(b.datos.cita));
+ const citasTodas=ordenes.filter(o=>o.datos?.cita).sort((a,b)=>new Date(a.datos.cita)-new Date(b.datos.cita));
+ const citas=esMecanico()?citasTodas.filter(o=>tareas(o).some(t=>tareaMia(o,t))):citasTodas;
  const solicitudes=ordenes.filter(o=>o.datos?.cita_solicitud?.estado==="pendiente")
   .sort((a,b)=>new Date(a.datos.cita_solicitud.cuando)-new Date(b.datos.cita_solicitud.cuando));
  const confirmadasCliente=ordenes.filter(o=>o.datos?.cita_solicitud?.estado==="confirmada"&&o.datos.cita===o.datos.cita_solicitud.cuando&&new Date(o.datos.cita)>new Date(Date.now()-86400000));
  // Un enlace por coche/cliente ya conocido: no es un enlace público abierto.
  const vistos=new Set(),clientesCita=[];
  for(const o of ordenes){const k=normMatricula(o.matricula);if(soloEnMovil(o)||vistos.has(k))continue;vistos.add(k);clientesCita.push(o);if(clientesCita.length>=30)break;}
- document.getElementById("app").innerHTML=`${agendaVisual77(citas)}<section class="card"><h2>Solicitudes y enlaces de cita</h2>
+ if(esMecanico()){document.getElementById("app").innerHTML='<button type="button" class="small" onclick="vista=\'mecanico\';pintar()">← Volver a mis tareas</button>'+agendaProximo103(citas)+'<details class="ag103-det"><summary>Ver elevadores por horas</summary>'+agendaVisual77(citas)+'</details>';return;}
+ document.getElementById("app").innerHTML=`${agendaProximo103(citas)}<details class="ag103-det"><summary>Ver elevadores por horas</summary>${agendaVisual77(citas)}</details><section class="card"><h2>Solicitudes y enlaces de cita</h2>
  <div class="solicitud-cita"><h3 style="margin-top:0">Solicitudes de cita pendientes (${solicitudes.length})</h3>
  ${solicitudes.map(o=>{const sol=o.datos.cita_solicitud,oc=ocupacionCita(ordenes,sol.cuando,o.id);return`<div class="orden">
   <b>${fecha(sol.cuando)}</b> · ${esc(sol.servicio)} · ${esc(sol.matricula)}<br>

@@ -1831,6 +1831,43 @@ body:has(.hoy88) .usuario-bar,body:has(.ficha88) .usuario-bar{flex-wrap:nowrap}
 .feed99-vacio b{display:block;font-size:20px;margin-bottom:6px}
 .objetivo102{background:#1d1d1f;color:#fff;border-radius:12px;padding:18px;margin:12px 0;border:1px solid #1d1d1f}.objetivo102 .eyebrow{color:#9ecbff}.objetivo102 h3{color:#fff;font-size:28px;margin:6px 0}.objetivo102 p{color:#f5f5f7}.objetivo102 .comp102{font-weight:800;color:#7ee2a8}.objetivo102 ul{list-style:none;margin:14px 0 0;padding:0}.objetivo102 li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #424245;font-size:16px}.objetivo102 li b{font-variant-numeric:tabular-nums}.objetivo102 .feed99-acciones button{background:#2c2c2e;color:#fff;border-color:#424245}.objetivo102 .feed101-barra{background:#424245;border-color:#424245}.objetivo102 .feed101-meta{color:#f5f5f7}
 .feed101-barra{height:14px;border:1px solid #d8d8d3;border-radius:999px;background:#f5f5f7;overflow:hidden;margin:14px 0 8px}.feed101-barra i{display:block;height:100%;background:#0066cc;border-radius:999px}.feed101-meta{font-size:14px;color:#424245;font-weight:700}
+
+/* ===== v105 Día a día: avance visible, toques suaves, sin ruido ===== */
+@keyframes entra105{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes check105{0%{transform:scale(.55);opacity:0}62%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+@keyframes barra105{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.feed99-tarjeta,.feed99-vacio,.objetivo102,.ag103-sec,.ag104-premium{animation:entra105 .28s cubic-bezier(.32,.72,.24,1) both}
+.ag103-sec:nth-of-type(2){animation-delay:.03s}.ag103-sec:nth-of-type(3){animation-delay:.06s}
+.feed101-barra i,.ag104-bloque i{transform-origin:left;animation:barra105 .55s cubic-bezier(.32,.72,.24,1) both}
+.objetivo102{border-radius:18px;padding:20px;box-shadow:0 16px 38px rgba(0,0,0,.16)}
+.obj105-cab{display:flex;gap:14px;align-items:center}.obj105-check{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:#1d7a35;color:#fff;font-size:28px;font-weight:850}
+.objetivo102.recien105 .obj105-check{animation:check105 .45s cubic-bezier(.32,.72,.24,1) both}
+.obj105-racha{display:inline-flex;margin-top:8px;padding:6px 10px;border-radius:999px;background:#2c2c2e;color:#a7f3c0;font-size:14px;font-weight:800}
+.obj105-semana{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:16px;padding-top:14px;border-top:1px solid #424245}
+.obj105-dia{text-align:center;color:#d1d1d6;font-size:12px;font-weight:750}.obj105-dia i{display:block;height:34px;margin:0 auto 5px;width:8px;border-radius:99px;background:#424245;position:relative;overflow:hidden}
+.obj105-dia i b{position:absolute;left:0;right:0;bottom:0;background:#30d158;border-radius:99px;animation:barra105 .5s ease both;transform-origin:bottom}
+.obj105-dia.hoy{color:#fff}.obj105-dia.hoy i{outline:2px solid #9ecbff;outline-offset:2px}
+.obj105-dia strong{display:block;color:#fff;font-size:14px;margin-top:2px}
+.dia105{width:100%;min-height:84px;margin:12px 0;padding:14px 16px;border:0;border-radius:18px;background:#1d1d1f;color:#fff;display:grid;grid-template-columns:58px 1fr auto;gap:14px;align-items:center;text-align:left;box-shadow:0 14px 34px rgba(0,0,0,.15)}
+.dia105:active{transform:scale(.99)}.dia105-anillo{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#30d158 calc(var(--pct)*1%),#424245 0);font-size:15px;font-weight:850}
+.dia105-anillo span{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#1d1d1f}
+.dia105 b{display:block;font-size:19px;line-height:1.2}.dia105 small{display:block;margin-top:4px;color:#d1d1d6;font-size:14px;line-height:1.35;font-weight:650}
+.dia105 .flecha{font-size:28px;color:#9ecbff}.dia105-puntos{display:flex;gap:5px;margin-top:8px}.dia105-puntos i{width:22px;height:6px;border-radius:99px;background:#424245}.dia105-puntos i.on{background:#30d158}.dia105-puntos i.hoy{outline:1px solid #9ecbff;outline-offset:2px}
+.ag103{border-radius:22px}.ag103-semana{position:sticky;top:0;z-index:5;background:#fff;padding-top:8px}
+.ag103-semana button{transition:background .18s,transform .18s}.ag103-semana button:active{transform:scale(.94)}
+.ag103-semana button.hoy b{box-shadow:0 8px 20px rgba(0,102,204,.28)}
+.ag103-fila{transition:background .18s,transform .18s;border-radius:12px}.ag103-fila:active{background:#f5f5f7;transform:scale(.992)}
+.ag103-circulo{display:grid;place-items:center;color:#fff;font-size:15px;font-weight:900;transition:background .2s,border-color .2s,transform .2s}
+.ag103-fila.listo105 .ag103-circulo{background:#1d7a35;border-color:#1d7a35}
+.ag103-mas-dia{transition:transform .18s,background .18s}.ag103-mas-dia:active{transform:rotate(90deg) scale(.94);background:#eaf3ff}
+.ag103-fab{transition:transform .18s,box-shadow .18s}.ag103-fab:active{transform:scale(.985);box-shadow:0 8px 20px rgba(0,102,204,.30)}
+.ag103-rapida{animation:entra105 .24s cubic-bezier(.32,.72,.24,1) both}
+.ag104-filtros button{transition:background .18s,color .18s,transform .18s}.ag104-filtros button:active{transform:scale(.96)}
+.feed99-acciones button{transition:background .18s,color .18s,transform .18s,border-color .18s}
+.feed99-acciones button.elegido105{background:#0066cc;border-color:#0066cc;color:#fff}
+article.saliendo105{opacity:0;transform:translateY(-6px) scale(.99);transition:opacity .19s ease,transform .19s ease}
+@media(max-width:430px){.dia105{grid-template-columns:54px 1fr auto;padding:12px}.dia105-anillo{width:54px;height:54px}.dia105 b{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.feed99-tarjeta,.feed99-vacio,.objetivo102,.ag103-sec,.ag104-premium,.ag103-rapida,.feed101-barra i,.ag104-bloque i,.objetivo102.recien105 .obj105-check{animation:none!important}article.saliendo105{transition:none}}
 </style></head><body><div class="wrap">
 <header><div class="logo">A</div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
 <div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
@@ -3040,7 +3077,7 @@ const paramsCliente=new URLSearchParams(location.search);const tokenCliente=para
 if(tokenCliente)vistaCliente(tokenCliente);else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=104",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=105",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -5508,12 +5545,33 @@ function objetivoDiario102(lista,rol,ahora=Date.now()){
  const hayAyer=ayer.length>0||cerrados.some(o=>Date.parse(o.datos.cerrado_at)<new Date(new Date(ahora).setHours(0,0,0,0)).getTime());
  const dif=hoy.length-ayer.length;
  const fecha=new Date(ahora).toLocaleDateString("es-ES",{day:"2-digit",month:"short",year:"numeric"});
- return {hoy,ayer,dif,hayAyer,fecha,
+ const claveDia105=offset=>{const d=new Date(ahora);d.setDate(d.getDate()+offset);return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate();};
+ const conteo105={};cerrados.forEach(o=>{const d=new Date(o.datos.cerrado_at);if(!isNaN(d)){const k=d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate();conteo105[k]=(conteo105[k]||0)+1;}});
+ let racha=0;const inicioRacha=hoy.length?0:(ayer.length?-1:null);
+ if(inicioRacha!==null){for(let off=inicioRacha;off>-365;off--){if(!conteo105[claveDia105(off)])break;racha++;}}
+ const semana=Array.from({length:7},(_,i)=>{const off=i-6,d=new Date(ahora);d.setDate(d.getDate()+off);return{off,letra:"DLMXJVS"[d.getDay()],n:conteo105[claveDia105(off)]||0,hoy:off===0};});
+ const abiertos=datos.filter(esMio).filter(cocheAbierto).length;
+ const progreso=(hoy.length+abiertos)?Math.round(hoy.length/(hoy.length+abiertos)*100):0;
+ const recien=!!hoy[0]&&ahora-Date.parse(hoy[0].datos.cerrado_at)<180000;
+ return {hoy,ayer,dif,hayAyer,fecha,racha,semana,abiertos,progreso,recien,
+  rachaTexto:racha>=2?(hoy.length?"Racha real: "+racha+" días cerrando coches":"Racha hasta ayer: "+racha+" días"):"",
   comparacion:!hayAyer?"":dif>0?"↑ "+dif+(dif===1?" más que ayer":" más que ayer"):dif<0?"↓ "+Math.abs(dif)+(Math.abs(dif)===1?" menos que ayer":" menos que ayer"):"Igual que ayer",
   lista:hoy.slice(0,4).map(o=>({matricula:o.matricula||"Sin matrícula",hora:feed99Hora(o.datos.cerrado_at),vehiculo:o.datos?.vehiculo||""}))};}
+function objetivo105SemanaHTML(d){
+ const max=Math.max(1,...(d.semana||[]).map(x=>x.n));
+ return `<div class="obj105-semana" aria-label="Coches cerrados últimos 7 días">${(d.semana||[]).map(x=>`<div class="obj105-dia${x.hoy?" hoy":""}" title="${x.n} cerrados"><i><b style="height:${x.n?Math.max(18,Math.round(x.n/max*100)):0}%"></b></i>${x.letra}<strong>${x.n||""}</strong></div>`).join("")}</div>`;}
+function objetivoDia105HTML(lista,rol,ahora=Date.now()){
+ try{
+  const d=objetivoDiario102(lista,rol,ahora);
+  if(!d.hoy.length&&!d.abiertos&&!d.racha)return"";
+  const destino=(typeof configComercial==="function"&&configComercial(config).feed_activo)?"feed":(rol==="mecanico"?"mecanico":"agenda");
+  const titulo=d.hoy.length?d.hoy.length+(d.hoy.length===1?" coche cerrado hoy":" coches cerrados hoy"):"Objetivo de hoy";
+  const detalle=[d.comparacion,d.rachaTexto,d.abiertos?d.abiertos+(d.abiertos===1?" abierto":" abiertos"):"Día limpio"].filter(Boolean).join(" · ");
+  return `<button type="button" class="dia105" onclick="irVista('${destino}')" aria-label="Ver objetivo diario"><span class="dia105-anillo" style="--pct:${d.progreso}"><span>${d.progreso}%</span></span><span><b>${esc(titulo)}</b><small>${esc(detalle)}</small><span class="dia105-puntos" aria-hidden="true">${d.semana.map(x=>`<i class="${x.n?"on":""}${x.hoy?" hoy":""}"></i>`).join("")}</span></span><span class="flecha" aria-hidden="true">›</span></button>`;
+ }catch(e){return"";}}
 function objetivoDiario102HTML(lista,rol,ahora=Date.now()){
  const d=objetivoDiario102(lista,rol,ahora);
- return `<div class="objetivo102"><div class="eyebrow">Objetivo diario · ${esc(d.fecha)}</div><h3>${d.hoy.length} ${d.hoy.length===1?"coche cerrado":"coches cerrados"} hoy</h3>${d.comparacion?`<p class="comp102">${esc(d.comparacion)}</p>`:""}${d.lista.length?`<ul>${d.lista.map(x=>`<li><span>✓ ${esc(x.matricula)}${x.vehiculo?" · "+esc(x.vehiculo):""}</span><b>${esc(x.hora)}</b></li>`).join("")}</ul>`:`<p>Cuando cierres un coche, saldrá aquí.</p>`}</div>`;}
+ return `<div class="objetivo102${d.recien?" recien105":""}"><div class="obj105-cab"><span class="obj105-check" aria-hidden="true">✓</span><div><div class="eyebrow">Objetivo diario · ${esc(d.fecha)}</div><h3>${d.hoy.length} ${d.hoy.length===1?"coche cerrado":"coches cerrados"} hoy</h3>${d.comparacion?`<p class="comp102">${esc(d.comparacion)}</p>`:""}${d.rachaTexto?`<span class="obj105-racha">${esc(d.rachaTexto)}</span>`:""}</div></div>${objetivo105SemanaHTML(d)}${d.lista.length?`<ul>${d.lista.map(x=>`<li><span>✓ ${esc(x.matricula)}${x.vehiculo?" · "+esc(x.vehiculo):""}</span><b>${esc(x.hora)}</b></li>`).join("")}</ul>`:`<p>Cuando cierres un coche, saldrá aquí.</p>`}</div>`;}
 function feed99Tarjetas(lista,rol,ahora=Date.now()){
  const ordenesFeed=feed99DatosPorRol(lista,rol);
  const abiertos=ordenesFeed.filter(cocheAbierto);
@@ -5622,7 +5680,7 @@ function pintarFeed99Interior(){
  <div class="eyebrow">${rol==="mecanico"?"Mis tareas · Feed":"Más · Feed"}</div><h2>Feed</h2>
  ${rol==="mecanico"?'<button type="button" class="volver100" id="feed100-volver">← Volver a mis tareas</button>':""}
  <p class="sub">${esc(tituloRol)}. Máximo 3 tarjetas al día, con tus datos reales. Sin datos no sale relleno${rol==="jefe"?" ni competencia inventada":""}.${sinConexion?" Sin conexión: trucos y agenda guardados sí; avisos de dinero en silencio hasta volver la red.":""}</p>
- ${tarjetas.length?tarjetas.map(t=>t.diario102?`<article class="objetivo102"><div class="eyebrow">Objetivo diario · ${esc(t.diario102.fecha)}</div><h3>${t.diario102.hoy.length} ${t.diario102.hoy.length===1?"coche cerrado":"coches cerrados"} hoy</h3>${t.diario102.comparacion?`<p class="comp102">${esc(t.diario102.comparacion)}</p>`:""}<p>${esc(t.texto)}</p>${Number.isFinite(t.progreso)?`<div class="feed101-barra" aria-label="Progreso ${Math.max(0,Math.min(100,t.progreso))}%"><i style="width:${Math.max(0,Math.min(100,t.progreso))}%"></i></div><div class="feed101-meta">${Math.max(0,Math.min(100,t.progreso))}% del día</div>`:""}${t.diario102.lista.length?`<ul>${t.diario102.lista.map(x=>`<li><span>✓ ${esc(x.matricula)}${x.vehiculo?" · "+esc(x.vehiculo):""}</span><b>${esc(x.hora)}</b></li>`).join("")}</ul>`:""}<div class="feed99-acciones"><button type="button" data-feed99="sirvio" data-id="${esc(t.id)}">Me sirvió</button><button type="button" data-feed99="ya" data-id="${esc(t.id)}">Ya lo sabía</button></div></article>`:`<article class="feed99-tarjeta">
+ ${tarjetas.length?tarjetas.map(t=>t.diario102?`<article class="objetivo102${t.diario102.recien?" recien105":""}"><div class="obj105-cab"><span class="obj105-check" aria-hidden="true">✓</span><div><div class="eyebrow">Objetivo diario · ${esc(t.diario102.fecha)}</div><h3>${t.diario102.hoy.length} ${t.diario102.hoy.length===1?"coche cerrado":"coches cerrados"} hoy</h3>${t.diario102.comparacion?`<p class="comp102">${esc(t.diario102.comparacion)}</p>`:""}${t.diario102.rachaTexto?`<span class="obj105-racha">${esc(t.diario102.rachaTexto)}</span>`:""}</div></div><p>${esc(t.texto)}</p>${Number.isFinite(t.progreso)?`<div class="feed101-barra" aria-label="Progreso ${Math.max(0,Math.min(100,t.progreso))}%"><i style="width:${Math.max(0,Math.min(100,t.progreso))}%"></i></div><div class="feed101-meta">${Math.max(0,Math.min(100,t.progreso))}% del día</div>`:""}${objetivo105SemanaHTML(t.diario102)}${t.diario102.lista.length?`<ul>${t.diario102.lista.map(x=>`<li><span>✓ ${esc(x.matricula)}${x.vehiculo?" · "+esc(x.vehiculo):""}</span><b>${esc(x.hora)}</b></li>`).join("")}</ul>`:""}<div class="feed99-acciones"><button type="button" data-feed99="sirvio" data-id="${esc(t.id)}">Me sirvió</button><button type="button" data-feed99="ya" data-id="${esc(t.id)}">Ya lo sabía</button></div></article>`:`<article class="feed99-tarjeta">
    <div class="eyebrow">${esc(t.eyebrow)}</div><h3>${esc(t.titulo)}</h3><p>${esc(t.texto)}</p>${Number.isFinite(t.progreso)?`<div class="feed101-barra" aria-label="Progreso ${Math.max(0,Math.min(100,t.progreso))}%"><i style="width:${Math.max(0,Math.min(100,t.progreso))}%"></i></div><div class="feed101-meta">${Math.max(0,Math.min(100,t.progreso))}% del día</div>`:""}
    <div class="feed99-acciones">
     <button type="button" data-feed99="sirvio" data-id="${esc(t.id)}">Me sirvió</button>
@@ -5635,11 +5693,14 @@ function pintarFeed99Interior(){
  <p class="sub">Me sirvió y Ya lo sabía se guardan solo en este móvil y para tu usuario. Aprende aquí; no se suma entre aparatos.</p>
  </section>`;
  document.querySelectorAll("[data-feed99]").forEach(b=>b.onclick=()=>{
+  if(b.disabled)return;
   const e=feed99Leer();
   e.respuestas[b.dataset.id]={tipo:b.dataset.feed99,cuando:Date.now()};
   feed99Guardar(e);
+  b.classList.add("elegido105");b.textContent="✓ "+b.textContent;
+  const tarjeta=b.closest("article");if(tarjeta){tarjeta.classList.add("saliendo105");tarjeta.querySelectorAll("button").forEach(x=>x.disabled=true);}
   aviso(b.dataset.feed99==="sirvio"?"Guardado: te sirvió.":"Guardado: ya lo sabías, no vuelve en 30 días.",true);
-  pintarFeed99();});
+  setTimeout(pintarFeed99,190);});
  const volver100=document.getElementById("feed100-volver");if(volver100)volver100.onclick=()=>irVista("mecanico");
  document.getElementById("feed99-actualizar").onclick=()=>pintarFeed99();
  document.getElementById("feed99-borrar").onclick=()=>{try{localStorage.removeItem(feed99Clave());}catch(e){}aviso("Datos del feed borrados de este móvil.",true);pintarFeed99();};
@@ -5674,6 +5735,7 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
  const resto=bandeja.slice(1);
  document.getElementById("app").innerHTML=`<section class="hoy76 hoy87 hoy88">
  <div class="hoy87-cab"><h2>Hoy</h2><span>${esc(nombreTallerVisible(config.nombre))}</span></div>
+ ${objetivoDia105HTML(ordenes,usuarioActual?.rol||"jefe")}
  ${bloqueDesbloqueo90(activos)}
  ${bloquePrioridad85(activos)}
  <div class="hoy87-resumen"><b>${numero}</b><span>${labelNumero}</span></div>
@@ -8582,7 +8644,8 @@ function agendaFila103(o,clase=""){
  const duracion=agenda104Duracion(o),fin=new Date(d.getTime()+duracion*60000);
  const rec=agenda104Recordatorio(o);
  const mecanicoTxt=!esMecanico()&&o.datos?.mecanico?" · "+o.datos.mecanico:"";
- const fila=`<button type="button" class="ag103-fila ${clase}" onclick="abrir('${o.id}')"><span class="ag103-circulo" aria-hidden="true"></span><span><b>${pad2(d.getHours())}:${pad2(d.getMinutes())}–${pad2(fin.getHours())}:${pad2(fin.getMinutes())} · ${esc(o.matricula||"Sin matrícula")} · ${esc(trabajo)}</b><small>${esc(ESTADOS[o.estado]||o.estado||"")}${esc(quien)}${esc(mecanicoTxt)} · ${agenda104FmtDuracion(duracion)}</small>${avisoTxt?`<small class="${avisoClase}">${esc(avisoTxt)}</small>`:""}${rec?`<small class="${rec.urgente?"rojo":"ambar"}">${esc(rec.texto)}</small>`:""}<span class="ag104-bloque" aria-hidden="true"><i style="width:${Math.max(8,Math.round(duracion/240*100))}%"></i></span></span><span class="ag103-elev">${esc(o.datos?.elevador||"Sin elevador")}</span></button>`;
+ const listo105=["listo","cobrado","facturado"].includes(o.estado)&&!cf;
+ const fila=`<button type="button" class="ag103-fila ${clase}${listo105?" listo105":""}" onclick="abrir('${o.id}')"><span class="ag103-circulo" aria-hidden="true">${listo105?"✓":""}</span><span><b>${pad2(d.getHours())}:${pad2(d.getMinutes())}–${pad2(fin.getHours())}:${pad2(fin.getMinutes())} · ${esc(o.matricula||"Sin matrícula")} · ${esc(trabajo)}</b><small>${esc(ESTADOS[o.estado]||o.estado||"")}${esc(quien)}${esc(mecanicoTxt)} · ${agenda104FmtDuracion(duracion)}</small>${avisoTxt?`<small class="${avisoClase}">${esc(avisoTxt)}</small>`:""}${rec?`<small class="${rec.urgente?"rojo":"ambar"}">${esc(rec.texto)}</small>`:""}<span class="ag104-bloque" aria-hidden="true"><i style="width:${Math.max(8,Math.round(duracion/240*100))}%"></i></span></span><span class="ag103-elev">${esc(o.datos?.elevador||"Sin elevador")}</span></button>`;
  const reprog=clase==="vencida"&&!esMecanico()?`<div class="ag103-reprog-fila"><button type="button" onclick="agendaMover103('${o.id}','hoy')">Hoy tarde</button><button type="button" onclick="agendaMover103('${o.id}','manana')">Mañana</button><button type="button" onclick="agendaMover103('${o.id}','2dias')">En 2 días</button></div>`:"";
  const wa=!esMecanico()?urlWA(o,"Hola "+(o.cliente||"")+", soy de "+nombreTallerVisible(config.nombre)+". Te escribo por tu cita del "+fecha(o.datos.cita)+" con tu "+o.matricula+"."):"";
  const tel=!esMecanico()&&o.telefono?String(o.telefono).replace(/[^+\d]/g,""):"";
@@ -8596,12 +8659,13 @@ function agendaProximo103(citas){
  const dias=datosAgenda.dias.map(d=>({...d,citas:d.citas.filter(o=>agenda104PasaFiltro(o,"",filtro104))}));
  const lunes=new Date(base);const dow=(base.getDay()+6)%7;lunes.setDate(base.getDate()-dow);
  const semana=[0,1,2,3,4,5,6].map(i=>{const d=new Date(lunes.getTime()+i*86400000);const off=Math.round((d-base)/86400000);const tiene=citas.some(o=>{const x=new Date(o.datos.cita);return x.getFullYear()===d.getFullYear()&&x.getMonth()===d.getMonth()&&x.getDate()===d.getDate()&&cocheAbierto(o);});
-  return `<button type="button" class="${off===0?"hoy":""} ${off===agendaOffset?"sel":""}" ${off>=0&&off<=6?`onclick="agendaDia(${off})"`:"disabled"} aria-label="${esc(d.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"}))}">${"LMXJVSD"[i]}<b>${d.getDate()}</b>${tiene?"<i></i>":""}</button>`;}).join("");
+  return `<button type="button" class="${off===0?"hoy":""} ${off===agendaOffset?"sel":""}" ${off>=0&&off<=6?`onclick="agendaDia(${off})"`:"disabled"} aria-pressed="${off===agendaOffset}" aria-label="${esc(d.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"}))}">${"LMXJVSD"[i]}<b>${d.getDate()}</b>${tiene?"<i></i>":""}</button>`;}).join("");
  const nombreDia=d=>d.n===0?"Hoy":d.n===1?"Mañana":d.fecha.toLocaleDateString("es-ES",{weekday:"long"});
  const fechaDia=d=>d.fecha.toLocaleDateString("es-ES",{day:"numeric",month:"short"}).replace(".","");
  const rapida=n=>agendaRapida103===n?`<div class="ag103-rapida"><label for="ag103-trabajo">Nombre del trabajo</label><input id="ag103-trabajo" placeholder="Ej.: frenos delanteros" autocomplete="off"><button type="button" class="ag104-voz" onclick="dictarEn('ag103-trabajo',this)">Dictar trabajo</button><p class="ag104-nota">La voz solo escribe el trabajo para que lo revises. No pone precios ni crea la cita sola.</p><div class="row"><div><label for="ag103-hora">Hora</label><input id="ag103-hora" type="time" value="09:00"></div><div><label for="ag103-elevador">Elevador</label><select id="ag103-elevador"><option>Elevador 1</option><option>Elevador 2</option><option>Sin elevador</option></select></div></div><div class="row"><div><label for="ag104-duracion">Duración</label><select id="ag104-duracion"><option value="30">30 min</option><option value="60" selected>1 hora</option><option value="90">1 h 30 min</option><option value="120">2 horas</option><option value="180">3 horas</option><option value="240">4 horas</option></select></div><div><label for="ag104-recordatorio">Recordatorio manual</label><select id="ag104-recordatorio"><option value="0">Sin recordatorio</option><option value="60">1 hora antes</option><option value="1440">1 día antes</option></select></div></div><label for="ag104-limite">Fecha límite (opcional)</label><input id="ag104-limite" type="datetime-local"><button type="button" class="ag103-crear" onclick="agendaCrear103()">Crear recepción ese día</button></div>`:"";
  return `<section class="ag103" aria-label="Agenda de coches por días">
  <div class="ag103-cab"><h2>Próximo</h2><span>${datosAgenda.dias[0].citas.length} hoy · ${datosAgenda.vencidas.length} vencidas</span></div>
+ ${objetivoDia105HTML(ordenes,usuarioActual?.rol||"jefe")}
  ${agenda104PremiumHtml(citas,datosAgenda.vencidas,datosAgenda.dias)}
  ${esJefe()?`<div class="ag103-resumen-jefe">${eur(deCent([...datosAgenda.vencidas,...datosAgenda.dias[0].citas].reduce((sum,o)=>sum+aCent(o.total),0)))} en citas vencidas y de hoy · ${Math.max(0,24-datosAgenda.dias[0].citas.filter(o=>["Elevador 1","Elevador 2"].includes(o.datos?.elevador)).length)} huecos de elevador hoy</div>`:""}
  <div class="ag103-mes">${esc(base.toLocaleDateString("es-ES",{month:"long",year:"numeric"}))}</div>

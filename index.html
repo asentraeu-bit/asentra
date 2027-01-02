@@ -1285,6 +1285,15 @@ nav button{min-height:56px}
 .ag103-det{margin:0 0 16px}
 .ag103-det>summary{min-height:56px;display:flex;align-items:center;font-size:17px;font-weight:800;cursor:pointer}
 @media(max-width:430px){.ag103{padding:16px;border-radius:18px}.ag103-semana button b{width:36px;height:36px}.ag103-fila{grid-template-columns:26px 1fr}.ag103-elev{grid-column:2;padding-top:0}}
+
+.ag103{padding-bottom:104px}
+.ag103-fab{left:16px;right:16px;width:auto;height:60px;min-height:60px;border-radius:16px;font-size:18px;font-weight:800;bottom:calc(92px + env(safe-area-inset-bottom))}
+.ag103-resumen-jefe{margin:12px 0 0;padding:14px 16px;border:1px solid var(--a103-linea);border-radius:14px;background:#f5f5f7;font-size:16px;font-weight:750;line-height:1.45}
+.ag103-reprog-fila{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 0 16px 40px;border-bottom:1px solid var(--a103-linea)}
+.ag103-reprog-fila button{min-height:56px;margin:0;padding:8px 4px;border:1px solid var(--a103-linea);border-radius:12px;background:#fff;color:var(--a103-azul);font-size:15px;font-weight:800}
+.ag103-contacto{display:flex;gap:8px;padding:10px 0 16px 40px;border-bottom:1px solid var(--a103-linea)}
+.ag103-contacto a,.ag103-contacto button{flex:1;min-height:52px;display:flex;align-items:center;justify-content:center;margin:0;padding:8px;border:1px solid var(--a103-linea);border-radius:12px;background:#fff;color:var(--a103-azul);font-size:16px;font-weight:800;text-decoration:none}
+@media(max-width:430px){.ag103-reprog-fila,.ag103-contacto{padding-left:0}}
 @media(prefers-reduced-transparency:reduce){.agenda77-scroll,.agenda77-vacio,.agenda77-dias button{background:rgba(4,18,38,.94);-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 /* ===== v78 Parte por voz + quién tiene cada coche ===== */
@@ -8275,6 +8284,9 @@ window.agendaCrear103=()=>{
  const dia=new Date(base.getTime()+(agendaRapida103||0)*86400000);
  const pad2=n=>String(n).padStart(2,"0");
  const iso=dia.getFullYear()+"-"+pad2(dia.getMonth()+1)+"-"+pad2(dia.getDate())+"T"+hora;
+ const conf=agendaConflicto103(ordenes,iso,elevador,null,null,null);
+ if(conf){if(conf.libre){const hi=document.getElementById("ag103-hora");if(hi)hi.value=pad2(conf.libre.getHours())+":00";}
+  return aviso("Choque con "+conf.conflicto.matricula+" en "+elevador+". No se crea así."+(conf.libre?" Te puse la siguiente hora libre: "+pad2(conf.libre.getHours())+":00. Revisa y pulsa otra vez.":" Sin hueco libre ese día en ese elevador."));}
  vista="nueva";pintar();
  const c=document.getElementById("cita"),e=document.getElementById("elevador"),a=document.getElementById("averia");
  if(c)c.value=iso;if(e)e.value=elevador;if(a&&trabajo)a.value=trabajo;
@@ -8285,6 +8297,29 @@ window.agendaCrear103=()=>{
 window.agendaReprogramar103=()=>{
  const v=document.querySelector(".ag103-vencidas .ag103-fila");
  if(v){v.scrollIntoView({behavior:"smooth",block:"center"});aviso("Abre la cita vencida y cambia su día en la ficha, o pregúntale si viene. Nada se mueve solo.",true);}
+};
+function agendaConflicto103(lista,cuando,elevador,mecanicoId,mecanicoNombre,excluirId){
+ const t=new Date(cuando).getTime();if(!Number.isFinite(t))return null;
+ const choca=(ms)=>lista.find(o=>String(o.id)!==String(excluirId||"")&&cocheAbierto(o)&&o.datos?.cita&&Math.abs(new Date(o.datos.cita).getTime()-ms)<3600000&&((elevador&&elevador!=="Sin elevador"&&(o.datos.elevador||"Sin elevador")===elevador)||(mecanicoId&&String(o.datos?.mecanico_id||"")===String(mecanicoId))||(mecanicoNombre&&String(o.datos?.mecanico||"").trim().toLowerCase()===String(mecanicoNombre).trim().toLowerCase())));
+ const conflicto=choca(t);if(!conflicto)return null;
+ let libre=null;const base=new Date(t);base.setMinutes(0,0,0);
+ for(let h=base.getHours()+1;h<=19;h++){const cand=new Date(base);cand.setHours(h,0,0,0);if(!choca(cand.getTime())){libre=cand;break;}}
+ return{conflicto,libre};
+}
+window.agendaMover103=async(id,modo)=>{
+ const o=ordenes.find(x=>String(x.id)===String(id));if(!o||esMecanico())return;
+ const ahora=new Date(),vieja=new Date(o.datos.cita),nueva=new Date(ahora);nueva.setSeconds(0,0);
+ if(modo==="hoy"){nueva.setHours(Math.max(16,ahora.getHours()+1),0,0,0);if(nueva.getHours()>19)return aviso("Hoy ya no queda tarde libre. Elige mañana o en 2 días.");}
+ else{nueva.setDate(ahora.getDate()+(modo==="manana"?1:2));nueva.setHours(Math.max(9,vieja.getHours()||9),vieja.getMinutes()||0,0,0);}
+ const pad2=n=>String(n).padStart(2,"0");
+ const iso=nueva.getFullYear()+"-"+pad2(nueva.getMonth()+1)+"-"+pad2(nueva.getDate())+"T"+pad2(nueva.getHours())+":"+pad2(nueva.getMinutes());
+ const conf=agendaConflicto103(ordenes,iso,o.datos?.elevador||"Sin elevador",o.datos?.mecanico_id,o.datos?.mecanico,o.id);
+ if(conf)return aviso("Choque con "+conf.conflicto.matricula+" en "+(conf.conflicto.datos?.elevador||"Sin elevador")+". No se mueve."+(conf.libre?" Siguiente hora libre: "+pad2(conf.libre.getHours())+":00.":" Sin hueco libre ese día en ese elevador."));
+ const antes=o.datos.cita;
+ o.datos={...o.datos,cita:iso,cita_fantasma_liberada_at:null};
+ o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Cita reprogramada: "+fecha(antes)+" → "+fecha(iso),porque:"Desde Agenda · Vencidas, un toque"}];
+ try{await guardar(o);pintar();aviso(o.matricula+" movido a "+fecha(iso)+". Hoy ya está actualizado.",true);}
+ catch(e){o.datos={...o.datos,cita:antes};aviso(e.message);}
 };
 function agenda103Datos(citas,ahora=new Date()){
  const base=new Date(ahora);base.setHours(0,0,0,0);
@@ -8301,7 +8336,12 @@ function agendaFila103(o,clase=""){
  const avisoTxt=cf?("No ha llegado · "+cf.minutos+" min · pregunta o libera el elevador"):sp?("Sin pieza: "+(sp.pieza.nombre||"recambio")+" · reclamar o mover cita"):"";
  const avisoClase=cf?"rojo":"ambar";
  const quien=esMecanico()?"":(o.cliente?" · "+o.cliente:"");
- return `<button type="button" class="ag103-fila ${clase}" onclick="abrir('${o.id}')"><span class="ag103-circulo" aria-hidden="true"></span><span><b>${pad2(d.getHours())}:${pad2(d.getMinutes())} · ${esc(o.matricula||"Sin matrícula")} · ${esc(trabajo)}</b><small>${esc(ESTADOS[o.estado]||o.estado||"")}${esc(quien)}</small>${avisoTxt?`<small class="${avisoClase}">${esc(avisoTxt)}</small>`:""}</span><span class="ag103-elev">${esc(o.datos?.elevador||"Sin elevador")}</span></button>`;
+ const fila=`<button type="button" class="ag103-fila ${clase}" onclick="abrir('${o.id}')"><span class="ag103-circulo" aria-hidden="true"></span><span><b>${pad2(d.getHours())}:${pad2(d.getMinutes())} · ${esc(o.matricula||"Sin matrícula")} · ${esc(trabajo)}</b><small>${esc(ESTADOS[o.estado]||o.estado||"")}${esc(quien)}</small>${avisoTxt?`<small class="${avisoClase}">${esc(avisoTxt)}</small>`:""}</span><span class="ag103-elev">${esc(o.datos?.elevador||"Sin elevador")}</span></button>`;
+ const reprog=clase==="vencida"&&!esMecanico()?`<div class="ag103-reprog-fila"><button type="button" onclick="agendaMover103('${o.id}','hoy')">Hoy tarde</button><button type="button" onclick="agendaMover103('${o.id}','manana')">Mañana</button><button type="button" onclick="agendaMover103('${o.id}','2dias')">En 2 días</button></div>`:"";
+ const wa=!esMecanico()?urlWA(o,"Hola "+(o.cliente||"")+", soy de "+nombreTallerVisible(config.nombre)+". Te escribo por tu cita del "+fecha(o.datos.cita)+" con tu "+o.matricula+"."):"";
+ const tel=!esMecanico()&&o.telefono?String(o.telefono).replace(/[^+\d]/g,""):"";
+ const contacto=(esRecepcion()&&(wa||tel))?`<div class="ag103-contacto">${wa?`<a target="_blank" rel="noopener" href="${wa}">WhatsApp</a>`:""}${tel?`<a href="tel:${esc(tel)}">Llamar</a>`:""}</div>`:"";
+ return fila+reprog+contacto;
 }
 function agendaProximo103(citas){
  const {base,vencidas,dias}=agenda103Datos(citas);
@@ -8313,11 +8353,12 @@ function agendaProximo103(citas){
  const rapida=n=>agendaRapida103===n?`<div class="ag103-rapida"><label for="ag103-trabajo">Nombre del trabajo</label><input id="ag103-trabajo" placeholder="Ej.: frenos delanteros" autocomplete="off"><div class="row"><div><label for="ag103-hora">Hora</label><input id="ag103-hora" type="time" value="09:00"></div><div><label for="ag103-elevador">Elevador</label><select id="ag103-elevador"><option>Elevador 1</option><option>Elevador 2</option><option>Sin elevador</option></select></div></div><button type="button" class="ag103-crear" onclick="agendaCrear103()">Crear recepción ese día</button></div>`:"";
  return `<section class="ag103" aria-label="Agenda de coches por días">
  <div class="ag103-cab"><h2>Próximo</h2><span>${dias[0].citas.length} hoy · ${vencidas.length} vencidas</span></div>
+ ${esJefe()?`<div class="ag103-resumen-jefe">${eur(deCent([...vencidas,...dias[0].citas].reduce((sum,o)=>sum+aCent(o.total),0)))} en citas vencidas y de hoy · ${Math.max(0,24-dias[0].citas.filter(o=>["Elevador 1","Elevador 2"].includes(o.datos?.elevador)).length)} huecos de elevador hoy</div>`:""}
  <div class="ag103-mes">${esc(base.toLocaleDateString("es-ES",{month:"long",year:"numeric"}))}</div>
  <div class="ag103-semana">${semana}</div>
  ${vencidas.length?`<div class="ag103-sec ag103-vencidas"><div class="ag103-sec-cab"><h3>Vencidas <span>${vencidas.length}</span></h3><button type="button" class="ag103-reprog" onclick="agendaReprogramar103()">Reprogramar</button></div>${vencidas.map(o=>agendaFila103(o,"vencida")).join("")}</div>`:""}
  ${dias.map(d=>`<div class="ag103-sec" id="ag103-dia-${d.n}"><div class="ag103-sec-cab"><h3>${esc(fechaDia(d))} · ${esc(nombreDia(d))} <span>${d.citas.length||""}</span></h3>${esMecanico()?"":`<button type="button" class="ag103-mas-dia" aria-label="Nueva cita ${esc(nombreDia(d))}" onclick="agendaNueva103(${d.n})">+</button>`}</div>${d.citas.length?d.citas.map(o=>agendaFila103(o)).join(""):'<div class="ag103-vacio">Sin coches este día.</div>'}${rapida(d.n)}</div>`).join("")}
- ${esMecanico()?"":'<button type="button" class="ag103-fab" aria-label="Nueva cita hoy" onclick="agendaNueva103(0)">+</button>'}
+ ${esMecanico()?"":'<button type="button" class="ag103-fab" aria-label="Nueva cita hoy" onclick="agendaNueva103(0)">+ Nueva cita</button>'}
  </section>`;
 }
 function agendaVisual77(citas){
@@ -8359,8 +8400,8 @@ function pintarAgenda(){
  // Un enlace por coche/cliente ya conocido: no es un enlace público abierto.
  const vistos=new Set(),clientesCita=[];
  for(const o of ordenes){const k=normMatricula(o.matricula);if(soloEnMovil(o)||vistos.has(k))continue;vistos.add(k);clientesCita.push(o);if(clientesCita.length>=30)break;}
- if(esMecanico()){document.getElementById("app").innerHTML='<button type="button" class="small" onclick="vista=\'mecanico\';pintar()">← Volver a mis tareas</button>'+agendaProximo103(citas)+'<details class="ag103-det"><summary>Ver elevadores por horas</summary>'+agendaVisual77(citas)+'</details>';return;}
- document.getElementById("app").innerHTML=`${agendaProximo103(citas)}<details class="ag103-det"><summary>Ver elevadores por horas</summary>${agendaVisual77(citas)}</details><section class="card"><h2>Solicitudes y enlaces de cita</h2>
+ if(esMecanico()){document.getElementById("app").innerHTML='<button type="button" class="small" onclick="vista=\'mecanico\';pintar()">← Volver a mis tareas</button>'+agendaProximo103(citas);return;}
+ document.getElementById("app").innerHTML=`${agendaProximo103(citas)}<section class="card"><h2>Solicitudes y enlaces de cita</h2>
  <div class="solicitud-cita"><h3 style="margin-top:0">Solicitudes de cita pendientes (${solicitudes.length})</h3>
  ${solicitudes.map(o=>{const sol=o.datos.cita_solicitud,oc=ocupacionCita(ordenes,sol.cuando,o.id);return`<div class="orden">
   <b>${fecha(sol.cuando)}</b> · ${esc(sol.servicio)} · ${esc(sol.matricula)}<br>

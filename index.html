@@ -4,6 +4,7 @@
 <link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/inter-600.woff2" as="font" type="font/woff2" crossorigin>
+<script>(function(){try{var t=localStorage.getItem("asentra_tema")||"sistema";var o=t==="oscuro"||(t!=="claro"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=o?"dark":"light";}catch(e){}})();</script>
 <style>
 :root{--bg:#f5f5f7;--card:#fff;--text:#1d1d1f;--muted:#6e6e73;--blue:#0A1F44;--green:#248a3d;--red:#d70015;--orange:#b25000;--line:#e8e8ed;--r:18px}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Arial,sans-serif;background:var(--bg);color:var(--text)}
@@ -1956,6 +1957,7 @@ button{border-radius:14px}
   --muted:#4B5563;--label:#111827;--label-2:#374151;--label-3:#6B7280;
   --line:#E5E7EB;--separator:#E5E7EB;
   --navy:#0A1F44;--navy-hover:#14305F;--navy-fg:#FFFFFF;--navy-soft:#EEF2F6;--navy-soft-fg:#0A1F44;
+  --link:#0A1F44;
   --blue:var(--navy);--blue-soft:var(--navy-soft);--blue-soft-fg:var(--navy-soft-fg);
   --green:#1B7A4E;--green-hover:#166B44;--green-fg:#FFFFFF;--green-soft:#E8F5EE;--green-soft-fg:#146C43;
   --red:#B42318;--red-fg:#FFFFFF;--red-soft:#FDECEC;--red-soft-fg:#912018;
@@ -1993,12 +1995,12 @@ header .sub,#subtitulo,#usuariochip,body:has(.hoy88) #subtitulo,body:has(.ficha8
 
 .usuario-bar{display:flex;align-items:center;gap:10px;margin-top:6px}
 .usuario-identidad{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
-.avatar{width:28px;height:28px;border-radius:50%;background:var(--navy-soft)!important;color:var(--navy)!important;font-weight:650;font-size:12px}
+.avatar{width:28px;height:28px;border-radius:50%;background:var(--navy-soft)!important;color:var(--navy-soft-fg)!important;font-weight:650;font-size:12px}
 .usuario-nombre,body:has(.hoy88) .usuario-nombre,body:has(.ficha88) .usuario-nombre{color:var(--text)!important;font-weight:600;font-size:14px}
 .usuario-rol{color:var(--text-2)!important;font-size:12px}
 .cambiar-usuario,body:has(.hoy88) .cambiar-usuario,body:has(.ficha88) .cambiar-usuario,body.con-usuario .cambiar-usuario{
-  background:var(--surface)!important;color:var(--navy)!important;border:1px solid var(--line)!important;
-  border-radius:var(--r-md)!important;box-shadow:none!important;min-height:36px;padding:6px 12px;font-weight:600;font-size:13px;
+  background:var(--surface)!important;color:var(--link)!important;border:1px solid var(--line)!important;
+  border-radius:var(--r-md)!important;box-shadow:none!important;min-height:44px;padding:8px 12px;font-weight:600;font-size:13px;
 }
 
 h1{font-size:var(--t-2xl);font-weight:650;letter-spacing:-.03em;line-height:1.15}
@@ -2092,7 +2094,7 @@ nav button.act,body:has(.hoy88) nav button.act,body:has(.ficha88) nav button.act
 .orgullo-ano .eyebrow,.orgullo-ano p,.orgullo-grid span,.ranking-fila span,.objetivo102 p{color:var(--text-2)!important}
 .orgullo-grid div{background:var(--surface-2)!important;border:0!important;color:var(--text)!important}
 .orgullo-grid b{color:var(--text)!important}
-.ranking-fila .puesto{background:var(--navy-soft)!important;color:var(--navy)!important}
+.ranking-fila .puesto{background:var(--navy-soft)!important;color:var(--navy-soft-fg)!important}
 
 .dia105{display:grid;grid-template-columns:58px 1fr auto;gap:14px;align-items:center;padding:16px;margin:12px 0;text-align:left}
 .dia105 b,.dia105 small,.dia105 span,.dia105 .flecha{color:var(--text)!important}
@@ -2101,7 +2103,7 @@ nav button.act,body:has(.hoy88) nav button.act,body:has(.ficha88) nav button.act
 .dia105-anillo span{background:var(--surface)!important;color:var(--text)!important}
 .dia105-barra,.dia105-puntos i{background:var(--surface-2)!important}
 .dia105-barra i,.dia105-puntos i.on{background:var(--green)!important}
-.dia105 .flecha{color:var(--navy)!important}
+.dia105 .flecha{color:var(--link)!important}
 
 .desbloqueo90{background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:var(--r-lg)!important;padding:16px;overflow:visible}
 .desbloqueo90 h3,.desbloqueo90 p,.desbloqueo90-grid b,.desbloqueo90-grid span{color:var(--text)!important}
@@ -2118,7 +2120,7 @@ nav button.act,body:has(.hoy88) nav button.act,body:has(.ficha88) nav button.act
 .badge{background:var(--orange-soft)!important;color:var(--orange-soft-fg)!important;font-weight:600}
 .badge.ok{background:var(--green-soft)!important;color:var(--green-soft-fg)!important}
 .badge.bad{background:var(--red-soft)!important;color:var(--red-soft-fg)!important}
-.badge.blue{background:var(--navy-soft)!important;color:var(--navy)!important}
+.badge.blue{background:var(--navy-soft)!important;color:var(--navy-soft-fg)!important}
 
 .msg.ok:before{content:none!important}
 .msg,.conexion{border-radius:var(--r-md)!important}
@@ -2137,7 +2139,7 @@ nav button.act,body:has(.hoy88) nav button.act,body:has(.ficha88) nav button.act
 .pin-input{background:var(--surface-2)!important}
 
 .pieza-compacta details.pieza-mas{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
-.pieza-compacta details.pieza-mas>summary{cursor:pointer;font-weight:600;color:var(--navy);min-height:44px;display:flex;align-items:center}
+.pieza-compacta details.pieza-mas>summary{cursor:pointer;font-weight:600;color:var(--link);min-height:44px;display:flex;align-items:center}
 
 /* Quitar degradados, brillos y sombras de color */
 [class*="hero"],.primary,.green,.mas106,.ficha-principal,.logo,.card{
@@ -2145,8 +2147,9 @@ nav button.act,body:has(.hoy88) nav button.act,body:has(.ficha88) nav button.act
 }
 .guiaescaneo.verde{border-color:var(--green)!important;box-shadow:0 0 0 999px rgba(0,0,0,.45)!important}
 
-a{color:var(--navy)}
-.prov-pedir,.prov-wa{background:var(--surface)!important;color:var(--navy)!important;border:1px solid var(--line)!important}
+a{color:var(--link)}
+.prov-pedir,.prov-wa{background:var(--surface)!important;color:var(--link)!important;border:1px solid var(--line)!important}
+.hoy-fila b,.mas-fila.act span{color:var(--link)!important}
 
 @media(max-width:720px){
   .wrap{padding:14px 14px calc(112px + env(safe-area-inset-bottom))!important}
@@ -2165,13 +2168,202 @@ a{color:var(--navy)}
   *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
 
+
+/* ===== v109 · Hoy en 5 segundos, estado del coche, modo taller, tema oscuro, demo ===== */
+.hoy109-cifras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.hoy109-cifra{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 12px;min-width:0}
+.hoy109-cifra b{display:block;font-size:28px;line-height:1.05;letter-spacing:-.03em;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hoy109-cifra span{display:block;margin-top:6px;color:var(--text-2);font-size:13px;line-height:1.3}
+.hoy109-acciones{display:grid;gap:10px;margin:0 0 12px}
+.hoy109-accion{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:var(--r-lg);padding:12px}
+.hoy109-accion.listo{border-left-color:var(--green)}
+.hoy109-accion.espera{border-left-color:var(--orange)}
+.hoy109-accion.parado{border-left-color:var(--red)}
+.hoy109-accion b{display:block;color:var(--text)}
+.hoy109-accion small{display:block;color:var(--text-2);margin-top:2px}
+.pasos-coche{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:8px}
+.pasos-coche i{display:block;height:6px;border-radius:99px;background:var(--surface-2)}
+.pasos-coche i.on{background:var(--navy)}
+.pasos-coche i.ok{background:var(--green)}
+.pasos-coche-txt{display:flex;justify-content:space-between;gap:8px;margin-top:4px;color:var(--text-2);font-size:12px}
+.estado-punto{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none;background:var(--orange)}
+.estado-punto.ok{background:var(--green)}
+.estado-punto.bad{background:var(--red)}
+.esqueleto{display:grid;gap:10px}
+.esqueleto i{display:block;height:14px;border-radius:8px;background:linear-gradient(90deg,var(--surface-2),var(--line),var(--surface-2));background-size:200% 100%;animation:esqueleto 1.2s ease infinite}
+.esqueleto i.alto{height:72px}
+@keyframes esqueleto{from{background-position:100% 0}to{background-position:-100% 0}}
+.hecho-capa{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(17,24,39,.28);padding:20px}
+.hecho-caja{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:22px 20px;min-width:min(320px,100%);text-align:center}
+.hecho-caja b{display:block;font-size:22px;margin-bottom:6px}
+.demo-badge{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;padding:8px 10px;border-radius:14px;background:var(--orange-soft);color:var(--orange-soft-fg);font-weight:650;font-size:13px}
+.demo-badge button,.demo-badge select{min-height:44px;padding:6px 12px;font-size:14px}
+body.modo-taller .demo-badge button,body.modo-taller .demo-badge select,body.en-mecanico .demo-badge button,body.en-mecanico .demo-badge select{min-height:56px}
+.demo-badge select{width:auto;min-width:140px;background:var(--surface)!important;color:var(--text)!important}
+.cliente-seg{margin:8px 0 14px}
+.cliente-marca{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.cliente-marca .logo{width:36px!important;height:36px!important}
+.cliente-marca .logo svg{width:36px;height:36px}
+.badge,.pasos-coche i,.hoy109-cifra{transition:background .2s ease,color .2s ease,border-color .2s ease}
+.msg{top:calc(12px + env(safe-area-inset-top))!important;bottom:auto!important}
+.mec-pausa{background:var(--orange-soft)!important;color:var(--orange-soft-fg)!important;border:1px solid transparent!important}
+.mec-pieza{background:var(--red-soft)!important;color:var(--red-soft-fg)!important;border:1px solid transparent!important}
+.mec-botones button:disabled,.mec-botones button[disabled]{opacity:1!important;background:var(--surface-2)!important;color:var(--text-2)!important;border:1px solid var(--line)!important}
+body.vista-cliente nav,body.sin-nav nav,body.vista-cliente #usuariochip,body.vista-cliente .cambiar-usuario{display:none!important}
+body.modo-taller .usuario-rol,body.en-mecanico .usuario-rol{display:none}
+body.vista-cliente .wrap{padding-bottom:32px!important}
+.cliente96,.cliente96-estado,.cliente96-acciones,.cliente96-bizum,.cliente96-tarea,.factura-meta{background:var(--surface)!important;color:var(--text)!important;border-color:var(--line)!important}
+.cliente96-estado,.cliente96-tarea small,.cliente96 .sub,.cliente96-taller{color:var(--text-2)!important}
+.cliente96-estado b,.cliente96 h2,.cliente96-tarea b,.cliente96-tarea .precio{color:var(--text)!important}
+.cliente96 .cliente-aprobar,.cliente96-bizum button{background:var(--navy)!important;color:var(--navy-fg)!important}
+.cliente96 .cliente-no{background:var(--red-soft)!important;color:var(--red-soft-fg)!important;border-color:transparent!important}
+.cliente96 .aprobar-tarea{background:var(--surface)!important;color:var(--text)!important;border:1px solid var(--line)!important}
+
+html[data-theme="light"]{color-scheme:light}
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#10141A;--bg-fg:#F3F4F6;
+  --surface:#181E26;--surface-fg:#F3F4F6;
+  --surface-2:#222A33;--surface-2-fg:#F3F4F6;
+  --text:#F3F4F6;--text-2:#C5CDD6;--text-3:#9AA3AD;
+  --muted:#C5CDD6;--label:#F3F4F6;--label-2:#E5E7EB;--label-3:#9AA3AD;
+  --line:#2C3540;--separator:#2C3540;
+  --navy:#0A1F44;--navy-hover:#14305F;--navy-fg:#FFFFFF;--navy-soft:#243044;--navy-soft-fg:#E8EEF6;
+  --link:#C9D7EA;
+  --green:#3DDC97;--green-hover:#2FBF82;--green-fg:#062016;--green-soft:#163528;--green-soft-fg:#B7F0D2;
+  --red:#F97066;--red-fg:#2A0B0B;--red-soft:#3A1C1C;--red-soft-fg:#FFD0CC;
+  --orange:#F7B267;--orange-fg:#2A1604;--orange-soft:#3A2A16;--orange-soft-fg:#FFE2BE;
+  --card:var(--surface);--fill:var(--surface-2);--fill-2:var(--surface-2);
+}
+html[data-theme="dark"] body{background:var(--bg)!important;color:var(--text)!important}
+html[data-theme="dark"] .card,html[data-theme="dark"] .login-card,html[data-theme="dark"] .orden,html[data-theme="dark"] .bloq,
+html[data-theme="dark"] .hoy109-cifra,html[data-theme="dark"] .hoy109-accion,html[data-theme="dark"] .desbloqueo90,
+html[data-theme="dark"] .prioridad85,html[data-theme="dark"] .orgullo-ano,html[data-theme="dark"] .dia105,
+html[data-theme="dark"] nav,html[data-theme="dark"] .hoja,html[data-theme="dark"] .cambio-hoja,html[data-theme="dark"] .hecho-caja,
+html[data-theme="dark"] .cliente96,html[data-theme="dark"] .vacio,html[data-theme="dark"] .ayuda{
+  background:var(--surface)!important;color:var(--text)!important;border-color:var(--line)!important;
+}
+html[data-theme="dark"] h1,html[data-theme="dark"] h2,html[data-theme="dark"] h3,html[data-theme="dark"] .usuario-nombre,
+html[data-theme="dark"] .hoy109-cifra b,html[data-theme="dark"] label{color:var(--text)!important}
+html[data-theme="dark"] .sub,html[data-theme="dark"] .usuario-rol,html[data-theme="dark"] #subtitulo{color:var(--text-2)!important}
+html[data-theme="dark"] input,html[data-theme="dark"] textarea,html[data-theme="dark"] select,
+html[data-theme="dark"] .card input,html[data-theme="dark"] .card textarea,html[data-theme="dark"] .card select{
+  background:var(--surface-2)!important;color:var(--text)!important;border-color:var(--line)!important;
+}
+html[data-theme="dark"] .small{background:var(--surface)!important;color:var(--text)!important;border-color:var(--line)!important}
+html[data-theme="dark"] .chip{background:var(--surface-2)!important;color:var(--text)!important;border-color:var(--line)!important}
+html[data-theme="dark"] button:not(.primary):not(.green):not(.mec-empezar):not(.mec-terminado):not(.mec-pausa):not(.mec-pieza):not(.mas106):not(.act){color:var(--text)}
+html[data-theme="dark"] .logo{background:#F6F7F9!important;border-radius:10px!important;padding:4px}
+html[data-theme="dark"] .kpi,html[data-theme="dark"] .orgullo-grid div,html[data-theme="dark"] .cola106{background:var(--surface-2)!important;color:var(--text)!important}
+html[data-theme="dark"] .primary,html[data-theme="dark"] .mas106,html[data-theme="dark"] nav button.act,
+html[data-theme="dark"] .mec-terminado{background:#0A1F44!important;color:#fff!important}
+html[data-theme="dark"] .green,html[data-theme="dark"] .mec-empezar{background:var(--green)!important;color:var(--green-fg)!important}
+html[data-theme="dark"] .cambiar-usuario,html[data-theme="dark"] a,html[data-theme="dark"] .hoy-fila b{color:var(--link)!important}
+html[data-theme="dark"] .pasos-coche i.on{background:#8FB0D6}
+html[data-theme="dark"] .hoy76-mas,html[data-theme="dark"] .hoy87 .hoy76-mas,html[data-theme="dark"] .hoy88 .hoy76-mas,
+html[data-theme="dark"] .ag103,html[data-theme="dark"] .ag103-semana,html[data-theme="dark"] .ag104-premium,html[data-theme="dark"] .ag104-stat,
+html[data-theme="dark"] .feed99-tarjeta,html[data-theme="dark"] .feed99-vacio,html[data-theme="dark"] .en-marcha,html[data-theme="dark"] .caja-hoy,
+html[data-theme="dark"] .hoy-ver-resto,html[data-theme="dark"] .vacio,html[data-theme="dark"] .ayuda,html[data-theme="dark"] .oferta,
+html[data-theme="dark"] .presencial,html[data-theme="dark"] .correo-factura,html[data-theme="dark"] .llamada-plus,html[data-theme="dark"] .opcion,
+html[data-theme="dark"] .piezas-auto,html[data-theme="dark"] .fp-coche,html[data-theme="dark"] .rol-card,html[data-theme="dark"] .audio-caja,
+html[data-theme="dark"] .firma-cta,html[data-theme="dark"] .guion,html[data-theme="dark"] .vacio-guia,html[data-theme="dark"] .semana90-grid div,
+html[data-theme="dark"] .analista98-grid div,html[data-theme="dark"] .cliente96-mas,html[data-theme="dark"] .objetivo102{
+  background:var(--surface)!important;color:var(--text)!important;border-color:var(--line)!important;
+}
+html[data-theme="dark"] .ag103,html[data-theme="dark"] .ag103 h2,html[data-theme="dark"] .ag103 h3,html[data-theme="dark"] .ag104-stat b,
+html[data-theme="dark"] .ag104-stat span,html[data-theme="dark"] .feed99-tarjeta h3,html[data-theme="dark"] .feed99-tarjeta p,
+html[data-theme="dark"] .hoy76-mas,html[data-theme="dark"] .hoy76-mas>summary,html[data-theme="dark"] .en-marcha,
+html[data-theme="dark"] .en-marcha h3,html[data-theme="dark"] .en-marcha button,html[data-theme="dark"] .caja-hoy{
+  color:var(--text)!important;
+}
+html[data-theme="dark"] .ag104-stat span,html[data-theme="dark"] .feed99-tarjeta p,html[data-theme="dark"] .ag103 .sub{color:var(--text-2)!important}
+html[data-theme="dark"] .ag103 button,html[data-theme="dark"] .ag104-premium button,html[data-theme="dark"] .ag103-mas-dia{
+  background:var(--surface-2)!important;color:var(--text)!important;border-color:var(--line)!important;
+}
+html[data-theme="dark"] .ag103 button.act,html[data-theme="dark"] .ag104-premium button[aria-pressed="true"]{
+  background:var(--navy)!important;color:#fff!important;
+}
+html[data-theme="dark"] .feed99-tarjeta .eyebrow{color:var(--link)!important}
+html[data-theme="dark"] .hoy-ver-resto{background:var(--surface)!important;color:var(--link)!important}
+html[data-theme="dark"] .ag103-fab,html[data-theme="dark"] .ag104-acciones button,html[data-theme="dark"] .ag104-voz,
+html[data-theme="dark"] .ag103-reprog-fila button,html[data-theme="dark"] .ag103-contacto a,html[data-theme="dark"] .ag103-contacto button,
+html[data-theme="dark"] .ag104-filtros button{
+  background:var(--surface-2)!important;color:var(--text)!important;border-color:var(--line)!important;
+}
+html[data-theme="dark"] .ag103-fab{background:var(--navy)!important;color:#fff!important}
+html[data-theme="dark"] .ag104-filtros button[aria-pressed="true"]{background:var(--navy)!important;color:#fff!important}
+html[data-theme="dark"] .ag104-nota,html[data-theme="dark"] .ag104-stat span,html[data-theme="dark"] .ag103-vacio,
+html[data-theme="dark"] .ag103-resumen-jefe,html[data-theme="dark"] .solicitud-cita,
+html[data-theme="dark"] .ag103 span,html[data-theme="dark"] .ag103 small,html[data-theme="dark"] .ag103 p{color:var(--text-2)!important}
+html[data-theme="dark"] .ag103-resumen-jefe,html[data-theme="dark"] .solicitud-cita{
+  background:var(--surface-2)!important;border-color:var(--line)!important;
+}
+html[data-theme="dark"] .ag103 h2,html[data-theme="dark"] .ag103 h3,html[data-theme="dark"] .ag103 b{color:var(--text)!important}
+html[data-theme="dark"] .hoy76-foto-btn,html[data-theme="dark"] .prov-card,html[data-theme="dark"] .prov-ini,
+html[data-theme="dark"] .precios-publicos,html[data-theme="dark"] .pedir-precio,html[data-theme="dark"] .recurrente,
+html[data-theme="dark"] .firma-icono,html[data-theme="dark"] .feed99-acciones button,html[data-theme="dark"] .crear-fijo{
+  background:var(--surface-2)!important;color:var(--text)!important;border-color:var(--line)!important;
+}
+html[data-theme="dark"] .crear-fijo .primary,html[data-theme="dark"] .crear-fijo button.primary{background:var(--navy)!important;color:#fff!important}
+html[data-theme="dark"] .prioridad85-acciones button{background:var(--surface-2)!important;color:var(--text)!important;border-color:var(--line)!important}
+html[data-theme="dark"] .prioridad85-acciones button.principal{background:var(--navy)!important;color:#fff!important}
+@media(max-width:520px){.ag104-filtros{flex-wrap:wrap;overflow:visible}}
+.ag103{padding-bottom:120px}
+
+/* Vista Mecánico = modo taller: contraste alto y dianas grandes para guantes y sol */
+body.modo-taller,body.en-mecanico{
+  font-size:18px;--text:#000;--text-2:#1F2937;--text-3:#374151;--bg:#fff;--surface:#fff;--surface-2:#F3F4F6;
+  --line:#111;--link:#000;background:#fff!important;color:#000!important;
+}
+body.modo-taller header h1,body.en-mecanico header h1,body.modo-taller .usuario-nombre,body.en-mecanico .usuario-nombre{color:#000!important}
+body.modo-taller button,body.modo-taller .small,body.modo-taller nav button,
+body.en-mecanico button,body.en-mecanico .small,body.en-mecanico nav button{min-height:56px!important;font-size:17px!important}
+body.modo-taller .mec-botones,body.en-mecanico .mec-botones{grid-template-columns:1fr 1fr;gap:12px}
+body.modo-taller .mec-botones button,body.en-mecanico .mec-botones button{min-height:92px!important;font-size:22px!important;font-weight:750!important}
+body.modo-taller .mec-tarea,body.en-mecanico .mec-tarea{font-size:28px;line-height:1.2;color:#000!important;font-weight:800}
+body.modo-taller .mec-matricula,body.en-mecanico .mec-matricula{font-size:28px}
+body.modo-taller .mec-coche,body.en-mecanico .mec-coche{font-size:22px;color:#000!important}
+body.modo-taller .card,body.en-mecanico .card{border:2px solid #111!important;background:#fff!important;color:#000!important}
+body.modo-taller .sub,body.en-mecanico .sub,body.modo-taller .mec-coche-detalle,body.en-mecanico .mec-coche-detalle{color:#1F2937!important;font-size:17px}
+body.modo-taller .badge,body.en-mecanico .badge{font-size:15px;padding:6px 12px}
+body.modo-taller .cambiar-usuario,body.en-mecanico .cambiar-usuario,body.modo-taller .mec-feed100,body.en-mecanico .mec-feed100{min-height:56px!important;font-size:17px!important}
+html[data-theme="dark"] body.modo-taller,html[data-theme="dark"] body.en-mecanico{
+  --text:#fff;--text-2:#F3F4F6;--text-3:#E5E7EB;--bg:#000;--surface:#0B0F14;--surface-2:#161C24;--line:#fff;--link:#fff;
+  background:#000!important;color:#fff!important;
+}
+html[data-theme="dark"] body.modo-taller .card,html[data-theme="dark"] body.en-mecanico .card{background:#0B0F14!important;color:#fff!important;border-color:#fff!important}
+html[data-theme="dark"] body.modo-taller header h1,html[data-theme="dark"] body.en-mecanico header h1,
+html[data-theme="dark"] body.modo-taller .mec-tarea,html[data-theme="dark"] body.en-mecanico .mec-tarea,
+html[data-theme="dark"] body.modo-taller .mec-coche,html[data-theme="dark"] body.en-mecanico .mec-coche,
+html[data-theme="dark"] body.modo-taller .sub,html[data-theme="dark"] body.en-mecanico .sub{color:#fff!important}
+html[data-theme="dark"] body.modo-taller .mec-pausa,html[data-theme="dark"] body.en-mecanico .mec-pausa{background:#3A2A16!important;color:#FFE2BE!important}
+html[data-theme="dark"] body.modo-taller .mec-pieza,html[data-theme="dark"] body.en-mecanico .mec-pieza{background:#3A1C1C!important;color:#FFD0CC!important}
+
+@media(max-width:720px){
+  .hoy109-cifra{padding:12px 8px}
+  .hoy109-cifra b{font-size:clamp(16px,4.4vw,22px)}
+  .hoy109-accion{grid-template-columns:auto 1fr}
+  .hoy109-accion .small{grid-column:1/-1}
+}
+@media(max-width:420px){
+  .hoy109-cifras{grid-template-columns:1fr 1fr}
+  .hoy109-cifra:last-child{grid-column:1/-1}
+}
+@media(min-width:768px){
+  .hoy109-cifra b{font-size:32px}
+  .mec-botones{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){
+  .esqueleto i,.badge,.pasos-coche i,.hoy109-cifra{animation:none!important;transition:none!important}
+}
+
 </style></head><body><div class="wrap">
 <header><div class="logo"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <path fill="#0A1F44" d="M27.6 10.1C29.1 7.2 30.4 6 32 6s2.9 1.2 4.4 4.1l20.3 40.2c1.5 3 .1 5.7-3.2 5.7H10.5c-3.3 0-4.7-2.7-3.2-5.7L27.6 10.1Z"/>
   <path fill="#fff" d="M29.7 21.4c.6-1.2 1.4-1.8 2.3-1.8s1.7.6 2.3 1.8l10.2 21.6c.7 1.5-.2 2.9-1.8 2.9H21.3c-1.6 0-2.5-1.4-1.8-2.9L29.7 21.4Z"/>
   <path fill="#0A1F44" d="M31.15 25.1h1.7l.24 3.7h-2.18l.24-3.7Zm-.4 5.7h2.5l.34 4.7h-3.18l.34-4.7Zm-.52 6.7h3.54l.44 6.3h-4.42l.44-6.3Z"/>
 </svg></div><div style="flex:1"><h1>Asentra</h1><div class="sub" id="subtitulo">Software para talleres, fácil y rápido</div><div class="sub" id="usuariochip"></div></div></header>
-<div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app">Cargando…</main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
+<div id="conexion" class="conexion"></div><div id="msg" class="msg"></div><main id="app"><div class="esqueleto" role="status" aria-label="Cargando"><i class="alto"></i><i></i><i></i></div></main></div><nav id="nav" style="display:none"></nav><div id="cambiador"></div>
 <script>
 /* ===== Asentra: flujo del código =====
    1) Sesión/roles y datos (Supabase RPC). 2) Reglas puras probables:
@@ -2605,8 +2797,9 @@ function confirmarEnvioNoPublicado(x){
 
 const fecha=f=>f?new Date(f).toLocaleString("es-ES",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
 let avisoTimer=null;function aviso(t,ok){if(!ok&&typeof analistaTraba98==="function")analistaTraba98("aviso_error");const m=document.getElementById("msg");if(!m)return;m.textContent=(ok?"✓ ":"")+String(t).replace(/^✓\s*/,"");m.className="msg "+(ok?"ok":"err");m.onclick=()=>{m.className="msg";clearTimeout(avisoTimer);};clearTimeout(avisoTimer);avisoTimer=setTimeout(()=>{m.className="msg";},ok?3500:7000);if(ok&&navigator.vibrate)try{navigator.vibrate(12);}catch(e){}}
-async function rpc(nombre,args={}){const r=await fetch(SUPABASE_URL+"/rest/v1/rpc/"+nombre,{method:"POST",headers:H,body:JSON.stringify(args)});const t=await r.text();let d=null;try{d=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error((d&&(d.message||d.hint))||("Error "+r.status));return d;}
+async function rpc(nombre,args={}){if(typeof modoDemo!=="undefined"&&modoDemo)return rpcDemo(nombre,args||{});const r=await fetch(SUPABASE_URL+"/rest/v1/rpc/"+nombre,{method:"POST",headers:H,body:JSON.stringify(args)});const t=await r.text();let d=null;try{d=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error((d&&(d.message||d.hint))||("Error "+r.status));return d;}
 let sesion=localStorage.getItem("asentra_sesion")||"", ordenes=[], config={nombre:"",modulos:{agenda:true,fichaje:true,rentabilidad:true,seguros:true}}, vista="hoy", detalleId=null;
+let modoDemo=false;
 let usuarioActual=null, empleadosMecanicos=[], empleadosEquipo=[];
 try{usuarioActual=JSON.parse(localStorage.getItem("asentra_usuario")||"null");}catch(e){}
 const ROLES={jefe:"Jefe",recepcion:"Recepción",mecanico:"Mecánico"};
@@ -2674,7 +2867,7 @@ const PLANTILLAS=[
  {nombre:"Neumáticos",averia:"Neumáticos",lineas:["Neumáticos","Montaje y equilibrado","Válvulas"]},
  {nombre:"Aire acondicionado",averia:"Aire acondicionado no enfría",lineas:["Carga de aire acondicionado","Revisión de fugas","Mano de obra"]}
 ];
-function guardarCache(){try{localStorage.setItem("asentra_cache_"+claveUsuario(),JSON.stringify({config,ordenes,cuando:new Date().toISOString()}));}catch(e){}}
+function guardarCache(){if(typeof modoDemo!=="undefined"&&modoDemo)return;try{localStorage.setItem("asentra_cache_"+claveUsuario(),JSON.stringify({config,ordenes,cuando:new Date().toISOString()}));}catch(e){}}
 function leerCache(){try{return JSON.parse(localStorage.getItem("asentra_cache_"+claveUsuario())||(claveUsuario()==="jefe"?localStorage.getItem("asentra_cache"):null)||"null");}catch(e){return null;}}
 function colaPendientes(){if(esMecanico())return[];try{return JSON.parse(localStorage.getItem("asentra_cola_"+claveUsuario())||(claveUsuario()==="jefe"?localStorage.getItem("asentra_cola"):null)||"[]");}catch(e){return[];}}
 function guardarCola(c){const k="asentra_cola_"+claveUsuario(),v=JSON.stringify(c);
@@ -3378,10 +3571,10 @@ function detectarPlaca(lienzo){
 }
 const ESTADOS={recepcion:"Recepción",presupuesto_listo:"Presupuesto listo",aprobado:"Aprobado",en_reparacion:"En reparación",esperando_pieza:"Esperando pieza",listo:"Listo para entregar",facturado:"Resumen emitido",cobrado:"Cobrado",entregado:"Entregado"};
 const paramsCliente=new URLSearchParams(location.search);const tokenCliente=paramsCliente.get("t");const tareaCliente=paramsCliente.get("tarea");const citaCliente=paramsCliente.get("cita")==="1";
-if(tokenCliente)vistaCliente(tokenCliente);else arranque();
+if(tokenCliente){document.body.classList.add("vista-cliente","sin-nav");vistaCliente(tokenCliente);}else arranque();
 
 async function arranque(){
- if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=108",{updateViaCache:"none"});await reg.update();
+ if("serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.register("sw.js?v=109",{updateViaCache:"none"});await reg.update();
   if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
   let recargando=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(recargando||sessionStorage.getItem("asentra_sw_v70"))return;recargando=true;sessionStorage.setItem("asentra_sw_v70","1");location.reload();});
  }catch(e){}}
@@ -3401,6 +3594,9 @@ async function arranque(){
  pintarConexion();
 }
 function login(){
+ document.body.classList.remove("vista-cliente","modo-taller","en-mecanico");
+ document.body.classList.add("sin-nav");
+ aplicarTema();
  document.getElementById("nav").style.display="none";
  const crear=!config.pin_creado;
  document.getElementById("app").innerHTML=`<section class="card login-card"><div class="eyebrow">Asentra</div><h2>${crear?"Crea el PIN de tu taller":"Entra a tu taller"}</h2>
@@ -3408,8 +3604,10 @@ function login(){
  ${crear?"":tarjetasRoles()}
  ${crear?`<label>Nombre del taller (lo ve el cliente en su enlace)</label><input id="nombre" value="${esc(["Taller Demo","Tu taller"].includes(config.nombre)?"":config.nombre)}" placeholder="Ej.: Talleres García">`:""}
  <label for="pin">PIN personal · ${crear?"6 a 8 dígitos":"el PIN que te asignaron"}</label><input id="pin" class="pin-input" inputmode="numeric" type="password" autocomplete="current-password" maxlength="8" placeholder="••••">
- <p><button class="primary" id="entrar">${crear?"Crear PIN y entrar":"Entrar"}</button></p></section>`;
+ <p><button class="primary" id="entrar">${crear?"Crear PIN y entrar":"Entrar"}</button></p>
+ ${crear?"":'<p><button type="button" class="small" id="ver-demo">Ver demo</button></p>'}</section>`;
  document.getElementById("pin").onkeydown=e=>{if(e.key==="Enter")document.getElementById("entrar").click();};
+ const btnDemo=document.getElementById("ver-demo");if(btnDemo)btnDemo.onclick=()=>entrarDemo();
  document.getElementById("entrar").onclick=async()=>{try{
    const pin=document.getElementById("pin").value.trim();
    const d=crear?await rpc("taller_crear_pin",{p_pin:pin,p_nombre:validarNombreTaller(document.getElementById("nombre").value)}):await loginPin(pin);
@@ -3425,6 +3623,7 @@ async function cargar(){
  catch(e){const cache=leerCache();if(esFalloRed(e)&&cache){ordenes=cache.ordenes||[];modoOffline=true;pintarConexion();return;}throw e;}
 }
 async function guardar(o){
+ if(typeof modoDemo!=="undefined"&&modoDemo){const i=ordenes.findIndex(x=>String(x.id)===String(o.id));if(i>=0)ordenes[i]=o;else ordenes.push(o);if(window.__demoEstado)window.__demoEstado.ordenes=ordenes;return o;}
  if(esMecanico())throw new Error("El mecánico actúa desde su pantalla de tareas");
  if(!o.id&&o.token){const ya=ordenes.find(x=>x.token===o.token);if(ya)return ya;}
  if(!navigator.onLine)return encolarOrden(o);
@@ -4338,13 +4537,13 @@ window.empezarTarea=async(id,i)=>{const o=ordenes.find(x=>x.id===id);if(!o)retur
  o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Tarea en curso: "+t.concepto,porque:""}];
  await guardarTarea(o,"Tarea en curso: "+t.concepto);};
 window.terminarTarea=async(id,i)=>{const o=ordenes.find(x=>x.id===id);if(!o)return;const t=tareas(o)[i];if(!t)return;
- if(esMecanico())return accionMecanico(id,i,"terminar",null,"Tarea terminada: "+t.concepto);
+ if(esMecanico())return accionMecanico(id,i,"terminar",null,"Tarea terminada: "+t.concepto).then(()=>mostrarHecho(t.concepto));
  if(t.estado!=="hecha"&&!t.puede)return aviso("Bloqueada: "+t.motivo);
  o.lineas[i]={...o.lineas[i],estado_tarea:"hecha",terminada_at:new Date().toISOString()};
  const r=resumenTareas(o);
  if(r.ts.length&&r.hechas.length===r.ts.length&&!r.bloqueadas.length)o.estado="listo";
  o.historial=[...(o.historial||[]),{cuando:new Date().toISOString(),quien:nombreUsuario(),que:"Tarea terminada: "+t.concepto,porque:""}];
- await guardarTarea(o,"Tarea terminada: "+t.concepto);};
+ await guardarTarea(o,"Tarea terminada: "+t.concepto);mostrarHecho(t.concepto);};
 window.pausarTarea=async(id,i)=>{const o=ordenes.find(x=>x.id===id);if(!o)return;const t=tareas(o)[i];
  if(esMecanico())return accionMecanico(id,i,"pausar",null,"En pausa: "+(t?t.concepto:""));
  if(!t||t.estado!=="en_curso")return aviso("Esa tarea no está en curso");
@@ -4696,6 +4895,7 @@ window.irVista=async v=>{vista=v;detalleId=null;pintar();try{await cargar();}cat
  // Recepción y Ajustes son formularios: no se repintan al llegar los datos.
  if(v!=="nueva"&&v!=="ajustes"&&vista===v&&!detalleId){escritoPendiente=capturarEscrito();pintar();}};
 function pintar(){
+ document.body.classList.remove("sin-nav","vista-cliente");
  pintarUsuario();
  const nav=document.getElementById("nav");nav.style.display="";
  if(esMecanico()){detalleId=null;if(!["mecanico","feed","fichaje"].includes(vista))vista="mecanico";}
@@ -4721,6 +4921,7 @@ function pintar(){
  document.body.classList.toggle("en-ficha",!!detalleId);
  document.body.classList.toggle("en-mecanico",vista==="mecanico"&&!detalleId);
  if(detalleId)return pintarDetalle();
+ aplicarModoTaller();aplicarTema();if(typeof pintarBadgeDemo==="function")pintarBadgeDemo();
  if(vista==="agenda"&&!config.modulos?.agenda)vista="hoy";if(vista==="fichaje"&&!config.modulos?.fichaje)vista="hoy";
  ({hoy:pintarHoy,nueva:pintarNueva,ordenes:pintarOrdenes,mecanico:pintarMecanico,piezas:pintarPiezas,feed:pintarFeed99,agentes:pintarEquipoAsentra,avisos:pintarAvisos,agenda:pintarAgenda,fichaje:pintarFichaje,rentabilidad:pintarRentabilidad,semana:pintarSemanaMargen,analista:pintarAnalista98,equipo:pintarEquipo,ajustes:pintarAjustes}[vista]||pintarHoy)();
  const claveVista=vista+"|"+(detalleId||"");
@@ -4736,13 +4937,15 @@ function tarjetaOrden(o){
  const[s,cls,txt]=semaforo(o);const link=linkCliente(o);const r=resumenTareas(o);
  return`<div class="orden coche-fila">
  <button class="coche-cab" onclick="abrir('${o.id}')"><span class="semaforo">${s}</span><span class="coche-id"><b>${placaES(o.matricula)}</b><small>${esc(o.cliente||"Sin nombre")}${o.averia?" · "+esc(o.averia):""}</small></span><span class="coche-total">${eur(o.total)}</span><i>›</i></button>
- <div class="coche-meta"><span class="badge ${cls}">${esc(txt)}</span>${badgePrueba107(o)}<span class="sub">${r.hechas.length}/${r.ts.length} tareas · Pagado ${eur(pagado(o))}</span>
+ ${barraPasosCoche(o)}
+ <div class="coche-meta"><span class="estado-punto ${claseEstadoCoche(o)}" aria-hidden="true"></span><span class="badge ${cls}">${esc(txt)}</span>${badgePrueba107(o)}<span class="sub">${r.hechas.length}/${r.ts.length} tareas · Pagado ${eur(pagado(o))}</span>
  ${soloEnMovil(o)?'<span class="sub">Pendiente de enviar</span>':`<button class="enlace-cliente" onclick="copiar('${link}','${o.id}')">Enlace del cliente</button>`}</div></div>`;
 }
 function tarjetaBandeja(o,primera=false){
  const[s,cls,txt]=semaforo(o),a=siguienteAccion(o),r=resumenTareas(o);
  return`<div class="orden bandeja${primera?" primera":""}">${primera?'<div class="bandeja-etiqueta">Empieza por este</div>':""}
  <button class="coche-cab" onclick="abrir('${o.id}')"><span class="semaforo">${s}</span><span class="coche-id"><b>${placaES(o.matricula)}</b><small>${esc(o.cliente||"Sin nombre")} · ${eur(o.total)}</small>${badgePrueba107(o)}</span><span class="badge ${cls}">${esc(txt)}</span><i>›</i></button>
+ ${barraPasosCoche(o)}
  <div class="bandeja-motivo"><em class="${motivoParado84(o).clase}">${esc(motivoParado84(o).texto)}</em>${diasParado84(o)>0?`<em class="dias">${diasParado84(o)} ${diasParado84(o)===1?"día":"días"} parado</em>`:""}</div>
  <div class="bandeja-que">${esc(a.que)}</div>
  <div class="sub">Lo tiene: ${esc(quienTieneCoche(o))} · ${esc(a.responsable)} · ${esc(esperaTexto(o))}${fechaPrometida(o)!=="sin fecha prometida"?" · "+esc(fechaPrometida(o)):""}</div>
@@ -5309,8 +5512,8 @@ function pintarMecanico(){
  const activos=ordenes.filter(cocheAbierto);
  const tarjetas=activos.flatMap(o=>tareas(o).filter(t=>t.estado!=="hecha"&&tareaMia(o,t)).map(t=>({o,t})))
   .sort((a,b)=>(b.t.estado==="en_curso")-(a.t.estado==="en_curso")||b.t.puede-a.t.puede);
- document.getElementById("app").innerHTML=`<section class="card"><h2>Mecánico</h2>
- <p class="sub">${esMecanico()?"Hola "+esc(nombreUsuario())+": solo tus tareas asignadas. Sin precios. Botones grandes, con guantes.":"Todas las tareas del taller, con su mecánico asignado."}</p>
+ document.getElementById("app").innerHTML=`<section class="card"><h2>${esMecanico()?"Mis tareas":"Mecánico"}</h2>
+ <p class="sub">${esMecanico()?"Hola "+esc(nombreUsuario())+": solo tus tareas asignadas. Sin precios. Botones grandes, para trabajar con guantes.":"Todas las tareas del taller, con su mecánico asignado."}</p>
  ${esMecanico()?(configComercial(config).feed_activo?'<button type="button" class="mec-feed100" onclick="irVista(\'feed\')">Novedades</button>':"")+(config.modulos?.agenda?'<button type="button" class="mec-feed100" onclick="irVista(\'agenda\')">Agenda</button>':"")+'<div class="acciones"><button class="small" onclick="abrirCambioUsuario()">Cambiar usuario</button><button class="small" onclick="cerrarSesion()">Salir</button></div>':'<button class="small" onclick="vista=\'hoy\';pintar()">← Salir a Hoy</button>'}</section>
  ${tarjetas.map(({o,t})=>`<section class="card ${t.puede?"":"mec-bloqueada"}">
   <div class="mec-matricula">${placaES(o.matricula,"grande")}</div>
@@ -5680,7 +5883,7 @@ function semanaMargen90(lista,fichajes,ahora=new Date()){
 }
 async function pintarSemanaMargen(){
  if(!esJefe()||!config.modulos?.rentabilidad){vista="hoy";return pintarHoy();}
- document.getElementById("app").innerHTML=`<section class="card semana90"><div class="eyebrow">Solo jefe · Más</div><h2>Semana margen</h2><p class="sub">Cargando fichajes…</p></section>`;
+ document.getElementById("app").innerHTML=`<section class="card semana90"><div class="eyebrow">Solo jefe · Más</div><h2>Semana margen</h2><div class="esqueleto" role="status" aria-label="Cargando"><i class="alto"></i><i></i></div></section>`;
  let fichajes=null,errorFichajes="";
  try{fichajes=await rpc("panel_fichajes",{p_sesion:sesion});}
  catch(e){errorFichajes=e.message||"sin fichajes";}
@@ -5900,7 +6103,7 @@ function feed99Tarjetas(lista,rol,ahora=Date.now()){
   const totalDia101=cerradosHoy101.length+abiertos.length;
   if(totalDia101>0){
    const dineroMes101=rol==="jefe"?cerradosMes101.reduce((s,o)=>s+aCent(o.total),0):0;
-   meter({id:"objetivo-visual",tipo:rol==="jefe"?"dinero":"aviso",eyebrow:"Objetivo visual",titulo:cerradosHoy101.length+" de "+totalDia101+" coches cerrados hoy",texto:"Quedan "+abiertos.length+" abiertos. Este mes van "+cerradosMes101.length+" coches cerrados"+(rol==="jefe"&&dineroMes101>0?" · "+eur(deCent(dineroMes101))+" en trabajos cerrados":"")+".",progreso:Math.round(cerradosHoy101.length/totalDia101*100),diario102:objetivoDiario102(lista,rol,ahora),prioridad:0});
+   meter({id:"objetivo-visual",tipo:rol==="jefe"?"dinero":"aviso",eyebrow:"Objetivo visual",titulo:cerradosHoy101.length+" de "+totalDia101+" coches cerrados hoy",texto:"Quedan "+abiertos.length+" abiertos. Este mes van "+cerradosMes101.length+(cerradosMes101.length===1?" coche cerrado":" coches cerrados")+(rol==="jefe"&&dineroMes101>0?" · "+eur(deCent(dineroMes101))+" en trabajos cerrados":"")+".",progreso:Math.round(cerradosHoy101.length/totalDia101*100),diario102:objetivoDiario102(lista,rol,ahora),prioridad:0});
   }
  }
  if(!tarjetas.some(t=>t.id==="objetivo-visual")){
@@ -6044,22 +6247,29 @@ function pintarHoy(){aprobadasConocidas=clavesAprobadas();
   :"Una cosa cada vez: la siguiente acción manda.";
  const chip=(k,valor,nombre)=>'<button type="button" data-hoy="'+k+'" aria-pressed="'+(filtroHoy===k)+'"><b>'+valor+'</b> '+nombre+'</button>';
  const resto=bandeja.slice(1);
- document.getElementById("app").innerHTML=`<section class="hoy76 hoy87 hoy88">
+ const dineroPendiente=deCent(pendienteCobroCent107());
+ document.getElementById("app").innerHTML=`<section class="hoy76 hoy87 hoy88 hoy109">
  <div class="hoy87-cab"><h2>Hoy</h2><span>${esc(nombreTallerVisible(config.nombre))}</span></div>
+ <div class="hoy109-cifras" aria-label="Resumen de hoy">
+  <div class="hoy109-cifra"><b>${parados107.length}</b><span>${parados107.length===1?"coche parado":"coches parados"}</span></div>
+  <div class="hoy109-cifra"><b>${listos.length}</b><span>${listos.length===1?"listo para entregar":"listos para entregar"}</span></div>
+  <div class="hoy109-cifra"><b>${eur(dineroPendiente)}</b><span>dinero pendiente</span></div>
+ </div>
+ <div id="hoy-bandeja" ${filtroHoy?"hidden":""}>
+ ${bandeja.length?`<div class="hoy84-titulo"><h3>Qué hacer ahora</h3><span>Por prioridad</span></div><div class="hoy109-acciones">${bandeja.slice(0,4).map(o=>{const a=siguienteAccion(o);const cls=pasoCoche(o)===4?"listo":pasoCoche(o)===2?"espera":"parado";return `<div class="hoy109-accion ${cls}"><span class="estado-punto ${claseEstadoCoche(o)}" aria-hidden="true"></span><span><b>${placaES(o.matricula)}</b><small>${esc(o.cliente||"Sin nombre")} · ${esc(textoAccionHoy(o,a))}</small>${barraPasosCoche(o)}</span><button class="small bandeja-accion" onclick="${a.accion}">${esc(a.boton)}</button></div>`;}).join("")}</div>${bandeja.length>4?`<div id="hoy-resto" hidden>${bandeja.slice(4).map(o=>tarjetaBandeja(o)).join("")}</div><button class="hoy-ver-resto" id="hoy-ver-resto" type="button" aria-expanded="false">Ver ${bandeja.length-4} ${bandeja.length-4===1?"coche más":"coches más"}</button>`:""}`:'<div class="vacio limpio"><div class="check-grande">✓</div><b>Día limpio</b>Ningún coche necesita acción. Buen trabajo.<p><button class="primary" onclick="vista=\'nueva\';pintar()">Nueva recepción</button></p></div>'}
+ </div>
+ <details class="hoy76-mas"><summary>Más de hoy</summary>
  ${objetivoDia105HTML(ordenes,usuarioActual?.rol||"jefe")}
  ${bloqueDesbloqueo90(activos)}
  ${bloquePrioridad85(activos)}
- <div class="hoy87-resumen"><b>${numero}</b><span>${labelNumero}</span></div>
  <div class="hoy76-filtros" role="group" aria-label="Resumen de hoy">
   ${chip("urgente",g.urgente.length,"Urgente")}${chip("entran",g.entran.length,"Entran hoy")}${chip("salen",g.salen.length,"Para salir")}${chip("bloqueados",g.bloqueados.length,"Bloqueados")}${chip("cobrar",esc(eur(deCent(g.cobrar.reduce((s,o)=>s+faltaCobroCent(o),0)))),"Terminado por cobrar")}
  </div>
  ${filtradosHoy(g)}
- <div id="hoy-bandeja" ${filtroHoy?"hidden":""}>
- ${bandeja.length?`<div class="hoy84-titulo"><h3>Coches en el taller · ${bandeja.length}</h3><span>Matrícula · motivo · siguiente acción</span></div>${bandeja.slice(0,5).map(o=>tarjetaBandeja(o)).join("")}${bandeja.length>5?`<div id="hoy-resto" hidden>${bandeja.slice(5).map(o=>tarjetaBandeja(o)).join("")}</div><button class="hoy-ver-resto" id="hoy-ver-resto" type="button" aria-expanded="false">Ver ${bandeja.length-5} ${bandeja.length-5===1?"coche más":"coches más"}</button>`:""}`:'<div class="vacio limpio"><div class="check-grande">✓</div><b>Día limpio</b>Ningún coche necesita acción. Buen trabajo.<p><button class="primary" onclick="vista=\'nueva\';pintar()">Nueva recepción</button></p></div>'}
- </div>
  ${enMarchaAhora()}
  ${["Taller Demo","Tu taller",""].includes(String(config.nombre||"").trim())&&esJefe()?'<p class="sub"><b>Pon el nombre real de tu taller</b> en Más → Ajustes: es el que ve el cliente en su enlace.</p>':""}
  ${bloqueGuiaHoy()}
+ </details>
  <details class="hoy76-mas"><summary>Todo lo demás</summary>
  <div class="buscador-global"><label for="buscar-global">Buscar en todo el taller</label>
  <input id="buscar-global" type="search" autocomplete="off" placeholder="Matrícula, cliente, teléfono, resumen, pieza o referencia">
@@ -6313,7 +6523,7 @@ function bloqueOrgulloAno(){
  const bloqueados=ordenes.filter(o=>cocheAbierto(o)&&resumenTareas(o).bloqueadas.length).length;
  const cobradoCent=ordenes.reduce((s,o)=>s+(o.pagos||[]).filter(p=>enAno(p.cuando)).reduce((x,p)=>x+aCent(p.importe),0),0);
  return`<div class="orgullo-ano"><div class="eyebrow">Tu taller en ${ano}</div><h3>Esto es lo que lleváis hecho</h3>
- <div class="orgullo-grid"><div><b>${hechos}</b><span>coches cerrados este año</span></div>
+ <div class="orgullo-grid"><div><b>${hechos}</b><span>${plural(hechos,"coche cerrado este año","coches cerrados este año")}</span></div>
  <div><b>${enTaller}</b><span>en el taller ahora</span></div>
  <div><b>${bloqueados}</b><span>${plural(bloqueados,"bloqueado por resolver","bloqueados por resolver")}</span></div>
  ${esJefe()?`<div><b>${eur(deCent(cobradoCent))}</b><span>cobrado registrado este año</span></div>`:`<div><b>${ordenes.length}</b><span>coches registrados</span></div>`}</div>
@@ -6342,7 +6552,7 @@ function desbloqueoRapido(o){
 function tarjetaBloqueado(o){
  const r=resumenTareas(o),d=desbloqueoRapido(o),mec=o.datos?.mecanico;
  const motivos=[...new Set(r.bloqueadas.map(t=>t.motivo))];
- return '<div class="bloq"><button class="coche-cab" onclick="abrir(\''+esc(o.id)+'\')"><span class="coche-id"><b>'+esc(fmtMatricula(o.matricula))+'</b><small>'+esc(o.cliente||"Sin nombre")+' · '+r.bloqueadas.length+(r.bloqueadas.length===1?" tarea bloqueada":" tareas bloqueadas")+'</small></span><i>›</i></button>'
+ return '<div class="bloq"><button class="coche-cab" onclick="abrir(\''+esc(o.id)+'\')"><span class="estado-punto '+claseEstadoCoche(o)+'" aria-hidden="true"></span><span class="coche-id"><b>'+placaES(o.matricula)+'</b><small>'+esc(o.cliente||"Sin nombre")+' · '+r.bloqueadas.length+(r.bloqueadas.length===1?" tarea bloqueada":" tareas bloqueadas")+'</small></span><i>›</i></button>'+barraPasosCoche(o)
   +motivos.map(m=>'<div class="bloq-motivo">'+esc(m)+'</div>').join("")
   +'<div class="sub">Responsable: '+esc(d.responsable)+(mec?" · Mecánico: "+esc(mec):"")+" · "+esc(esperaTexto(o))+'</div>'
   +'<div class="acciones"><button type="button" class="small" onclick="'+d.accion+'">'+esc(d.boton)+'</button></div></div>';
@@ -9090,7 +9300,7 @@ async function pintarFichaje(){
   <div class="acciones"><button class="small" ${!t.puede?"disabled":""} onclick="ficharTarea('${o.id}',${t.i})">Fichar esta tarea</button>
   ${t.estado==="en_curso"?`<button class="small" onclick="terminarTarea('${o.id}',${t.i})">Terminar tarea</button>`:""}
   ${t.motivo?`<button class="small danger" onclick="excepcionTarea('${o.id}',${t.i})">Excepción: PIN del jefe</button>`:""}</div></div>`).join("")}</div>`;}).join("")||'<p class="sub">Sin coches en curso.</p>'}
- <h3>Últimos fichajes</h3><div id="lista">Cargando…</div></section>`;
+ <h3>Últimos fichajes</h3><div id="lista"><div class="esqueleto" role="status" aria-label="Cargando"><i></i><i></i></div></div></section>`;
  const fichar=async tipo=>{try{const nombre=document.getElementById("empleado").value.trim();if(!nombre)throw new Error("Pon tu nombre");
   localStorage.setItem("asentra_empleado",nombre);await rpc("panel_fichar",{p_sesion:sesion,p_empleado:nombre,p_tipo:tipo});
   aviso(tipo==="entrada"?"Entrada fichada.":"Salida fichada.",true);pintarFichaje();}catch(e){aviso(e.message);}};
@@ -9130,7 +9340,7 @@ async function pintarFichaje(){
 }
 async function pintarEquipo(){
  if(!esPinJefe()){vista="hoy";return pintar();}
- document.getElementById("app").innerHTML=`<section class="card"><h2>Equipo</h2><p class="sub">Cargando…</p></section>`;
+ document.getElementById("app").innerHTML=`<section class="card"><h2>Equipo</h2><div class="esqueleto" role="status" aria-label="Cargando"><i></i><i></i><i></i></div></section>`;
  try{empleadosEquipo=await rpc("empleados_listar",{p_sesion:sesion});}
  catch(e){if(vista!=="equipo"||detalleId)return;document.getElementById("app").innerHTML=`<section class="card"><h2>Equipo</h2><p class="sub">${esc(e.message)}</p></section>`;return;}
  if(vista!=="equipo"||detalleId)return;
@@ -9175,6 +9385,10 @@ window.guardarEmpleado=async(id,activo)=>{try{
 function pintarAjustes(){
  const m=config.modulos||{};
  document.getElementById("app").innerHTML=`<section class="card"><h2>Ajustes de ${esc(nombreTallerVisible(config.nombre))}</h2>
+ <h3>Pantalla</h3>
+ <label for="tema-app">Tema</label>
+ <select id="tema-app"><option value="sistema">Según el dispositivo</option><option value="claro">Claro</option><option value="oscuro">Oscuro</option></select>
+ <p class="sub">La vista Mecánico usa contraste alto y botones grandes para trabajar con guantes y a pleno sol.</p>
  <label>Nombre del taller</label><input id="nombre" value="${esc(["Taller Demo","Tu taller"].includes(config.nombre)?"":config.nombre)}" placeholder="Ej.: Talleres García">
  <h3>Módulos</h3>
  ${[["agenda","Agenda por elevador"],["fichaje","Fichaje"],["rentabilidad","Rentabilidad"],["seguros","Correo al perito"]].map(([k,t])=>`<label class="check"><input type="checkbox" id="mod-${k}" ${m[k]?"checked":""}><span>${t}</span></label>`).join("")}
@@ -9269,6 +9483,8 @@ function pintarAjustes(){
     :`<div class="copia-revision"><b>No se pudo revisar:</b> ${esc(r.error)}</div>`;
   }catch(e){caja.innerHTML='<div class="copia-revision"><b>Ese archivo no es un JSON válido.</b> Elige la copia .json descargada de Asentra.</div>';}
  };
+ const temaSel=document.getElementById("tema-app");
+ if(temaSel){temaSel.value=temaElegido();temaSel.onchange=()=>guardarTema(temaSel.value);}
  document.getElementById("guardar").onclick=async()=>{try{
   const otroUrlRaw=document.getElementById("prov-otro-url").value.trim(),otroUrl=urlCompraValida(otroUrlRaw);
   if(otroUrlRaw&&!otroUrl)return aviso("El enlace del proveedor debe empezar por https://");
@@ -9337,9 +9553,15 @@ function estadoCliente96(o){
 }
 async function vistaCliente(tok){
  const app=document.getElementById("app");
+ document.body.classList.add("vista-cliente");
+ document.body.classList.remove("modo-taller","en-mecanico");
+ const nav=document.getElementById("nav");if(nav)nav.style.display="none";
+ const chip=document.getElementById("usuariochip");if(chip)chip.innerHTML="";
+ aplicarTema();
  try{
   const o=await rpc("cliente_ver",{p_token:tok});
   if(!o){app.innerHTML=`<section class="card"><h2>Enlace no encontrado</h2><p class="sub">Pide al taller que te lo reenvíe.</p></section>`;return;}
+  const sub=document.getElementById("subtitulo");if(sub)sub.textContent=(nombreTallerVisible(o.taller)||"Tu taller")+" · seguimiento de tu coche";
   const c=o.cobro||{};const tuParte=r2((c.cliente||0)+(c.franquicia||0));
   const esFactura=!!o.factura_numero;
   if(o.enlace_caducado||enlaceCaducado(o)){app.innerHTML=`<section class="card"><h2>Enlace caducado</h2><p class="sub">Este enlace ya no está activo. Pide al taller que te lo renueve.</p>${bloquePrivacidad(o.taller)}</section>`;return;}
@@ -9350,8 +9572,10 @@ async function vistaCliente(tok){
   <p class="sub">${esc(nombreTallerVisible(o.taller))}${o.averia?" · "+esc(o.averia):""}</p>
   <div class="factura-meta"><div><span>Número</span><b>${esc(o.factura_numero)}</b></div><div><span>Fecha</span><b>${esc(fechaFactura||"—")}</b></div><div><span>Cliente</span><b>${esc(o.cliente||"—")}</b></div><div><span>Matrícula</span><b>${esc(o.matricula||"—")}</b></div></div>
   <p class="sub">Documento interno de tu taller con los datos de tu coche. No es una factura fiscal. Guárdalo para tus papeles.</p>`
-  :`<h2>Presupuesto de tu coche ${esc(fmtMatricula(o.matricula))}</h2>
-  <p class="sub">${esc(nombreTallerVisible(o.taller))} · ${esc(o.averia||"")} · Estado: ${esc(ESTADOS[o.estado]||o.estado)}</p>`}
+  :`<div class="cliente-marca"><div class="logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><path fill="#0A1F44" d="M27.6 10.1C29.1 7.2 30.4 6 32 6s2.9 1.2 4.4 4.1l20.3 40.2c1.5 3 .1 5.7-3.2 5.7H10.5c-3.3 0-4.7-2.7-3.2-5.7L27.6 10.1Z"/><path fill="#fff" d="M29.7 21.4c.6-1.2 1.4-1.8 2.3-1.8s1.7.6 2.3 1.8l10.2 21.6c.7 1.5-.2 2.9-1.8 2.9H21.3c-1.6 0-2.5-1.4-1.8-2.9L29.7 21.4Z"/><path fill="#0A1F44" d="M31.15 25.1h1.7l.24 3.7h-2.18l.24-3.7Zm-.4 5.7h2.5l.34 4.7h-3.18l.34-4.7Zm-.52 6.7h3.54l.44 6.3h-4.42l.44-6.3Z"/></svg></div><div><div class="eyebrow">${esc(nombreTallerVisible(o.taller))}</div><h2>Seguimiento de tu coche</h2></div></div>
+  <p>${placaES(o.matricula,"grande")}</p>
+  <p class="sub">${esc(o.averia||"Trabajo en el taller")} · ${esc(ESTADOS[o.estado]||o.estado)}</p>
+  <div class="cliente-seg">${barraPasosCoche(o)}</div>`}
   <div class="cliente96-estado ${est96.clase}"><b>${esc(est96.titulo)}</b>${esc(est96.texto)}</div>
   ${(o.fotos||[]).length?`<div class="fotos">${o.fotos.map(f=>`<img src="${srcSeguro(f)}">`).join("")}</div>`:o.foto_url?`<img class="foto" src="${esc(o.foto_url)}">`:""}
   ${(o.lineas||[]).map((l,i)=>{if(esFactura)return`<div class="factura-linea"><span>${esc(l.concepto)}</span><b>${eur(deCent(Math.round(aCent(l.precio)*121/100)))}<br><small>con IVA · ${eur(l.precio)} sin IVA</small></b></div>`;const aprobada=!l.requiere_aprobacion&&!!(l.aprobada||o.aprobado_cliente);const destacada=String(i)===String(tareaCliente);return`<div class="cliente96-tarea ${destacada?"destacada":""}" id="tarea-${i}"><span><b>${esc(l.concepto)}</b><small>${aprobada?"Aprobada":"Pendiente de tu aprobación"}${destacada&&!aprobada?" · Te piden aprobar esta":""}</small>${!aprobada&&!["facturado","cobrado","entregado"].includes(o.estado)?`<button class="small aprobar-tarea" data-i="${i}">Aprobar solo esta tarea</button>`:""}</span><span class="precio">${eur(deCent(Math.round(aCent(l.precio)*121/100)))}<small>con IVA · ${eur(l.precio)} sin IVA</small></span></div>`;}).join("")}
@@ -9445,4 +9669,187 @@ async function vistaCliente(tok){
   });
  }catch(e){app.innerHTML=`<section class="card"><h2>No se pudo cargar</h2><p class="sub">${esc(e.message)}</p></section>`;}
 }
+
+// ===== v109: tema, modo taller, demo local, estado del coche =====
+const PASOS_COCHE=["Recibido","Diagnóstico","Esperando pieza","Reparando","Listo"];
+function temaElegido(){try{return localStorage.getItem("asentra_tema")||"sistema";}catch(e){return "sistema";}}
+function aplicarTema(){
+ const t=temaElegido();
+ const oscuro=t==="oscuro"||(t!=="claro"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
+ document.documentElement.dataset.theme=oscuro?"dark":"light";
+}
+function aplicarModoTaller(){
+ const on=(typeof esMecanico==="function"&&esMecanico())||vista==="mecanico";
+ document.body.classList.toggle("modo-taller",!!on);
+ document.body.classList.toggle("en-mecanico",vista==="mecanico"&&!detalleId);
+}
+function guardarTema(v){try{localStorage.setItem("asentra_tema",v);}catch(e){}aplicarTema();}
+aplicarTema();
+if(window.matchMedia)matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(temaElegido()==="sistema")aplicarTema();});
+function pasoCoche(o){
+ if(!o)return 0;
+ if(!cocheAbierto(o)||["listo","facturado","cobrado","entregado"].includes(o.estado))return 4;
+ if(o.estado==="esperando_pieza"||(o.piezas||[]).some(p=>typeof piezaBloquea==="function"&&piezaBloquea(p)))return 2;
+ if(o.estado==="en_reparacion"||(o.lineas||[]).some(l=>l.estado_tarea==="en_curso"||l.estado_tarea==="hecha"))return 3;
+ if(["presupuesto_listo","aprobado"].includes(o.estado))return 1;
+ return 0;
+}
+function barraPasosCoche(o){
+ const paso=pasoCoche(o);
+ return `<div class="pasos-coche" role="img" aria-label="Progreso: ${PASOS_COCHE[paso]}, paso ${paso+1} de 5">${PASOS_COCHE.map((_,i)=>`<i class="${i<paso?"ok":i===paso?"on":""}"></i>`).join("")}</div><div class="pasos-coche-txt"><span>Paso ${paso+1} de 5</span><span>${PASOS_COCHE[paso]}</span></div>`;
+}
+function textoAccionHoy(o,a){
+ let q=String(a?.que||"");
+ const mat=String(o?.matricula||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+ const fmt=fmtMatricula(o?.matricula);
+ if(o?.matricula&&q.startsWith(o.matricula+" · "))q=q.slice(o.matricula.length+3);
+ else if(fmt&&q.startsWith(fmt+" · "))q=q.slice(fmt.length+3);
+ else if(mat&&q.toUpperCase().replace(/[^A-Z0-9· ]/g,"").startsWith(mat+" · "))q=q.replace(/^.*?·\s*/,"");
+ return q;
+}
+function claseEstadoCoche(o){
+ const paso=pasoCoche(o);
+ if(paso===4)return "ok";
+ if(paso===2||(typeof resumenTareas==="function"&&resumenTareas(o).bloqueadas.length))return "bad";
+ return "";
+}
+function esqueletoHTML(){
+ return `<div class="esqueleto" role="status" aria-label="Cargando"><i class="alto"></i><i></i><i></i><i class="alto"></i></div>`;
+}
+function mostrarHecho(texto){
+ document.getElementById("hecho-capa")?.remove();
+ const capa=document.createElement("div");
+ capa.id="hecho-capa";capa.className="hecho-capa";capa.setAttribute("role","status");
+ capa.innerHTML=`<div class="hecho-caja"><b>Hecho</b><span>${esc(texto||"Tarea terminada.")}</span></div>`;
+ document.body.appendChild(capa);
+ const cerrar=()=>capa.remove();
+ capa.onclick=cerrar;
+ setTimeout(cerrar, matchMedia("(prefers-reduced-motion: reduce)").matches?900:1600);
+}
+function demoOrden(base){
+ const token=("d"+String(base.id||"x").replace(/\W/g,"")+"0".repeat(32)).slice(0,32);
+ return Object.assign({token,telefono:"600123123",pagos:[],historial:[],created_at:"2026-12-28T09:00:00.000Z",updated_at:new Date().toISOString(),datos:{}},base);
+}
+function usuarioDemo(rol){
+ if(rol==="mecanico")return{id:"demo-m1",nombre:"Raúl",rol:"mecanico"};
+ if(rol==="recepcion")return{id:"demo-r1",nombre:"Laura",rol:"recepcion"};
+ return{id:"demo-j1",nombre:"Demo",rol:"jefe",es_pin_jefe:true};
+}
+function datosDemo(){
+ const hoy=new Date().toISOString();
+ return {
+  rol:"jefe",
+  config:{nombre:"Talleres Ribera",pin_creado:true,modulos:{agenda:true,fichaje:true,rentabilidad:true,seguros:true,comercial:{feed_activo:true,coste_dia_parado:55}}},
+  ordenes:[
+   demoOrden({id:"demo-1",matricula:"4821KLM",cliente:"María García",averia:"Ruido al frenar",estado:"recepcion",base:0,iva:0,total:0,lineas:[{concepto:"Diagnosis de frenos",precio:0,aprobada:false,requiere_aprobacion:true,estado_tarea:"pendiente"}],piezas:[],datos:{vehiculo:{marca:"Seat",modelo:"León",ano:"2018"}}}),
+   demoOrden({id:"demo-2",matricula:"7390BDF",cliente:"Javier Ortega",averia:"Embrague",estado:"presupuesto_listo",base:640,iva:134.4,total:774.4,lineas:[{concepto:"Kit de embrague",precio:640,aprobada:false,requiere_aprobacion:true,estado_tarea:"pendiente"}],datos:{presupuesto_enviado_at:"2026-12-30T10:00:00.000Z",vehiculo:{marca:"Volkswagen",modelo:"Golf",ano:"2016"}}}),
+   demoOrden({id:"demo-3",matricula:"2156NPR",cliente:"Lucía Méndez",averia:"Pastillas",estado:"esperando_pieza",base:186,iva:39.06,total:225.06,lineas:[{concepto:"Pastillas delanteras",precio:186,aprobada:true,estado_tarea:"pendiente",asignado_id:"demo-m1",asignado_nombre:"Raúl"}],piezas:[{nombre:"Pastillas delanteras",estado:"pedida",referencia:"GDB1330",proveedor:"AD Parts",cantidad:1,fecha_prometida:"2027-01-03",tarea:0}],datos:{vehiculo:{marca:"Renault",modelo:"Clio",ano:"2019"},mecanico_id:"demo-m1",mecanico:"Raúl"}}),
+   demoOrden({id:"demo-4",matricula:"9044HKT",cliente:"Andrés Vidal",averia:"Distribución",estado:"en_reparacion",base:520,iva:109.2,total:629.2,lineas:[{concepto:"Kit de distribución",precio:520,aprobada:true,estado_tarea:"en_curso",asignado_id:"demo-m1",asignado_nombre:"Raúl"}],datos:{vehiculo:{marca:"Peugeot",modelo:"308",ano:"2017"},mecanico_id:"demo-m1",mecanico:"Raúl",elevador:"Elevador 1"}}),
+   demoOrden({id:"demo-5",matricula:"1688SWZ",cliente:"Carmen Ruiz",averia:"Aceite y filtros",estado:"listo",base:98,iva:20.58,total:118.58,pagado:0,lineas:[{concepto:"Aceite y filtros",precio:98,aprobada:true,estado_tarea:"hecha",terminada_at:hoy,asignado_id:"demo-m1",asignado_nombre:"Raúl"}],datos:{vehiculo:{marca:"Toyota",modelo:"Yaris",ano:"2020"}}}),
+   demoOrden({id:"demo-6",matricula:"5510CJM",cliente:"Pablo Serrano",averia:"Revisión",estado:"entregado",base:75,iva:15.75,total:90.75,pagado:90.75,pagos:[{importe:90.75,cuando:hoy,metodo:"tarjeta"}],lineas:[{concepto:"Revisión",precio:75,aprobada:true,estado_tarea:"hecha"}],datos:{cerrado_at:hoy,vehiculo:{marca:"Ford",modelo:"Focus",ano:"2015"}}})
+  ]
+ };
+}
+function rpcDemo(nombre,args){
+ if(!window.__demoEstado)window.__demoEstado=datosDemo();
+ const est=window.__demoEstado;
+ if(nombre==="taller_estado")return est.config;
+ if(nombre==="panel_sesion")return{usuario:usuarioDemo(est.rol||"jefe"),taller:est.config};
+ if(nombre==="panel_listar")return est.ordenes;
+ if(nombre==="mecanicos_listar")return[{id:"demo-m1",nombre:"Raúl"}];
+ if(nombre==="empleados_listar")return[
+  {id:"demo-j1",nombre:"Demo",rol:"jefe",activo:true},
+  {id:"demo-r1",nombre:"Laura",rol:"recepcion",activo:true},
+  {id:"demo-m1",nombre:"Raúl",rol:"mecanico",activo:true}
+ ];
+ if(nombre==="panel_fichajes")return[];
+ if(nombre==="panel_guardar_orden"){
+  const o=args.p_orden||{};
+  const i=est.ordenes.findIndex(x=>String(x.id)===String(o.id));
+  if(i>=0)est.ordenes[i]={...est.ordenes[i],...o}; else est.ordenes.push(o);
+  return o;
+ }
+ if(nombre==="panel_guardar_config"){est.config={...est.config,nombre:args.p_nombre||est.config.nombre,modulos:args.p_modulos||est.config.modulos};return est.config;}
+ if(nombre==="panel_mecanico_tarea"){
+  const o=est.ordenes.find(x=>String(x.id)===String(args.p_orden_id));
+  const i=Number(args.p_indice||0);
+  if(o&&o.lineas&&o.lineas[i]){
+   if(args.p_accion==="empezar"){o.lineas[i].estado_tarea="en_curso";o.estado="en_reparacion";}
+   if(args.p_accion==="pausar")o.lineas[i].estado_tarea="pausada";
+   if(args.p_accion==="terminar"){o.lineas[i].estado_tarea="hecha";o.lineas[i].terminada_at=new Date().toISOString();if((o.lineas||[]).every(l=>l.estado_tarea==="hecha"))o.estado="listo";}
+   if(args.p_accion==="falta_pieza"){o.piezas=[...(o.piezas||[]),{...(args.p_pieza||{}),estado:"pendiente",tarea:i}];o.estado="esperando_pieza";}
+  }
+  return o||{ok:true};
+ }
+ if(nombre==="cliente_ver"){
+  const o=est.ordenes.find(x=>x.token===args.p_token)||est.ordenes[1];
+  return{...o,taller:est.config.nombre,fotos:o.datos?.fotos||[],cobro:{aseguradora:0,franquicia:0,cliente:o.total}};
+ }
+ if(nombre==="cliente_aprobar"||nombre==="cliente_aprobar_tarea"){
+  const o=est.ordenes.find(x=>x.token===args.p_token)||est.ordenes[1];
+  if(o){o.aprobado_cliente=true;o.estado="aprobado";(o.lineas||[]).forEach(l=>{l.aprobada=true;l.requiere_aprobacion=false;});}
+  return{ok:true};
+ }
+ if(/listar|fichajes/.test(nombre))return[];
+ return{ok:true};
+}
+function pintarBadgeDemo(){
+ document.getElementById("demo-badge")?.remove();
+ if(!modoDemo)return;
+ const el=document.createElement("div");
+ el.id="demo-badge";el.className="demo-badge";
+ const rol=window.__demoEstado?.rol||"jefe";
+ el.innerHTML=`<span>Modo demo · datos de ejemplo</span>
+  <label class="sub" for="demo-rol" style="margin:0">Ver como</label>
+  <select id="demo-rol" aria-label="Rol de la demo">
+   <option value="jefe"${rol==="jefe"?" selected":""}>Jefe</option>
+   <option value="recepcion"${rol==="recepcion"?" selected":""}>Recepción</option>
+   <option value="mecanico"${rol==="mecanico"?" selected":""}>Mecánico</option>
+  </select>
+  <button type="button" class="small" id="salir-demo">Salir</button>`;
+ const wrap=document.querySelector(".wrap");
+ wrap.insertBefore(el, document.getElementById("app"));
+ document.getElementById("salir-demo").onclick=()=>salirDemo();
+ document.getElementById("demo-rol").onchange=e=>cambiarRolDemo(e.target.value);
+}
+function cambiarRolDemo(rol){
+ if(!modoDemo||!window.__demoEstado)return;
+ window.__demoEstado.rol=rol;
+ usuarioActual=usuarioDemo(rol);
+ detalleId=null;
+ vista=rol==="mecanico"?"mecanico":"hoy";
+ pintar();
+}
+let demoPrevio=null;
+function entrarDemo(){
+ demoPrevio={sesion,usuario:usuarioActual,ordenes,config,vista,detalleId};
+ modoDemo=true;
+ window.__demoEstado=datosDemo();
+ sesion="demo-local";
+ usuarioActual=usuarioDemo("jefe");
+ config=window.__demoEstado.config;
+ ordenes=window.__demoEstado.ordenes;
+ vista="hoy";detalleId=null;
+ document.body.classList.remove("vista-cliente");
+ document.getElementById("subtitulo").textContent=config.nombre+" · fácil y rápido";
+ pintar();
+ pintarBadgeDemo();
+ aviso("Modo demo: datos de ejemplo, sin tocar el taller real.",true);
+}
+function salirDemo(){
+ modoDemo=false;
+ window.__demoEstado=null;
+ document.getElementById("demo-badge")?.remove();
+ document.body.classList.remove("modo-taller","en-mecanico","vista-cliente");
+ if(demoPrevio&&demoPrevio.sesion){
+  sesion=demoPrevio.sesion;usuarioActual=demoPrevio.usuario;ordenes=demoPrevio.ordenes||[];config=demoPrevio.config||config;
+  vista=demoPrevio.vista||"hoy";detalleId=demoPrevio.detalleId||null;demoPrevio=null;
+  document.getElementById("subtitulo").textContent=nombreTallerVisible(config.nombre)+" · fácil y rápido";
+  pintar();return;
+ }
+ demoPrevio=null;
+ sesion="";ordenes=[];usuarioActual=null;detalleId=null;vista="hoy";
+ login();
+}
+
 </script></body></html>
